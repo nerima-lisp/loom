@@ -94,7 +94,7 @@
 
   (it
     "shows the current workspace in the selected mode line"
-    (let* ((state (%fresh-layout-state :name "*scratch*" :content "abc"))
+    (let* ((state (%fresh-layout-state :name "*scratch*" :content "abc" :width 80))
            (tree (editor-state-window-tree state)))
       (setf (editor-state-workspaces state)
             (make-workspace-manager tree :name "notes"))
@@ -105,7 +105,7 @@
                        4))
               :to-be-truthy)
       (expect (cl-tty-kit:screen-row-string (%layout-screen state) 5)
-              :to-equal (cl-tty-kit:pad-string "" 40))))
+              :to-equal (cl-tty-kit:pad-string "" 80))))
   (it
  "keeps an exact-width wrapped end-of-line cursor inside the frame"
  (let* ((state (%fresh-layout-state
@@ -123,11 +123,11 @@
 
   (it
     "updates the selected mode line after workspace navigation"
-    (let* ((state (%fresh-layout-state :name "*scratch*" :content "abc"))
+    (let* ((state (%fresh-layout-state :name "*scratch*" :content "abc" :width 80))
            (manager (editor-state-workspaces state)))
       (workspace-manager-create
        manager
-       (make-window-tree (make-buffer :name "notes") 40 6)
+       (make-window-tree (make-buffer :name "notes") 80 6)
        :name "notes")
       (let ((*editor-state* state))
         (next-workspace))

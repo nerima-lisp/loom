@@ -1,5 +1,10 @@
 (in-package #:loom/feature/git)
 
+(eval-when (:load-toplevel :execute)
+  (loom/core/editor-session:register-session-hook :after-file-open :feature/git (function %refresh-mode-line-branch))
+  (loom/core/editor-session:register-session-hook :after-save :feature/git (function %refresh-mode-line-branch))
+  (loom/core/editor-session:register-mode-line-segment :git-branch 40 (function %mode-line-git-branch) :feature/git))
+
 (defparameter *git-status-buffer-name*
   "*Loom-Git-Status*")
 

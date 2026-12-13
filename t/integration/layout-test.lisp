@@ -234,23 +234,25 @@ code
 (describe
   "mode line construction"
   (it
-    "lists buffer state, name, major mode, point, and display mode"
+    "lists buffer state, name, major mode, and point"
     (let* ((renderer (make-loom-renderer 80 1))
            (buffer (make-buffer :name "notes.lisp" :initial-content "abc")))
       (buffer-set-major-mode buffer :common-lisp)
       (buffer-set-point buffer 0 1)
       (expect (loom::%layout-mode-line-text renderer buffer)
-              :to-equal "-- notes.lisp  Common Lisp  Ln 1, Col 2  Truncate")))
+              :to-equal "-- notes.lisp  Common Lisp  Ln 1, Col 2")))
 
-  (it
-    "shows modified and read-only markers and wrap mode"
+  (it "shows modified and read-only markers and only non-default wrapping"
     (let* ((renderer (make-loom-renderer 80 1))
            (buffer (make-buffer :name "README.md" :initial-content "text")))
       (buffer-set-major-mode buffer :markdown)
       (buffer-mark-modified buffer)
       (buffer-set-read-only buffer t)
       (expect (loom::%layout-mode-line-text renderer buffer)
-              :to-equal "*% README.md  Markdown  Ln 1, Col 1  Wrap")))
+              :to-equal "*% README.md  Markdown  Ln 1, Col 1")
+      (loom/core/buffer:buffer-set-truncate-lines buffer t)
+      (expect (loom::%layout-mode-line-text renderer buffer)
+              :to-equal "*% README.md  Markdown  Ln 1, Col 1  Truncate")))
 
   (it
     "shows diagnostic counts by severity when the selected buffer has a session"
@@ -283,7 +285,7 @@ code
            (let ((*editor-state* state))
              (expect (loom::%layout-mode-line-text renderer buffer)
                      :to-equal
-                     "-- main.nix  Fundamental  Ln 1, Col 1  Truncate  Diag: E1 W1 I1"))
+                     "-- main.nix  Fundamental  Diag: E1 W1 I1  Ln 1, Col 1"))
         (lsp-session-stop session))))
 
   (it
@@ -298,41 +300,28 @@ code
       (let ((*editor-state* state))
         (expect (loom::%layout-mode-line-text renderer buffer)
                 :to-equal
-                "-- main.nix  Fundamental  Ln 1, Col 1  Truncate"))
+                "-- main.nix  Fundamental  Ln 1, Col 1"))
       (let ((session (%layout-install-diagnostics state buffer nil)))
         (unwind-protect
              (let ((*editor-state* state))
                (expect (loom::%layout-mode-line-text renderer buffer)
                        :to-equal
-                       "-- main.nix  Fundamental  Ln 1, Col 1  Truncate"))
+                       "-- main.nix  Fundamental  Ln 1, Col 1"))
           (lsp-session-stop session)))))
 
-  (it
-    "keeps diagnostic counts ahead of position and names when workspace width is tight"
+  (it "keeps a shortened buffer name ahead of diagnostics at narrow widths"
     (let* ((renderer (make-loom-renderer 40 1))
-           (buffer (make-buffer :name "これは診断件数確認用の非常に長い日本語バッファ名です.nix"
-                                :path "/tmp/main.nix"))
-           (state (make-editor-state
-                   :session
-                   (%make-test-editor-session
-                    nil
-                    :additional-slices (list :feature/lsp))))
-           (diagnostic
-             (make-lsp-diagnostic
-              (make-lsp-range (make-lsp-position 0 0)
-                              (make-lsp-position 0 1))
-              "bad" :severity 1))
+           (buffer (make-buffer :name "これは診断件数確認用の非常に長い日本語バッファ名です.nix" :path "/tmp/main.nix"))
+           (state (make-editor-state :session (%make-test-editor-session nil :additional-slices (list :feature/lsp))))
+           (diagnostic (make-lsp-diagnostic (make-lsp-range (make-lsp-position 0 0) (make-lsp-position 0 1)) "bad" :severity 1))
            (session (%layout-install-diagnostics state buffer (list diagnostic))))
       (unwind-protect
-           (let ((*editor-state* state))
-             (let ((text (loom::%layout-mode-line renderer buffer 40 "notes")))
-               (expect (<= (loom-renderer-string-width renderer text) 40)
-                       :to-be-truthy)
-               (expect (search "Diag: E1" text) :to-be-truthy)
-               (expect (search "Truncate" text) :to-be-truthy)
-               (expect (search "Ln" text) :to-be nil)
-               (expect (search "Fundamental" text) :to-be nil)
-               (expect (search "非常に長い" text) :to-be nil)))
+           (let* ((*editor-state* state)
+                  (text (loom::%layout-mode-line renderer buffer 40 "notes")))
+             (expect (<= (loom-renderer-string-width renderer text) 40) :to-be-truthy)
+             (expect (search "--" text) :to-equal 0)
+             (expect (search "…" text) :to-be-truthy)
+             (expect (search "Diag: E1" text) :to-be nil))
         (lsp-session-stop session))))
 
   (it
@@ -341,34 +330,35 @@ code
            (buffer (make-buffer :name "日本語" :initial-content "あいう")))
       (buffer-set-point buffer 0 2)
       (expect (loom::%layout-mode-line-text renderer buffer)
-              :to-equal "-- 日本語  Fundamental  Ln 1, Col 5  Truncate")))
+              :to-equal "-- 日本語  Fundamental  Ln 1, Col 5")))
 
   (it
-    "clips a long mode line from the right at a cell boundary"
+    "shortens the middle of a long buffer name at a cell boundary"
     (let* ((renderer (make-loom-renderer 14 1))
            (buffer (make-buffer :name "very-long-buffer-name")))
       (expect (loom::%layout-mode-line renderer buffer)
-              :to-equal "-- very-long-b")
+              :to-equal "-- very-…-name")
       (expect (loom-renderer-string-width
                renderer (loom::%layout-mode-line renderer buffer))
               :to-equal 14)))
 
-  (it
-    "keeps the active workspace at the right edge within a narrow width"
-    (let* ((renderer (make-loom-renderer 40 1))
-           (buffer (make-buffer :name "非常に長いバッファ名" :initial-content "abc"))
-           (text (loom::%layout-mode-line renderer buffer 40 "ワークスペース")))
-      (expect (loom-renderer-string-width renderer text) :to-equal 40)
-      (expect (search "Workspace:" text) :to-be-truthy)
-      (expect (search "Truncate" text) :to-be-truthy)))
+  (it "drops the workspace when higher priority segments fill the width"
+    (let* ((state (%fresh-layout-state :name "非常に長いバッファ名" :content "abc" :width 40))
+           (*editor-state* state)
+           (renderer (editor-state-renderer state))
+           (buffer (window-buffer (%layout-window state)))
+           (text (loom::%layout-mode-line renderer buffer 40 "main")))
+      (expect (<= (loom-renderer-string-width renderer text) 40) :to-be-truthy)
+      (expect (search "非常に長いバッファ名" text) :to-be-truthy)
+      (expect (search "Workspace:" text) :to-be nil)))
 
-  (it
-    "includes the complete workspace name when the mode line has room"
-    (let* ((renderer (make-loom-renderer 100 1))
-           (buffer (make-buffer :name "notes.lisp" :initial-content "abc")))
-      (expect (loom::%layout-mode-line renderer buffer 100 "notes")
-              :to-equal
-              "-- notes.lisp  Fundamental  Ln 1, Col 1  Truncate  Workspace: notes")))
+  (it "includes the complete workspace name when the mode line has room"
+    (let* ((state (%fresh-layout-state :name "notes.lisp" :content "abc" :width 100))
+           (*editor-state* state)
+           (renderer (editor-state-renderer state))
+           (buffer (window-buffer (%layout-window state))))
+      (expect (loom::%layout-mode-line renderer buffer 100 "main")
+              :to-equal "-- notes.lisp  Fundamental  Ln 1, Col 1  Workspace: main")))
 
   (it
     "distinguishes selected and unselected leaf mode lines"
@@ -428,3 +418,24 @@ code
       (expect (cl-tty-kit:screen-row-string (%layout-screen state) 5
                                              :start 0 :end 6)
               :to-equal "status"))))
+
+(describe "priority mode line"
+  (it "does not start a Git process while drawing"
+    (let* ((renderer (make-loom-renderer 80 1))
+           (buffer (make-buffer :name "source.lisp" :path "/tmp/source.lisp")))
+      (setf (gethash buffer loom/feature/git::*mode-line-branches*) "cached-branch")
+      (with-replaced-function
+          (process-kit:run-command (lambda (&rest arguments)
+                             (declare (ignore arguments))
+                             (error "Git was called during mode line drawing")))
+        (expect (search "cached-branch" (loom::%layout-mode-line renderer buffer 80))
+                :to-be-truthy))))
+  (cl-weave:it-property "keeps status and a buffer name at usable widths"
+      ((width (cl-weave:gen-integer :min 3 :max 160)))
+    (let* ((renderer (make-loom-renderer 160 1))
+           (buffer (make-buffer :name "a-very-long-buffer-name.lisp"))
+           (text (loom::%layout-mode-line renderer buffer width)))
+      (expect (<= (loom-renderer-string-width renderer text) width) :to-be t)
+      (expect (search "--" text) :to-equal 0)
+      (expect (or (search "…" text) (search "a-very-long-buffer-name.lisp" text))
+              :to-be-truthy))))

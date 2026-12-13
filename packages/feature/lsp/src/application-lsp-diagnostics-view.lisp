@@ -1,5 +1,22 @@
 (in-package #:loom/feature/lsp)
 
+(defun %mode-line-diagnostics (buffer state)
+  (let* ((editor-session (and state (loom/core/editor-session:editor-state-session state)))
+         (session (and editor-session (lsp-session-for-buffer editor-session buffer)))
+         (diagnostics (and session (lsp-session-diagnostics session buffer))))
+    (when diagnostics
+      (let ((counts (list (cons "error" 0) (cons "warning" 0) (cons "info" 0) (cons "hint" 0))))
+        (dolist (diagnostic diagnostics)
+          (incf (cdr (assoc (lsp-diagnostic-severity-name (lsp-diagnostic-severity diagnostic)) counts :test (function string=)))))
+        (with-output-to-string (output)
+          (write-string "  Diag:" output)
+          (dolist (entry counts)
+            (when (plusp (cdr entry))
+              (format output " ~A~D" (char (string-upcase (car entry)) 0) (cdr entry)))))))))
+
+(eval-when (:load-toplevel :execute)
+  (loom/core/editor-session:register-mode-line-segment :diagnostics 60 (function %mode-line-diagnostics) :feature/lsp))
+
 (defparameter *lsp-diagnostics-buffer-name*
   "*Loom-Diagnostics*")
 

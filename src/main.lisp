@@ -264,7 +264,8 @@
 (defun compose-frame (editor-state)
   "Compose the current editor frame and return its immutable cell snapshot."
   (loom/core/buffer:with-buffer-visible-line-index-cache
-    (let* ((renderer (editor-state-renderer editor-state))
+    (let* ((*editor-state* editor-state)
+           (renderer (editor-state-renderer editor-state))
            (width (loom-renderer-width renderer))
            (height (loom-renderer-height renderer))
            (file-tree (editor-state-file-tree editor-state))
@@ -540,111 +541,74 @@ nonnegative, and vertical placement fits; otherwise return NIL."
     (when session
       (loom/feature/lsp:lsp-session-diagnostics session buffer))))
 
-(defun %layout-diagnostics-part (diagnostics)
-  (when diagnostics
-    (let ((counts (list (cons "error" 0)
-                        (cons "warning" 0)
-                        (cons "info" 0)
-                        (cons "hint" 0))))
-      (dolist (diagnostic diagnostics)
-        (incf (cdr (assoc (loom/feature/lsp:lsp-diagnostic-severity-name
-                           (loom/feature/lsp:lsp-diagnostic-severity diagnostic))
-                          counts
-                          :test #'string=))))
-      (with-output-to-string (output)
-        (write-string "  Diag:" output)
-        (dolist (entry counts)
-          (when (plusp (cdr entry))
-            (format output " ~A~D"
-                    (char (string-upcase (car entry)) 0)
-                    (cdr entry))))))))
+(defvar *mode-line-renderer* nil)
+
+(defun %mode-line-status (buffer state)
+  (declare (ignore state))
+  (format nil "~A~A" (if (buffer-modified-p buffer) "*" "-")
+          (if (buffer-read-only-p buffer) "%" "-")))
+
+(defun %mode-line-buffer-name (buffer state)
+  (declare (ignore state))
+  (format nil " ~A" (buffer-name buffer)))
+
+(defun %mode-line-position (buffer state)
+  (declare (ignore state))
+  (format nil "  Ln ~D, Col ~D" (1+ (buffer-visible-point-line buffer))
+          (1+ (%layout-buffer-point-screen-column *mode-line-renderer* buffer))))
+
+(eval-when (:load-toplevel :execute)
+  (loom/core/editor-session:register-mode-line-segment :status 90 (function %mode-line-status) :core/buffer)
+  (loom/core/editor-session:register-mode-line-segment :buffer-name 80 (function %mode-line-buffer-name) :core/buffer)
+  (loom/core/editor-session:register-mode-line-segment :position 50 (function %mode-line-position) :core/buffer))
+
+(defun %layout-rendered-mode-line-segments (renderer buffer workspace-name)
+  (let ((*mode-line-renderer* renderer))
+    (loop for segment in (loom/core/editor-session:mode-line-segments)
+          for name = (loom/core/editor-session:mode-line-segment-name segment)
+          for text = (and (or (not (eq name :workspace)) workspace-name)
+                          (funcall (loom/core/editor-session:mode-line-segment-renderer segment)
+                                   buffer *editor-state*))
+          when text collect (cons name text))))
 
 (defun %layout-mode-line-parts (renderer buffer)
-  (let ((parts
-          (list (format nil "~A~A"
-                        (if (buffer-modified-p buffer) "*" "-")
-                        (if (buffer-read-only-p buffer) "%" "-"))
-                (format nil " ~A" (buffer-name buffer))
-                (format nil "  ~A"
-                        (or (loom/feature/mode:major-mode-name
-                             (buffer-major-mode buffer))
-                            "Fundamental"))
-                (format nil "  Ln ~D, Col ~D"
-                        (1+ (buffer-visible-point-line buffer))
-                        (1+ (%layout-buffer-point-screen-column renderer buffer)))
-                (format nil "  ~A"
-                        (if (loom/core/editor-session:buffer-truncate-lines-p *editor-state* buffer)
-                            "Truncate"
-                            "Wrap"))
-                (format nil "~@[  ~A~]"
-                        (loom/feature/files:file-format-indicator buffer)))))
-    (let ((diagnostics-part
-            (%layout-diagnostics-part (%layout-buffer-diagnostics buffer))))
-      (if diagnostics-part
-          (append parts (list diagnostics-part))
-          parts))))
+  (mapcar (function cdr) (%layout-rendered-mode-line-segments renderer buffer nil)))
 
-(defun %layout-mode-line-workspace-suffix (renderer workspace-name width)
-  (let* ((prefix "  Workspace: ")
-         (prefix-width (loom-renderer-string-width renderer prefix)))
-    (if (>= width prefix-width)
-        (concatenate 'string
-                     prefix
-                     (loom-renderer-truncate-string
-                      renderer workspace-name (- width prefix-width)))
-        (loom-renderer-truncate-string renderer prefix width))))
-
-(defun %layout-mode-line-workspace (renderer buffer width workspace-name)
-  (let* ((all-parts (%layout-mode-line-parts renderer buffer))
-         (status (first all-parts))
-         (parts (rest all-parts))
-         (status-visible (%layout-truncate-to-width status width))
-         (prefix-width
-           (loom-renderer-string-width renderer "  Workspace: "))
-         (remaining
-           (max 0 (- width
-                    (loom-renderer-string-width renderer status-visible)
-                    prefix-width)))
-         (name (first parts))
-         (mode (second parts))
-         (position (third parts))
-         (wrap (fourth parts))
-         (format-indicator (fifth parts))
-         (diagnostics (sixth parts))
-         (selected nil)
-         (candidates
-           (remove nil
-                   (list diagnostics format-indicator wrap name mode position))))
-    (dolist (part candidates)
-      (let ((part-width (loom-renderer-string-width renderer part)))
-        (when (<= part-width remaining)
-          (setf selected (append selected (list part)))
-          (decf remaining part-width))))
-    (let ((selected-in-display-order
-            (remove-if-not (lambda (part)
-                             (member part selected :test #'equal))
-                           parts)))
-      (format nil "~A~{~A~}~A"
-            status-visible
-            selected-in-display-order
-            (%layout-mode-line-workspace-suffix
-             renderer workspace-name
-             (max 0 (- width
-                       (loom-renderer-string-width renderer status-visible)
-                       (loom-renderer-string-width renderer
-                                                    (format nil "~{~A~}"
-                                                            selected-in-display-order)))))))))
+(defun %layout-middle-truncate (renderer text width)
+  (if (<= (loom-renderer-string-width renderer text) width)
+      text
+      (if (zerop width) ""
+          (loop with left = (ceiling (length text) 2)
+                with right = left
+                for candidate = (concatenate (quote string) (subseq text 0 left) "…" (subseq text right))
+                when (<= (loom-renderer-string-width renderer candidate) width) return candidate
+                do (if (> left (- (length text) right)) (decf left) (incf right))))))
 
 (defun %layout-mode-line (renderer buffer &optional width workspace-name)
-  "Clip BUFFER's mode line from the right without WORKSPACE-NAME.
-With WORKSPACE-NAME, select fields by priority and fit the workspace suffix
-into the remaining width."
-  (let ((width (or width (loom-renderer-width renderer))))
-    (if workspace-name
-        (%layout-mode-line-workspace renderer buffer width workspace-name)
-        (%layout-truncate-to-width
-         (%layout-mode-line-text renderer buffer)
-         width))))
+  (let* ((width (or width (loom-renderer-width renderer)))
+         (parts (%layout-rendered-mode-line-segments renderer buffer workspace-name))
+         (status (cdr (assoc :status parts)))
+         (name (cdr (assoc :buffer-name parts)))
+         (visible-status (%layout-truncate-to-width status width))
+         (remaining (max 0 (- width (loom-renderer-string-width renderer visible-status))))
+         (visible-name (if (<= (loom-renderer-string-width renderer name) remaining)
+                           name
+                           (cond ((= remaining 1) "…")
+                                 ((plusp remaining)
+                                  (concatenate (quote string) " " (%layout-middle-truncate renderer (subseq name 1) (1- remaining))))
+                                 (t ""))))
+         (selected (list (cons :status visible-status) (cons :buffer-name visible-name))))
+    (decf remaining (loom-renderer-string-width renderer visible-name))
+    (dolist (part parts)
+      (unless (member (car part) (quote (:status :buffer-name)))
+        (let ((part-width (loom-renderer-string-width renderer (cdr part))))
+          (if (<= part-width remaining)
+              (progn (push part selected) (decf remaining part-width))
+              (return)))))
+    (format nil "~{~A~}"
+            (loop for part in parts
+                  for selected-part = (assoc (car part) selected)
+                  when selected-part collect (cdr selected-part)))))
 
 (defun %layout-write-window-string (renderer x y text &key style)
   (loom-renderer-write-string renderer x y text :style style))

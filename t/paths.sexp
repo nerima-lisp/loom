@@ -16,4 +16,7 @@
   :scenario "r9/daily")
  (:id "r6:v03-u2:syntax-color" :commands () :rule :r6 :lane "S3-U2" :entry "open-lisp-file" :state "terminal color capabilities" :outcome "syntax uses the selected palette and color depth" :observe (:pty_output) :scenario "v03_u2_syntax_color")
  (:id "r6:v03-probe:late-split" :commands () :rule :r6 :lane "S3-U2" :entry "startup" :state "late split OSC 11 response" :outcome "response bytes do not change the buffer" :observe (:screen_text) :scenario "v03_probe_late_split")
- (:id "r6:v03-cc:display" :commands ("move-end-of-line") :rule :r6 :lane "S3-CC" :entry "open-file" :state "line contains ESC" :outcome "control character is visible and cursor uses display width" :observe (:screen_text :cursor :file_bytes) :scenario "v03_cc_display"))
+ (:id "r6:v03-cc:display" :commands ("move-end-of-line") :rule :r6 :lane "S3-CC" :entry "open-file" :state "line contains ESC" :outcome "control character is visible and cursor uses display width" :observe (:screen_text :cursor :file_bytes) :scenario "v03_cc_display")
+ (:id "r6:v03-p1:branch-width" :commands () :rule :r6 :lane "S3-P1" :entry "open-file" :state "Git file and terminal width" :outcome "branch appears at 80 columns and drops at 40" :observe (:screen_text) :scenario "v03_p1_branch_and_width")
+ (:id "r6:v03-p1:file-format" :commands () :rule :r6 :lane "S3-P1" :entry "open-file" :state "CRLF and LF files" :outcome "only CRLF is displayed" :observe (:screen_text) :scenario "v03_p1_file_format")
+ (:id "r6:v03-p1:no-git" :commands () :rule :r6 :lane "S3-P1" :entry "open-file" :state "outside a repository or Git unavailable" :outcome "no branch is displayed" :observe (:screen_text) :scenario "v03_p1_no_git"))

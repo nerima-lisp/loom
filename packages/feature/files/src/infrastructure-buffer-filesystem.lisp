@@ -374,3 +374,10 @@ The string contains newline style and encoding, plus BOM when present. New file 
                          (error condition))))))))
       (ensure-directory (%file-parent-directory path)))
     path))
+
+(defun %mode-line-file-format (buffer state)
+  (declare (ignore state))
+  (let* ((indicator (file-format-indicator buffer))
+         (parts (and indicator (uiop:split-string indicator :separator " ")))
+         (non-default (remove-if (lambda (part) (member part (quote ("LF" "UTF-8")) :test (function string=))) parts)))
+    (when non-default (format nil "  ~{~A~^ ~}" non-default))))

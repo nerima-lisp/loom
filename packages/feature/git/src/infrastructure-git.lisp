@@ -39,3 +39,28 @@ domain arguments."
 result."
   "restore"
   (list "--staged" "--" path))
+
+(define-git-operation run-git-branch (&key directory)
+  "Return the current symbolic branch in DIRECTORY."
+  "symbolic-ref"
+  (quote ("--quiet" "--short" "HEAD")))
+
+(defvar *mode-line-branches* (make-hash-table :test (function eq) :weakness :key))
+
+(defun %refresh-mode-line-branch (session buffer)
+  (declare (ignore session))
+  (let ((path (buffer-path buffer)))
+    (setf (gethash buffer *mode-line-branches*)
+          (when path
+            (handler-case
+                (let* ((result (run-git-branch :directory (uiop:pathname-directory-pathname path)))
+                       (branch (and (vcs-kit:process-success-p result)
+                                    (string-trim (quote (#\Space #\Tab #\Newline #\Return))
+                                                 (vcs-kit:process-result-stdout result)))))
+                  (and branch (plusp (length branch)) branch))
+              (vcs-kit:git-error () nil))))))
+
+(defun %mode-line-git-branch (buffer state)
+  (declare (ignore state))
+  (let ((branch (gethash buffer *mode-line-branches*)))
+    (when branch (format nil "  Git:~A" branch))))

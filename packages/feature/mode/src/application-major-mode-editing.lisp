@@ -1,5 +1,16 @@
 (in-package #:loom/feature/mode)
 
+(defun %mode-line-wrap (buffer state)
+  (declare (ignore state))
+  (let ((actual (buffer-truncate-lines-p buffer))
+        (default (major-mode-truncate-lines-p (buffer-major-mode buffer))))
+    (unless (eq actual default)
+      (if actual "  Truncate" "  Wrap"))))
+
+(eval-when (:load-toplevel :execute)
+  (loom/core/editor-session:register-mode-line-segment
+   :wrap 20 (function %mode-line-wrap) :feature/mode))
+
 (defun buffer-truncate-lines-p (buffer)
   "Return true when BUFFER's long lines should be truncated rather than wrapped.
 

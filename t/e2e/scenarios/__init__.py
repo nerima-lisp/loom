@@ -26,3 +26,4 @@ from . import d6_bracketed_paste  # noqa: F401
 from . import text_control_characters  # noqa: F401
 from . import r9_daily  # noqa: F401
 from . import v03_u2_probe  # noqa: F401
+from . import v03_p1_mode_line  # noqa: F401
