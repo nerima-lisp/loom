@@ -34,13 +34,7 @@ a measurable string rather than a bounds check of their own."
   (max 1 (loom/feature/mode:major-mode-tab-width mode)))
 (defun %layout-buffer-major-mode (buffer)
   (buffer-major-mode buffer))
-(defun %layout-buffer-line-display (buffer line)
-  "Return BUFFER's line with tabs expanded and source-to-display indexes."
-  (%loom-renderer-expand-tabs
-   (%layout-visible-line buffer line)
-   :tab-width
-   (%layout-mode-tab-width (%layout-buffer-major-mode buffer))))
-
+(defvar *layout-display-line-caches* (make-hash-table :test (function eq) :weakness :key))
 (defun %layout-buffer-display-column (buffer line source-column)
   (multiple-value-bind (text mapping)
       (%layout-buffer-line-display buffer line)
@@ -50,12 +44,11 @@ a measurable string rather than a bounds check of their own."
                (1- (length mapping))))))
 
 (defun %layout-buffer-point-screen-column (renderer buffer)
-  "Return the screen column of BUFFER's point within its own visible line."
-  (%layout-screen-column
-   renderer
-   (%layout-visible-line buffer (buffer-visible-point-line buffer))
-   (buffer-visible-point-column buffer)
-   (%layout-mode-tab-width (buffer-major-mode buffer))))
+  (let ((line (buffer-visible-point-line buffer)))
+    (multiple-value-bind (text mapping) (%layout-buffer-line-display buffer line)
+      (%layout-screen-column renderer text
+                             (aref mapping (min (buffer-visible-point-column buffer)
+                                                (1- (length mapping))))))))
 
 (defun %layout-window-content-height (window)
   "Return the rows available for WINDOW's buffer above its mode line."

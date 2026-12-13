@@ -57,19 +57,15 @@ Returns NIL once the count is known to exceed LIMIT."
                      current-row previous-row)
                (if at-start (setf remaining 0) (decf remaining))))
     (values current-line current-row)))
-
-(defun %layout-draw-wrapped-line (renderer text x y width mode start-row
-                                  row-limit tokens)
-  "Draw TEXT's wrapped rows beginning at START-ROW, up to ROW-LIMIT rows.
-Every row draws from the same syntax TOKENS of TEXT."
+(defun %layout-draw-wrapped-line (renderer text x y width mode start-row row-limit tokens ranges)
   (let ((segments (loom-renderer-wrap-segments renderer text width))
         (drawn 0))
     (loop for index from start-row below (length segments)
+          for start-column = (%layout-segment-start-column renderer text (nth index segments))
           while (< drawn row-limit)
           do (loom/feature/syntax-highlighting:syntax-draw-highlighted-line
-              renderer text x (+ y drawn) width mode
-              (%layout-segment-start-column renderer text (nth index segments))
-              tokens)
+              renderer text x (+ y drawn) width mode start-column tokens)
+             (%layout-draw-control-ranges renderer text ranges x (+ y drawn) width start-column)
              (incf drawn))
     drawn))
 
@@ -86,7 +82,7 @@ Every row draws from the same syntax TOKENS of TEXT."
                (incf row
                      (%layout-draw-wrapped-line
                       renderer text x (+ y row) width mode sub-row (- height row)
-                      (%prepare-syntax-line-tokens buffer line text)))
+                      (%prepare-syntax-line-tokens buffer line text) (nth-value 2 (%layout-buffer-line-display buffer line))))
                (incf line)
                (setf sub-row 0)))
     renderer))

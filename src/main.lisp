@@ -1,5 +1,22 @@
 (in-package #:loom)
 
+(defun %layout-buffer-line-display (buffer line)
+  (let* ((tab-width (%layout-mode-tab-width (%layout-buffer-major-mode buffer)))
+         (key (list (loom/core/buffer:buffer-version buffer)
+                    (loom/core/buffer:buffer-narrow-start-offset buffer)
+                    (loom/core/buffer:buffer-narrow-end-offset buffer)
+                    tab-width))
+         (cache (gethash buffer *layout-display-line-caches*)))
+    (unless (and cache (equal key (car cache)))
+      (setf cache (cons key (make-hash-table :test (function equal)))
+            (gethash buffer *layout-display-line-caches*) cache))
+    (let ((entry (or (gethash line (cdr cache))
+                     (setf (gethash line (cdr cache))
+                           (multiple-value-list
+                            (%loom-renderer-expand-buffer-text
+                             (%layout-visible-line buffer line) tab-width))))))
+      (values-list entry))))
+
 (defun %cli-control-request-p (arguments &optional (options-ended-p nil))
   (when arguments
     (let ((argument (first arguments)))
@@ -699,10 +716,14 @@ the mode line or another footer in the remaining window rows."
     (loop for line from start-line
           for row from 0 below height
           while (< line line-count)
-          do (let ((text (nth-value 0 (%layout-buffer-line-display buffer line))))
+          do (multiple-value-bind (text mapping ranges)
+                 (%layout-buffer-line-display buffer line)
+               (declare (ignore mapping))
                (loom/feature/syntax-highlighting:syntax-draw-highlighted-line
                 renderer text x (+ y row) width mode start-column
-                (%prepare-syntax-line-tokens buffer line text))))))
+                (%prepare-syntax-line-tokens buffer line text))
+               (%layout-draw-control-ranges renderer text ranges x (+ y row)
+                                            width start-column)))))
 
 (defun %layout-draw-window-overlays
     (renderer leaf x-offset selected-p buffer-cell-function)
@@ -852,27 +873,39 @@ the mode line or another footer in the remaining window rows."
 (defun %visual-row-layout (session buffer logical-line window-width)
   (let ((renderer (editor-state-renderer session)))
     (when renderer
-      (let* ((text (buffer-line buffer logical-line))
-             (tab-width (%layout-mode-tab-width (buffer-major-mode buffer)))
-             (prefix-widths (%loom-renderer-cell-prefix-widths
-                             text :tab-width tab-width))
-             (body-width
-               (- window-width
-                  (%layout-window-gutter-width buffer window-width)))
-             (ranges (loom-renderer-wrap-segments
-                      renderer text body-width :tab-width tab-width)))
-        (mapcar
-         (lambda (range)
-           (let* ((start (car range))
-                  (end (cdr range))
-                  (segment-start (aref prefix-widths start))
-                  (widths (make-array (1+ (- end start)) :initial-element 0)))
-             (loop for column from start to end
-                   for index from 0
-                   do (setf (aref widths index)
-                            (- (aref prefix-widths column) segment-start)))
-             (list start end widths)))
-         ranges)))))
+      (let ((visible-line (- logical-line (loom/core/buffer:buffer-narrow-start-line buffer))))
+        (multiple-value-bind (visible-text visible-mapping)
+            (%layout-buffer-line-display buffer visible-line)
+          (let* ((entry (if (loom/core/buffer:buffer-narrowed-p buffer)
+                            (let* ((cache (cdr (gethash buffer *layout-display-line-caches*)))
+                                   (key (list :absolute logical-line)))
+                              (or (gethash key cache)
+                                  (setf (gethash key cache)
+                                        (multiple-value-list
+                                         (%loom-renderer-expand-buffer-text
+                                          (buffer-line buffer logical-line)
+                                          (%layout-mode-tab-width (buffer-major-mode buffer)))))))
+                            (list visible-text visible-mapping)))
+                 (text (first entry))
+                 (mapping (second entry))
+                 (prefix-widths (%loom-renderer-cell-prefix-widths text))
+                 (body-width (- window-width (%layout-window-gutter-width buffer window-width)))
+                 (ranges (loom-renderer-wrap-segments renderer text body-width))
+                 (source-column 0)
+                 (last-column (1- (length mapping))))
+            (loop for range in ranges
+                  collect (let ((start source-column))
+                            (loop while (and (< source-column last-column)
+                                             (< (aref mapping source-column) (cdr range)))
+                                  do (incf source-column))
+                            (let* ((end source-column)
+                                   (segment-start (aref prefix-widths (car range)))
+                                   (widths (make-array (1+ (- end start)) :initial-element 0)))
+                              (loop for column from start to end
+                                    for index from 0
+                                    do (setf (aref widths index)
+                                             (- (aref prefix-widths (aref mapping column)) segment-start)))
+                              (list start end widths))))))))))
 
 (defun %layout-window-body-x (body-x selected-p)
   (when selected-p
@@ -941,3 +974,14 @@ the mode line or another footer in the remaining window rows."
 (eval-when (:load-toplevel :execute)
   (register-visual-row-layout :core/presentation
                               (function %visual-row-layout)))
+
+(defun %layout-draw-control-ranges (renderer text ranges x y width start-column)
+  (dolist (range ranges)
+    (destructuring-bind (start end cell) range
+      (let* ((visible-start (max cell start-column))
+             (visible-end (min (+ cell (- end start)) (+ start-column width))))
+        (when (< visible-start visible-end)
+          (loom-renderer-write-string renderer (+ x (- visible-start start-column)) y
+           (subseq text (+ start (- visible-start cell))
+                   (+ start (- visible-end cell)))
+           :style (quote (:face :control-character))))))))
