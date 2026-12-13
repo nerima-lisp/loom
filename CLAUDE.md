@@ -64,7 +64,7 @@ nix fmt -- --ci
 
 ## v0.3〜v0.5 の作業中の規則
 
-- 各タスクの依頼文が指す仕様ファイルを正本とする。`docs/src/notes/design/decisions.md` の Q1〜Q9 は作者の決定済み。設定は一切足さず、`init.lisp` の新しい変数、新しいオプション、環境変数による切り替えを追加しない。
+- 各タスクの依頼文が指す仕様ファイルを基準とする。`docs/src/notes/design/decisions.md` の Q1〜Q9 は作者の決定済み。設定は一切追加せず、`init.lisp` の新しい変数、新しいオプション、環境変数による切り替えを追加しない。
 - 無人実行の進行役は、担当が CI を緑にした `wp/<タスク ID>` を main に着地させてよい。担当は `wp/<タスク ID>` の bookmark だけを push し、`gh workflow run CI --ref wp/<タスク ID>` で CI を流す。担当は main に push しない。
 - 依存キットの PR の結合・タグ・リリース公開と、loom の v0.3.0・v0.4.0・v0.5.0 のタグ・リリース公開は、進行役が行う。
 - `:help-order` は 50〜62 を使う。ローカルコマンドは `:help nil`。
