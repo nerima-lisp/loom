@@ -1514,7 +1514,7 @@
                   (cl:unuse-package provider-package package)
                   (delete-package provider-package))))
           (when target-package (delete-package target-package))))
-      (expect *boundary-report-vs-fail* :to-equal :fail)
+      (progn (expect *boundary-report-vs-fail* :to-equal :fail) (expect (not (null (boundary-asdf-cycle-findings (list (cons "feature/a" "feature/b") (cons "feature/b" "feature/c") (cons "feature/c" "feature/a"))))) :to-equal t) (expect (boundary-asdf-cycle-findings (list (cons "feature/a" "feature/b") (cons "feature/b" "feature/c"))) :to-equal nil))
       t)))
 
 (describe
