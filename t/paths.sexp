@@ -13,4 +13,6 @@
   :state "one scratch HOME shared by loom processes started in turn"
   :outcome "every scene of the day shows its expected effect"
   :observe (:screen_text :cursor :cell_attrs :file_bytes :external_state)
-  :scenario "r9/daily"))
+  :scenario "r9/daily")
+ (:id "r6:v03-u2:syntax-color" :commands () :rule :r6 :lane "S3-U2" :entry "open-lisp-file" :state "terminal color capabilities" :outcome "syntax uses the selected palette and color depth" :observe (:pty_output) :scenario "v03_u2_syntax_color")
+ (:id "r6:v03-probe:late-split" :commands () :rule :r6 :lane "S3-U2" :entry "startup" :state "late split OSC 11 response" :outcome "response bytes do not change the buffer" :observe (:screen_text) :scenario "v03_probe_late_split"))
