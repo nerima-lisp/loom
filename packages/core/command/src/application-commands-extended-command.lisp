@@ -22,3 +22,9 @@
             (minibuffer-message
              minibuffer
              (format nil "Unknown command: ~A" input)))))))
+(eval-when (:load-toplevel :execute)
+  (loom/core/minibuffer:register-completion-annotation
+   :core/command "M-x "
+   (lambda (candidate)
+     (let ((spec (loom/core/command:find-extended-command-spec candidate)))
+       (when spec (loom/core/command:command-spec-annotation spec))))))

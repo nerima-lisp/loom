@@ -41,6 +41,16 @@
   (it "treats a missing command input as empty"
     (expect (loom/core/command:find-extended-command-spec nil)
             :to-be nil))
+  (it "includes the key and help in command annotations"
+  (let ((loom/core/command::*registered-command-specs* nil))
+    (loom/core/command:register-command-spec
+     :test "test/alpha" "alpha" #'identity
+     :keys '(((:control #\x) (:control #\f))) :keymap :global
+     :help "Open a file" :help-order 1
+     :mutates nil :prompts nil :needs-region nil :external nil :modes '(:all))
+    (expect (loom/core/command:command-spec-annotation
+             (loom/core/command:find-extended-command-spec "alpha"))
+            :to-equal "C-x C-f  Open a file")))
   (it "returns no candidates for an unknown prefix"
     (expect (loom/core/command:command-completion-names "does-not-exist")
             :to-equal nil)))

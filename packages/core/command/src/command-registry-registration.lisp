@@ -54,6 +54,30 @@
 (defun command-spec-name (spec)
   (let ((name (%command-spec-name spec)))
     (and name (copy-seq name))))
+(defun command-spec-annotation (spec)
+  "Return SPEC's first key binding and help text, or NIL."
+  (labels ((key-label (descriptor)
+             (format nil "~{~A~}~A"
+                     (mapcar (lambda (modifier)
+                               (case modifier
+                                 (:control "C-")
+                                 ((:alt :meta) "M-")
+                                 (:shift "S-")
+                                 (otherwise (format nil "~A-" modifier))))
+                             (car descriptor))
+                     (let ((key (cdr descriptor)))
+                       (if (characterp key) (string key)
+                           (string-upcase (symbol-name key)))))))
+    (let* ((sequence (first (%command-spec-keys spec)))
+           (key (when sequence (format nil "~{~A~^ ~}" (mapcar #'key-label sequence))))
+           (help (%command-spec-help spec)))
+      (cond
+        ((and key help (<= (length key) (length help))
+              (string= key help :end2 (length key)))
+         (copy-seq help))
+        ((and key help) (format nil "~A  ~A" key help))
+        (key key)
+        (help (copy-seq help))))))
 
 (defun %command-function (command)
   (cond

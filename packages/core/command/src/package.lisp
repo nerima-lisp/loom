@@ -69,6 +69,7 @@
    #:find-command-spec
    #:command-specs
    #:command-spec-name
+   #:command-spec-annotation
    #:command-spec-id
    #:command-spec
    #:command-spec-group

@@ -50,6 +50,23 @@ as a string. Returns an empty string when MINIBUFFER is not active."
 (defun minibuffer-completion-index (minibuffer)
   "Return the selected candidate index in MINIBUFFER."
   (%minibuffer-completion-index minibuffer))
+(progn
+  (defvar *completion-annotations* nil)
+  (defun register-completion-annotation (owner name renderer)
+    "Register OWNER's RENDERER for prompt NAME, replacing the same name."
+    (check-type owner keyword)
+    (check-type name string)
+    (check-type renderer function)
+    (let ((entry (assoc name *completion-annotations* :test #'string=)))
+      (if entry
+          (setf (cdr entry) (cons owner renderer))
+          (push (cons name (cons owner renderer)) *completion-annotations*)))
+    renderer)
+  (defun minibuffer-completion-annotation (minibuffer candidate)
+    "Return CANDIDATE's annotation for MINIBUFFER, or NIL."
+    (let ((entry (assoc (minibuffer-prompt-string minibuffer)
+                        *completion-annotations* :test #'equal)))
+      (when entry (funcall (cddr entry) candidate)))))
 (defun minibuffer-input-point (minibuffer)
   "Return the character position of point in MINIBUFFER's current input."
   (%minibuffer-point minibuffer))

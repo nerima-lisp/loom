@@ -11,6 +11,8 @@
    #:minibuffer-input-point
    #:minibuffer-completion-candidates
    #:minibuffer-completion-index
+   #:register-completion-annotation
+   #:minibuffer-completion-annotation
    #:minibuffer-message-string
    #:minibuffer-activate
    #:minibuffer-deactivate
