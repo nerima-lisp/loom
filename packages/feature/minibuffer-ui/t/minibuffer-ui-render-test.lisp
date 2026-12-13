@@ -73,6 +73,17 @@
   (expect (multiple-value-list
            (loom/feature/minibuffer-ui::%palette-geometry 80 24 11 10))
           :to-equal '(4 5 72 2 9 t)))
+ (it "shows the selected position and two-digit candidate count"
+  (let* ((minibuffer (loom/core/minibuffer:make-minibuffer))
+         (candidates (loop for n below 27 collect (format nil "item-~D" n))))
+    (loom/core/minibuffer:minibuffer-activate minibuffer "M-x ")
+    (setf (loom/core/minibuffer::%minibuffer-completion-index minibuffer) 2)
+    (expect (find "3/27"
+                  (mapcar (function loom/core/editor-session:render-operation-text)
+                          (loom/feature/minibuffer-ui::%palette-operations
+                           minibuffer candidates 80 24))
+                  :test (function equal))
+            :to-equal "3/27")))
  (it
   "highlights only the matching characters and marks the selected row"
   (let ((minibuffer (loom/core/minibuffer:make-minibuffer)))
