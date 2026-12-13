@@ -89,27 +89,48 @@
                     (expect (length paths) :to-equal 190)
                     (expect (path-test-digest paths)
                             :to-equal (quote (183 238 195 225 169 50 15 86 221 93 120 137 1 195 11 176)))))))
-  (describe "legacy path generation contracts"
-            (it "matches every field of the Python fixture paths"
-                (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
-                  (expect (length paths) :to-equal 189)
-                  (expect (path-test-digest paths)
-                          :to-equal (quote (160 29 153 14 127 215 32 190 241 141 33 95 37 60 1 101)))))
-            (it "matches every field of all structural mode routes"
-                (let ((catalog (path-test-catalog)))
-                  (dolist (id (quote ("forward-slurp-sexp" "forward-barf-sexp" "backward-slurp-sexp"
-                                                           "backward-barf-sexp" "wrap-round" "splice-sexp" "raise-sexp")))
-                    (let ((row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
-                      (setf (gethash "id" row) id (gethash "name" row) id
-                            (gethash "owner" row) "feature/lisp-structure"
-                            (gethash "keymap" row) "lisp-mode-local" (gethash "keys" row) nil
-                            (gethash "modes" row) (list "common-lisp" "emacs-lisp")
-                            (gethash "mutates" row) t)
-                      (push row catalog)))
-                  (let ((paths (loom/path-prolog::generate-paths catalog)))
-                    (expect (length paths) :to-equal 259)
-                    (expect (path-test-digest paths)
-                            :to-equal (quote (206 24 121 5 225 9 242 37 71 218 188 96 143 240 98 6))))))))
+  (describe
+   "legacy path generation contracts"
+   (it "matches every field of the Python fixture paths"
+       (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
+         (expect (length paths) :to-equal 189)
+         (expect (path-test-digest paths)
+                 :to-equal (quote (160 29 153 14 127 215 32 190 241 141 33 95 37 60 1 101)))))
+   (it "matches every field of all structural mode routes"
+       (let ((catalog (path-test-catalog)))
+         (dolist (id (quote ("forward-slurp-sexp" "forward-barf-sexp" "backward-slurp-sexp"
+                                                  "backward-barf-sexp" "wrap-round" "splice-sexp" "raise-sexp")))
+           (let ((row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
+             (setf (gethash "id" row) id (gethash "name" row) id
+                   (gethash "owner" row) "feature/lisp-structure"
+                   (gethash "keymap" row) "lisp-mode-local" (gethash "keys" row) nil
+                   (gethash "modes" row) (list "common-lisp" "emacs-lisp")
+                   (gethash "mutates" row) t)
+             (push row catalog)))
+         (let ((paths (loom/path-prolog::generate-paths catalog)))
+           (expect (length paths) :to-equal 259)
+           (expect (path-test-digest paths)
+                   :to-equal (quote (206 24 121 5 225 9 242 37 71 218 188 96 143 240 98 6))))))
+   (it "matches character prompt additions"
+       (let* ((catalog (path-test-catalog))
+              (row (find "replace-string" catalog :key (lambda (x) (gethash "id" x)) :test (function equal))))
+         (setf (gethash "prompts" row) (append (gethash "prompts" row) (list "char")))
+         (let ((paths (loom/path-prolog::generate-paths catalog)))
+           (expect (length paths) :to-equal 192)
+           (expect (path-test-digest paths)
+                   :to-equal (quote (113 157 238 144 249 136 33 61 250 170 224 92 49 225 86 191))))))
+   (it "matches mutation exclusions for restore and keyboard macros"
+       (let* ((catalog (path-test-catalog))
+              (restore (find "load-session" catalog :key (lambda (x) (gethash "id" x)) :test (function equal)))
+              (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
+         (setf (gethash "mutates" restore) t
+               (gethash "id" row) "call-last-kbd-macro" (gethash "name" row) "call-last-kbd-macro"
+               (gethash "owner" row) "feature/keyboard-macro" (gethash "mutates" row) t
+               (gethash "keys" row) (json-kit:parse "[{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[\"control\"],\"key\":\"x\"}]},{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[],\"key\":\"e\"}]}]" :array-type :list))
+         (let ((paths (loom/path-prolog::generate-paths (cons row catalog))))
+           (expect (length paths) :to-equal 198)
+           (expect (path-test-digest paths)
+                   :to-equal (quote (240 6 141 75 145 209 135 132 72 236 95 89 28 61 135 234))))))))
 (describe "path rulebase generation"
   (it "generates each rule and preserves the path fields"
     (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
