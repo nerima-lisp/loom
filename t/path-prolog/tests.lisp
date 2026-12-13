@@ -6,100 +6,110 @@
   (eval-when (:compile-toplevel :load-toplevel :execute) (require :sb-md5))
   (defun path-test-find (paths id)
     (find id paths :key (lambda (path) (gethash "id" path)) :test (function equal)))
-  (progn
   (defun path-test-digest (paths)
     (coerce (sb-md5:md5sum-string
              (loom/path-prolog::json-signature
               (sort paths (function string<) :key (lambda (path) (gethash "id" path)))))
             (quote list)))
   (describe "legacy catalog variants"
-    (it "keeps every field when catalog and keys are reordered"
-      (let* ((catalog (path-test-catalog))
-             (expected (path-test-digest (loom/path-prolog::generate-paths catalog))))
-        (dolist (row catalog) (setf (gethash "keys" row) (reverse (gethash "keys" row))))
-        (expect (path-test-digest (loom/path-prolog::generate-paths (reverse catalog)))
-                :to-equal expected)))
-    (it "uses owner instead of command id for the lane"
-      (let* ((catalog (path-test-catalog))
-             (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
-        (setf (gethash "id" row) "git-status" (gethash "name" row) "git-status"
-              (gethash "owner" row) "feature/search" (gethash "keys" row) nil)
-        (expect (gethash "lane" (path-test-find (loom/path-prolog::generate-paths (cons row catalog))
-                                                "r1:git-status:mx")) :to-equal "W3-6")
-        (setf (gethash "id" row) "future-command" (gethash "owner" row) "feature/files")
-        (expect (gethash "lane" (path-test-find (loom/path-prolog::generate-paths (cons row catalog))
-                                                "r1:future-command:mx")) :to-equal "W3-3")))
-    (it "does not generate mutation paths for session restore"
-      (let* ((catalog (path-test-catalog))
-             (row (find "load-session" catalog :key (lambda (x) (gethash "id" x)) :test (function equal))))
-        (setf (gethash "mutates" row) t)
-        (expect (some (lambda (p) (uiop:string-prefix-p "r3:load-session:" (gethash "id" p)))
-                      (loom/path-prolog::generate-paths catalog)) :to-equal nil)))
-    (progn
-  (progn
-  (it "rejects key steps without modifiers"
-    (let* ((catalog (path-test-catalog))
-           (step (first (gethash "sequence" (first (gethash "keys" (first catalog)))))))
-      (remhash "modifiers" step)
-      (signals error (loom/path-prolog::generate-paths catalog))))
-  (it "reports invalid catalog fields and entries"
-    (flet ((message (catalog)
-             (handler-case (progn (loom/path-prolog::generate-paths catalog) "")
-               (error (condition) (princ-to-string condition)))))
-      (let ((catalog (path-test-catalog)))
-        (remhash "keys" (first catalog))
-        (expect (not (null (search "missing fields: keys" (message catalog)))) :to-equal t))
-      (let ((catalog (path-test-catalog)))
-        (remhash "id" (first catalog))
-        (expect (not (null (search "missing fields: id" (message catalog)))) :to-equal t))
-      (let ((catalog (path-test-catalog)))
-        (setf (gethash "keys" (first catalog)) nil
-              (gethash "mx-eligible" (first catalog)) json-kit:+json-false+)
-        (expect (not (null (search "no key or M-x entry" (message catalog)))) :to-equal t))
-      (let ((catalog (path-test-catalog)))
-        (expect (not (null (search "missing commands required by fixed paths"
-                                  (message (remove "save-buffer" catalog
-                                                   :key (lambda (x) (gethash "id" x))
-                                                   :test (function equal)))))) :to-equal t))
-      (let ((catalog (path-test-catalog)))
-        (setf (gethash "prompts" (first catalog)) (list "future-prompt"))
-        (expect (not (null (search "unknown prompt kinds" (message catalog)))) :to-equal t))
-      (let ((catalog (path-test-catalog)))
-        (setf (gethash "owner" (first catalog)) "future/slice")
-        (expect (not (null (search "unknown owner slice" (message catalog)))) :to-equal t))
-      (let ((catalog (path-test-catalog)))
-        (expect (not (null (search "duplicate command ID" (message (cons (first catalog) catalog)))))
-                :to-equal t))
-      (let* ((catalog (path-test-catalog)) (key (first (gethash "keys" (first catalog)))))
-        (setf (gethash "sequence" key) nil)
-        (expect (not (null (search "sequence must be a non-empty list" (message catalog)))) :to-equal t)))))
-  (it "preserves the complete owner to lane registry"
-    (expect (coerce (sb-md5:md5sum-string
-                     (loom/path-prolog::json-signature
-                      (json-kit:parse loom/path-prolog::*lanes-json* :array-type :list)))
-                    (quote list))
-            :to-equal (quote (40 63 237 176 201 108 185 6 41 237 14 243 114 198 137 93)))))))
+            (it "keeps every field when catalog and keys are reordered"
+                (let* ((catalog (path-test-catalog))
+                       (expected (path-test-digest (loom/path-prolog::generate-paths catalog))))
+                  (dolist (row catalog) (setf (gethash "keys" row) (reverse (gethash "keys" row))))
+                  (expect (path-test-digest (loom/path-prolog::generate-paths (reverse catalog)))
+                          :to-equal expected)))
+            (it "uses owner instead of command id for the lane"
+                (let* ((catalog (path-test-catalog))
+                       (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
+                  (setf (gethash "id" row) "git-status" (gethash "name" row) "git-status"
+                        (gethash "owner" row) "feature/search" (gethash "keys" row) nil)
+                  (expect (gethash "lane" (path-test-find (loom/path-prolog::generate-paths (cons row catalog))
+                                                          "r1:git-status:mx")) :to-equal "W3-6")
+                  (setf (gethash "id" row) "future-command" (gethash "owner" row) "feature/files")
+                  (expect (gethash "lane" (path-test-find (loom/path-prolog::generate-paths (cons row catalog))
+                                                          "r1:future-command:mx")) :to-equal "W3-3")))
+            (it "does not generate mutation paths for session restore"
+                (let* ((catalog (path-test-catalog))
+                       (row (find "load-session" catalog :key (lambda (x) (gethash "id" x)) :test (function equal))))
+                  (setf (gethash "mutates" row) t)
+                  (expect (some (lambda (p) (uiop:string-prefix-p "r3:load-session:" (gethash "id" p)))
+                                (loom/path-prolog::generate-paths catalog)) :to-equal nil)))
+            (it "rejects key steps without modifiers"
+                (let* ((catalog (path-test-catalog))
+                       (step (first (gethash "sequence" (first (gethash "keys" (first catalog)))))))
+                  (remhash "modifiers" step)
+                  (signals error (loom/path-prolog::generate-paths catalog))))
+            (it "reports invalid catalog fields and entries"
+                (flet ((message (catalog)
+                                (handler-case (progn (loom/path-prolog::generate-paths catalog) "")
+                                  (error (condition) (princ-to-string condition)))))
+                  (let ((catalog (path-test-catalog)))
+                    (remhash "keys" (first catalog))
+                    (expect (not (null (search "missing fields: keys" (message catalog)))) :to-equal t))
+                  (let ((catalog (path-test-catalog)))
+                    (remhash "id" (first catalog))
+                    (expect (not (null (search "missing fields: id" (message catalog)))) :to-equal t))
+                  (let ((catalog (path-test-catalog)))
+                    (setf (gethash "keys" (first catalog)) nil
+                          (gethash "mx-eligible" (first catalog)) json-kit:+json-false+)
+                    (expect (not (null (search "no key or M-x entry" (message catalog)))) :to-equal t))
+                  (let ((catalog (path-test-catalog)))
+                    (expect (not (null (search "missing commands required by fixed paths"
+                                               (message (remove "save-buffer" catalog
+                                                                :key (lambda (x) (gethash "id" x))
+                                                                :test (function equal)))))) :to-equal t))
+                  (let ((catalog (path-test-catalog)))
+                    (setf (gethash "prompts" (first catalog)) (list "future-prompt"))
+                    (expect (not (null (search "unknown prompt kinds" (message catalog)))) :to-equal t))
+                  (let ((catalog (path-test-catalog)))
+                    (setf (gethash "owner" (first catalog)) "future/slice")
+                    (expect (not (null (search "unknown owner slice" (message catalog)))) :to-equal t))
+                  (let ((catalog (path-test-catalog)))
+                    (expect (not (null (search "duplicate command ID" (message (cons (first catalog) catalog)))))
+                            :to-equal t))
+                  (let* ((catalog (path-test-catalog)) (key (first (gethash "keys" (first catalog)))))
+                    (setf (gethash "sequence" key) nil)
+                    (expect (not (null (search "sequence must be a non-empty list" (message catalog)))) :to-equal t))))
+            (it "preserves the complete owner to lane registry"
+                (expect (coerce (sb-md5:md5sum-string
+                                 (loom/path-prolog::json-signature
+                                  (json-kit:parse loom/path-prolog::*lanes-json* :array-type :list)))
+                                (quote list))
+                        :to-equal (quote (40 63 237 176 201 108 185 6 41 237 14 243 114 198 137 93))))
+            (it "matches language routes when a markup comment command is added"
+                (let* ((catalog (path-test-catalog))
+                       (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list))
+                       (key (first (gethash "keys" row)))
+                       (step (first (gethash "sequence" key))))
+                  (setf (gethash "id" row) "comment-line" (gethash "name" row) "comment-line"
+                        (gethash "owner" row) "feature/lang-markup" (gethash "keys" row) (list key)
+                        (gethash "mx-eligible" row) json-kit:+json-false+
+                        (gethash "key" step) ";" (gethash "modifiers" step) (list "alt"))
+                  (let ((paths (loom/path-prolog::generate-paths (cons row catalog))))
+                    (expect (length paths) :to-equal 190)
+                    (expect (path-test-digest paths)
+                            :to-equal (quote (183 238 195 225 169 50 15 86 221 93 120 137 1 195 11 176)))))))
   (describe "legacy path generation contracts"
-    (it "matches every field of the Python fixture paths"
-      (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
-        (expect (length paths) :to-equal 189)
-        (expect (path-test-digest paths)
-                :to-equal (quote (160 29 153 14 127 215 32 190 241 141 33 95 37 60 1 101)))))
-    (it "matches every field of all structural mode routes"
-      (let ((catalog (path-test-catalog)))
-        (dolist (id (quote ("forward-slurp-sexp" "forward-barf-sexp" "backward-slurp-sexp"
-                            "backward-barf-sexp" "wrap-round" "splice-sexp" "raise-sexp")))
-          (let ((row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
-            (setf (gethash "id" row) id (gethash "name" row) id
-                  (gethash "owner" row) "feature/lisp-structure"
-                  (gethash "keymap" row) "lisp-mode-local" (gethash "keys" row) nil
-                  (gethash "modes" row) (list "common-lisp" "emacs-lisp")
-                  (gethash "mutates" row) t)
-            (push row catalog)))
-        (let ((paths (loom/path-prolog::generate-paths catalog)))
-          (expect (length paths) :to-equal 259)
-          (expect (path-test-digest paths)
-                  :to-equal (quote (206 24 121 5 225 9 242 37 71 218 188 96 143 240 98 6))))))))
+            (it "matches every field of the Python fixture paths"
+                (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
+                  (expect (length paths) :to-equal 189)
+                  (expect (path-test-digest paths)
+                          :to-equal (quote (160 29 153 14 127 215 32 190 241 141 33 95 37 60 1 101)))))
+            (it "matches every field of all structural mode routes"
+                (let ((catalog (path-test-catalog)))
+                  (dolist (id (quote ("forward-slurp-sexp" "forward-barf-sexp" "backward-slurp-sexp"
+                                                           "backward-barf-sexp" "wrap-round" "splice-sexp" "raise-sexp")))
+                    (let ((row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
+                      (setf (gethash "id" row) id (gethash "name" row) id
+                            (gethash "owner" row) "feature/lisp-structure"
+                            (gethash "keymap" row) "lisp-mode-local" (gethash "keys" row) nil
+                            (gethash "modes" row) (list "common-lisp" "emacs-lisp")
+                            (gethash "mutates" row) t)
+                      (push row catalog)))
+                  (let ((paths (loom/path-prolog::generate-paths catalog)))
+                    (expect (length paths) :to-equal 259)
+                    (expect (path-test-digest paths)
+                            :to-equal (quote (206 24 121 5 225 9 242 37 71 218 188 96 143 240 98 6))))))))
 (describe "path rulebase generation"
   (it "generates each rule and preserves the path fields"
     (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
@@ -210,14 +220,17 @@
                "r1:forward-char:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22%20%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%5D%7D")))
               :to-equal t)))
   (it "uses the id and observes the cursor for exchange-point-and-mark"
-    (let* ((catalog (path-test-catalog))
-           (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
-      (setf (gethash "id" row) "exchange-point-and-mark" (gethash "name" row) "different-name"
-            (gethash "keys" row) nil (gethash "owner" row) "core/buffer")
-      (let* ((paths (loom/path-prolog::generate-paths (cons row catalog)))
-             (path (path-test-find paths "r1:exchange-point-and-mark:mx")))
-        (expect (gethash "commands" path) :to-equal (list "exchange-point-and-mark"))
-        (expect (gethash "observe" path) :to-equal (list "cursor")))))
+  (let* ((catalog (path-test-catalog))
+         (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
+    (setf (gethash "id" row) "exchange-point-and-mark" (gethash "name" row) "different-name"
+          (gethash "keys" row) (list (first (gethash "keys" row))) (gethash "owner" row) "core/buffer")
+    (let* ((paths (loom/path-prolog::generate-paths (cons row catalog)))
+           (matches (remove-if-not (lambda (p) (uiop:string-prefix-p "r1:exchange-point-and-mark:" (gethash "id" p))) paths))
+           (path (path-test-find paths "r1:exchange-point-and-mark:mx")))
+      (expect (length matches) :to-equal 2)
+      (expect (gethash "commands" path) :to-equal (list "exchange-point-and-mark"))
+      (dolist (item matches)
+        (expect (gethash "observe" item) :to-equal (list "cursor"))))))
   (it "handles catalogs with no prompt, mutation, region or external facts"
     (let ((catalog (path-test-catalog)))
       (dolist (row catalog)
