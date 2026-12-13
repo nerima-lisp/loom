@@ -1,5 +1,52 @@
 (in-package #:loom)
 
+(defun %terminal-color-depth ()
+  (let ((colorterm (host-kit:getenv "COLORTERM"))
+        (term (host-kit:getenv "TERM")))
+    (cond ((and colorterm (member colorterm (quote ("truecolor" "24bit")) :test (function string-equal))) :truecolor)
+          ((and term (search "256color" term :test (function char-equal))) :256)
+          (t :16))))
+
+(defun %probe-terminal (terminal-session)
+  (let* ((fd (%loom-terminal-session-fd terminal-session))
+         (stream (%loom-terminal-session-stream terminal-session))
+         (buffer (make-array 4096 :element-type (quote (unsigned-byte 8))))
+         (deadline (+ (get-internal-real-time) (/ internal-time-units-per-second 10)))
+         (theme :dark)
+         (done nil))
+    (setf *terminal-report-parser* (%make-terminal-report-parser)
+          *probe-buffered-input* nil
+          *probe-replay-active* nil)
+    (write-string (cl-tty-kit:ansi-request-background-color) stream)
+    (write-string (cl-tty-kit:ansi-request-device-attributes) stream)
+    (finish-output stream)
+    (flet ((record-report (report)
+             (cond ((and (>= (length report) 5)
+                         (equalp (subseq report 0 5) #(27 93 49 49 59)))
+                    (multiple-value-bind (red green blue consumed)
+                        (cl-tty-kit:decode-color-report (map (quote string) (function code-char) report))
+                      (when (plusp consumed)
+                        (setf theme (if (>= (+ (* 0.2126 red) (* 0.7152 green) (* 0.0722 blue))
+                                            127.5)
+                                        :light :dark)))))
+                   ((and (>= (length report) 4)
+                         (= (aref report 1) 91)
+                         (= (aref report 2) 63)
+                         (= (aref report (1- (length report))) 99))
+                    (setf done t)))))
+      (loop for remaining = (/ (- deadline (get-internal-real-time))
+                               (float internal-time-units-per-second))
+            while (and (not done) (plusp remaining))
+            while (cl-tty-kit:fd-wait fd :input remaining)
+            do (let ((count (cl-tty-kit:fd-read-octets fd buffer)))
+                 (unless (and count (plusp count)) (return))
+                 (let ((input (%filter-terminal-reports (subseq buffer 0 count) (function record-report))))
+                   (when (plusp (length input))
+                     (setf *probe-buffered-input*
+                           (concatenate (quote (vector (unsigned-byte 8)))
+                                        *probe-buffered-input* input)))))))
+    (loom/feature/face:%configure-faces theme (%terminal-color-depth))))
+
 (defun %enable-concurrent-file-tree (state)
   (loom/feature/file-tree:enable-file-tree-runtime state))
 
@@ -115,6 +162,7 @@ together."
                          terminal-session)
                         (setf signal-handlers-installed-p t)
                         (%enable-loom-terminal-session terminal-session)
+                        (%probe-terminal terminal-session)
                         (loom/core/editor-session:run-session-hooks :startup
                                                                     session
                                                                     startup-context
@@ -543,6 +591,8 @@ without unwinding or waiting for the main thread."
                                 (fd-ready-p wake-fd))))))))))
 
 (defun %poll-loom-terminal-session (terminal-session input-fd timeout-ms)
+  (when *probe-buffered-input*
+    (return-from %poll-loom-terminal-session (values t nil)))
   #+darwin
   (%select-loom-terminal-session terminal-session input-fd timeout-ms)
   #-darwin
@@ -603,3 +653,4 @@ without unwinding or waiting for the main thread."
                                               session
                                               terminal-session)
   nil)
+

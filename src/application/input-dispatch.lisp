@@ -1,5 +1,69 @@
 (in-package #:loom)
 
+(defstruct (%terminal-report-parser (:constructor %make-terminal-report-parser ()))
+  (state :ground)
+  (sequence (make-array 0 :element-type (quote (unsigned-byte 8))
+                          :adjustable t :fill-pointer 0))
+  (paste-p nil))
+
+(defvar *terminal-report-parser* (%make-terminal-report-parser))
+(defvar *probe-buffered-input* nil)
+(defvar *probe-replay-active* nil)
+
+(defun %filter-terminal-reports (octets &optional report-function)
+  (if (and (eq (%terminal-report-parser-state *terminal-report-parser*) :ground) (not (find 27 octets))) octets (let* ((parser *terminal-report-parser*)
+         (sequence (%terminal-report-parser-sequence parser))
+         (output (make-array 0 :element-type (quote (unsigned-byte 8))
+                               :adjustable t :fill-pointer 0)))
+    (labels ((emit-sequence ()
+               (loop for byte across sequence do (vector-push-extend byte output)))
+             (reset-sequence ()
+               (setf (fill-pointer sequence) 0
+                     (%terminal-report-parser-state parser) :ground))
+             (finish-report ()
+               (when report-function (funcall report-function (copy-seq sequence)))
+               (reset-sequence)))
+      (loop for byte across octets
+            do (case (%terminal-report-parser-state parser)
+                 (:ground
+                  (if (= byte 27)
+                      (progn (vector-push-extend byte sequence)
+                             (setf (%terminal-report-parser-state parser) :escape))
+                      (vector-push-extend byte output)))
+                 (:escape
+                  (vector-push-extend byte sequence)
+                  (cond ((= byte 27)
+                         (vector-push-extend 27 output)
+                         (setf (fill-pointer sequence) 1))
+                        ((= byte 91) (setf (%terminal-report-parser-state parser) :csi))
+                        ((and (not (%terminal-report-parser-paste-p parser))
+                              (member byte (quote (93 95 80))))
+                         (setf (%terminal-report-parser-state parser) :string))
+                        (t (emit-sequence) (reset-sequence))))
+                 (:csi
+                  (vector-push-extend byte sequence)
+                  (when (<= 64 byte 126)
+                    (cond
+                      ((and (not (%terminal-report-parser-paste-p parser))
+                            (= byte 99) (> (length sequence) 2)
+                            (= (aref sequence 2) 63))
+                       (finish-report))
+                      (t
+                       (when (equalp sequence #(27 91 50 48 48 126))
+                         (setf (%terminal-report-parser-paste-p parser) t))
+                       (when (equalp sequence #(27 91 50 48 49 126))
+                         (setf (%terminal-report-parser-paste-p parser) nil))
+                       (emit-sequence) (reset-sequence)))))
+                 (:string
+                  (when (< (length sequence) 1024) (vector-push-extend byte sequence))
+                  (cond ((= byte 7) (finish-report))
+                        ((= byte 27) (setf (%terminal-report-parser-state parser) :string-escape))))
+                 (:string-escape
+                  (when (< (length sequence) 1024) (vector-push-extend byte sequence))
+                  (cond ((= byte 92) (finish-report))
+                        ((/= byte 27) (setf (%terminal-report-parser-state parser) :string))))))
+      output))))
+
 (defun %drain-buffered-octets (buffer start-count input-stream)
   "Read the octets already waiting on INPUT-STREAM into BUFFER, filling it
 from index START-COUNT onwards and stopping at (LENGTH BUFFER) octets or as
@@ -16,15 +80,19 @@ Returns the resulting octet count."
         finally (return count)))
 
 (defun %read-input-octets (buffer input-stream)
-  "Block until at least one octet is available on INPUT-STREAM, then
-drain any additional octets already buffered (checked via LISTEN, so this
-never blocks a second time) into BUFFER, up to (LENGTH BUFFER) octets total.
-Returns the number of octets actually placed in BUFFER, or NIL at
-end-of-file (no octet was read at all)."
-  (let ((first (read-byte input-stream nil nil)))
-    (when first
-      (setf (aref buffer 0) first)
-      (%drain-buffered-octets buffer 1 input-stream))))
+  "Read pending startup input or at least one octet from INPUT-STREAM."
+  (if *probe-buffered-input*
+      (let ((count (min (length buffer) (length *probe-buffered-input*))))
+        (replace buffer *probe-buffered-input* :end2 count)
+        (setf *probe-buffered-input* (when (< count (length *probe-buffered-input*))
+                                       (subseq *probe-buffered-input* count))
+              *probe-replay-active* t)
+        count)
+      (let ((first (read-byte input-stream nil nil)))
+        (when first
+          (setf (aref buffer 0) first
+                *probe-replay-active* nil)
+          (%drain-buffered-octets buffer 1 input-stream)))))
 
 (defvar *input-dispatch-decoder* nil
   "Decoder of the chunk being dispatched; an evaluation monitor takes its pending input.")
@@ -173,26 +241,74 @@ the state and BYTE when the first termination signal arrives."
 
 (defun %call-with-monitored-evaluation (state fd input-stream thunk)
   (let ((decoder *input-dispatch-decoder*)
-        (buffered (%drain-lisp-buffered-input input-stream)))
-    ;; Bytes already read by the Lisp stream precede everything the monitor
-    ;; reads from FD; decoding them first also leaves the decoder's pending
-    ;; state as the monitor's starting state.
+        (buffered (%drain-lisp-buffered-input input-stream))
+        (parser *terminal-report-parser*)
+        (lock (sb-thread:make-mutex :name "terminal report filter"))
+        (stop nil)
+        (worker nil)
+        (worker-error nil)
+        (pending (make-array 0 :element-type '(unsigned-byte 8)))
+        (retained (make-array 0 :element-type '(unsigned-byte 8)))
+        (reader nil)
+        (writer nil))
     (when (plusp (length buffered))
       (%enqueue-input-replay :events
-                             (cl-tty-kit:decode-input-chunk decoder buffered)))
-    (multiple-value-bind (retained body-values)
-        (cl-tty-kit:call-with-input-monitor
-         fd
-         (lambda () (%call-in-evaluation-scope state thunk))
-         (lambda (event)
-           (when (%evaluation-quit-event-p event)
-             (%request-evaluation-keyboard-interruption state)))
-         :decoder decoder
-         ;; ON-FINISH also runs on a nonlocal exit; it is the only replay
-         ;; reference, and it runs with interrupts inhibited, so it only queues.
-         :on-finish (lambda (octets) (%enqueue-input-replay :octets octets)))
-      (declare (ignore retained))
-      (values-list body-values))))
+                             (cl-tty-kit:decode-input-chunk decoder (%filter-terminal-reports buffered))))
+    (multiple-value-setq (reader writer) (sb-unix:unix-pipe))
+    (unless reader (error "Unable to create terminal filter pipe: ~A" writer))
+    (unwind-protect
+         (progn
+           (dolist (pipe-fd (list reader writer))
+             (sb-posix:fcntl pipe-fd sb-posix:f-setfl
+                             (logior (sb-posix:fcntl pipe-fd sb-posix:f-getfl)
+                                     sb-posix:o-nonblock))
+             (sb-posix:fcntl pipe-fd sb-posix:f-setfd
+                             (logior (sb-posix:fcntl pipe-fd sb-posix:f-getfd) 1)))
+           (setf worker
+                 (sb-thread:make-thread
+                  (lambda ()
+                    (let ((*terminal-report-parser* parser)
+                          (buffer (make-array 4096 :element-type '(unsigned-byte 8))))
+                      (handler-case
+                          (loop until (sb-thread:with-mutex (lock) stop)
+                                do (if (plusp (length pending))
+                                       (let ((written (cl-tty-kit:fd-write-octets writer (coerce pending (quote (simple-array (unsigned-byte 8) (*)))))))
+                                         (setf pending (subseq pending written))
+                                         (when (zerop written) (sleep 0.001)))
+                                       (when (cl-tty-kit:fd-wait fd :input 0.005)
+                                         (let ((count (cl-tty-kit:fd-read-octets fd buffer)))
+                                           (when (eql count 0) (return))
+                                           (when count
+                                             (setf pending (%filter-terminal-reports
+                                                            (subseq buffer 0 count))))))))
+                        (serious-condition (condition) (setf worker-error condition)))))
+                  :name "terminal report filter"))
+           (multiple-value-bind (ignored body-values)
+               (cl-tty-kit:call-with-input-monitor
+                reader
+                (lambda () (%call-in-evaluation-scope state thunk))
+                (lambda (event)
+                  (when (%evaluation-quit-event-p event)
+                    (%request-evaluation-keyboard-interruption state)))
+                :decoder decoder
+                :on-finish (lambda (octets) (setf retained octets)))
+             (declare (ignore ignored))
+             (values-list body-values)))
+      (sb-thread:with-mutex (lock) (setf stop t))
+      (when worker (sb-thread:join-thread worker))
+      (let ((buffer (make-array 4096 :element-type '(unsigned-byte 8)))
+            (chunks (list retained)))
+        (loop for count = (cl-tty-kit:fd-read-octets reader buffer)
+              while (and count (plusp count))
+              do (push (subseq buffer 0 count) chunks))
+        (push pending chunks)
+        (%enqueue-input-replay :octets
+                               (apply (function concatenate)
+                                      '(vector (unsigned-byte 8))
+                                      (nreverse chunks))))
+      (sb-posix:close reader)
+      (sb-posix:close writer)
+      (when worker-error (error worker-error)))))
 
 (defun %call-with-evaluation-interruption (fd input-stream thunk
                                            &optional on-interrupt)
@@ -271,7 +387,9 @@ in arrival order, through the same DECODER."
                (subseq buffer 0 count)))
          (*input-dispatch-decoder* decoder)
          (*input-replay-queue* (list nil)))
-    (%dispatch-input-events (cl-tty-kit:decode-input-chunk decoder chunk)
+    (%dispatch-input-events (cl-tty-kit:decode-input-chunk decoder (if *probe-replay-active*
+                                                       (prog1 chunk (setf *probe-replay-active* nil))
+                                                       (%filter-terminal-reports chunk)))
                             keymap-state)
     (loop for item = (pop (car *input-replay-queue*))
           while (and item (not *evaluation-termination-signal*))
