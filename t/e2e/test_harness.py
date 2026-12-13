@@ -633,7 +633,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
                 def edit_syntax(data):
                     nonlocal foreground
                     if data == b'"':
-                        foreground = "00cd00"
+                        foreground = "50fa7b" if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit") else "5fff87"
                     elif data == keys.ctrl("?"):
                         foreground = "default"
 

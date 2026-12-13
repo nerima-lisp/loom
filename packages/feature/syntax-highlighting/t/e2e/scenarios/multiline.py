@@ -7,6 +7,10 @@ from loom_e2e import keys
 from loom_e2e.registry import scenario
 from loom_e2e.session import Session
 
+_TRUECOLOR = os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit")
+COMMENT_COLOR = "6272a4" if _TRUECOLOR else "5f5faf"
+STRING_COLOR = "50fa7b" if _TRUECOLOR else "5fff87"
+
 
 def _assert_word(session, word, foreground):
     session.wait_for_text(word)
@@ -35,7 +39,7 @@ def block_comment(binary):
     _multiline_case(
         binary,
         "#| first\nMIDDLE_COMMENT\nlast |# OUTSIDE_COMMENT\n",
-        [("MIDDLE_COMMENT", "7f7f7f"), ("OUTSIDE_COMMENT", "default")],
+        [("MIDDLE_COMMENT", COMMENT_COLOR), ("OUTSIDE_COMMENT", "default")],
     )
 
 
@@ -44,7 +48,7 @@ def nested_comment(binary):
     _multiline_case(
         binary,
         "#| outer #| inner\nINNER_COMMENT |# OUTER_COMMENT\n|# OUTSIDE_NESTED\n",
-        [("INNER_COMMENT", "7f7f7f"), ("OUTER_COMMENT", "7f7f7f"),
+        [("INNER_COMMENT", COMMENT_COLOR), ("OUTER_COMMENT", COMMENT_COLOR),
          ("OUTSIDE_NESTED", "default")],
     )
 
@@ -54,7 +58,7 @@ def docstring(binary):
     _multiline_case(
         binary,
         '(defun sample () "first\nMIDDLE_DOCSTRING\nlast" OUTSIDE_STRING)\n',
-        [("MIDDLE_DOCSTRING", "00cd00"), ("OUTSIDE_STRING", "default")],
+        [("MIDDLE_DOCSTRING", STRING_COLOR), ("OUTSIDE_STRING", "default")],
     )
 
 
@@ -66,7 +70,7 @@ def delete_opening_quote(binary):
             handle.write('"first\nRESTORED_CODE\nlast\n')
         with Session(binary, [path]) as session:
             session.wait_ready()
-            _assert_word(session, "RESTORED_CODE", "00cd00")
+            _assert_word(session, "RESTORED_CODE", STRING_COLOR)
             session.send(keys.ctrl("f"))
             session.wait_for_region_cursor("body", 1)
             session.send(keys.ctrl("?"))

@@ -66,11 +66,11 @@ code
       (expect (cl-tty-kit:screen-row-string screen 3 :start 0 :end 4)
               :to-equal "code")
       (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-              :to-equal (quote (:bold (:fg 6))))
+              :to-equal (quote (:bold (:fg 117))))
       (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 1))
-              :to-equal (quote ((:fg 8))))
+              :to-equal (quote ((:fg 61))))
       (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 3))
-              :to-equal (quote ((:fg 2))))
+              :to-equal (quote ((:fg 84))))
       (progn (buffer-set-point buffer 2 0) (setf (loom/core/window-tree:window-scroll-line (%layout-window state)) 2))
       (loom::compose-frame state)
       (expect (cl-tty-kit:screen-row-string screen 0 :start 0 :end 7)
@@ -78,7 +78,7 @@ code
       (expect (cl-tty-kit:screen-row-string screen 1 :start 0 :end 4)
               :to-equal "code")
       (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
-              :to-equal (quote ((:fg 2))))))
+              :to-equal (quote ((:fg 84))))))
   (it
     "uses one visible buffer view for all reads in a rendered frame"
     (let* ((state (%fresh-layout-state
@@ -103,7 +103,7 @@ code
              (expect (cl-tty-kit:screen-row-string screen 0 :start 0 :end 9)
                      :to-equal "# Heading")
              (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-                     :to-equal (quote (:bold (:fg 6)))))
+                     :to-equal (quote (:bold (:fg 117)))))
         (setf (symbol-function builder-symbol) original-builder)))))
 
 (describe
@@ -119,9 +119,9 @@ code
         (expect (cl-tty-kit:screen-row-string screen 0 :start 0 :end 12)
                 :to-equal "(defun f あ )")
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
-                :to-equal '(:bold (:fg 6)))
+                :to-equal '(:bold (:fg 212)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-                :to-equal '((:fg 4)))))))
+                :to-equal '((:fg 117)))))))
 
 (describe
   "syntax-highlighted horizontal scrolling"
@@ -229,7 +229,7 @@ code
         (expect (cl-tty-kit:screen-row-string screen 2 :start 0 :end 3)
                 :to-equal "two")
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 2))
-                :to-equal '(:bold (:fg 0) (:bg 6)))))))
+                :to-equal '(:bold (:fg 255) (:bg 239)))))))
 
 (describe
   "mode line construction"
@@ -381,7 +381,7 @@ code
       (loom::compose-frame state)
       (let ((screen (%layout-screen state)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 4))
-                :to-equal '((:fg 8)))
+                :to-equal '((:fg 61)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 20 4))
                 :to-equal '(:reverse))))))
 

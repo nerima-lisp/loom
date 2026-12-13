@@ -331,7 +331,7 @@ def _measure_cl_multiline(binary, split=False):
             samples = []
             for sample in range(_CL_MULTILINE_BATCH_SAMPLES):
                 quoted = sample % 2 == 0
-                expected = "00cd00" if quoted else "default"
+                expected = ("50fa7b" if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit") else "5fff87") if quoted else "default"
                 started = time.monotonic()
                 session.send(b'"' if quoted else keys.ctrl("?"))
                 while budget.execution_remaining() > 0:

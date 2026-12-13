@@ -375,8 +375,8 @@ def _scene_0915_docstring_and_block_comment(session):
     session.wait_for_region_cursor("body", 0, index=6)
     session.type("BLOCK_COMMENT |#")
     _wait_body_row(session, 6, "BLOCK_COMMENT |#")
-    _assert_word_color(session, "MIDDLE_DOCSTRING", "00cd00")
-    _assert_word_color(session, "BLOCK_COMMENT", "7f7f7f")
+    _assert_word_color(session, "MIDDLE_DOCSTRING", "50fa7b" if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit") else "5fff87")
+    _assert_word_color(session, "BLOCK_COMMENT", "6272a4" if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit") else "5f5faf")
 
 
 def _scene_0920_indentation_keys(session, day):

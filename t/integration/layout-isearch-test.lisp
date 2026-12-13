@@ -15,9 +15,9 @@
           (editor-state-renderer state) window 0))
        (let ((screen (%layout-screen state)))
          (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-                 :to-equal '((:fg 0) (:bg 6)))
+                 :to-equal '((:fg 236) (:bg 117)))
          (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 6 0))
-                 :to-equal '((:fg 0) (:bg 3)))))))
+                 :to-equal '((:fg 236) (:bg 228)))))))
 
    (it
      "does not paint a search session onto a different buffer"
@@ -57,9 +57,9 @@
           (editor-state-renderer state) window 0))
        (let ((screen (%layout-screen state)))
          (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 1))
-                 :to-equal '((:fg 0) (:bg 6)))
+                 :to-equal '((:fg 236) (:bg 117)))
          (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 1))
-                 :to-equal '((:fg 0) (:bg 6))))))
+                 :to-equal '((:fg 236) (:bg 117))))))
 
    (it
      "highlights a search match spanning multiple logical lines"
@@ -122,7 +122,7 @@
           (editor-state-renderer state) window 0))
        (expect (cl-tty-kit:cell-style
                 (cl-tty-kit:screen-cell (%layout-screen state) 2 0))
-               :to-equal '((:fg 0) (:bg 6)))))
+               :to-equal '((:fg 236) (:bg 117)))))
 
    (it
      "draws the visible tail of a match clipped by horizontal scrolling"
@@ -138,7 +138,7 @@
           (editor-state-renderer state) window 0))
        (expect (cl-tty-kit:cell-style
                 (cl-tty-kit:screen-cell (%layout-screen state) 0 0))
-               :to-equal '((:fg 0) (:bg 6)))))
+               :to-equal '((:fg 236) (:bg 117)))))
 
    (it
      "does not draw a truncated match that is fully left of the viewport"

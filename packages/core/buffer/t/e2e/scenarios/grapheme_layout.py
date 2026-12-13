@@ -7,6 +7,9 @@ from loom_e2e import keys
 from loom_e2e.registry import scenario
 from loom_e2e.session import Session
 
+_TRUECOLOR = os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit")
+REGION_COLOR = "44475a" if _TRUECOLOR else "4e4e4e"
+
 
 def _move_and_assert(session, payload, expected, description):
     before = session.region_cursor("body")
@@ -209,10 +212,10 @@ def d7_grapheme_overlay_replacement(binary):
                 purpose="selected grapheme background",
             )
             session.assert_cell_attrs(
-                screen_row, screen_column, {"bg": "00cd00"}
+                screen_row, screen_column, {"bg": REGION_COLOR}
             )
             session.assert_cell_attrs(
-                screen_row, screen_column + 1, {"bg": "00cd00"}
+                screen_row, screen_column + 1, {"bg": REGION_COLOR}
             )
             session.wait_for_region_cursor(
                 "body", start_column + 2, index=start_row

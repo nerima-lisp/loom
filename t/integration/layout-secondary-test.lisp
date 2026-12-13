@@ -12,9 +12,9 @@
        (editor-state-renderer state) window 0)
       (let ((screen (%layout-screen state)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-                :to-equal '(:bold (:fg 0) (:bg 5)))
+                :to-equal '(:bold (:fg 236) (:bg 141)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 4 0))
-                :to-equal '(:bold (:fg 0) (:bg 5))))))
+                :to-equal '(:bold (:fg 236) (:bg 141))))))
   (it
     "skips full-text matching work at EOF and ordinary characters"
     (let* ((state (%fresh-layout-state
@@ -87,7 +87,7 @@
       (let ((screen (%layout-screen state)))
         (dolist (column '(1 2 3))
           (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen column 0))
-                  :to-equal '((:fg 0) (:bg 2))))
+                  :to-equal '((:fg 255) (:bg 239))))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 2))
                 :to-equal '(:reverse)))))
 
@@ -103,11 +103,11 @@
       (loom::compose-frame state)
       (let ((screen (%layout-screen state)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
-                :to-equal '((:fg 0) (:bg 2)))
+                :to-equal '((:fg 255) (:bg 239)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 1))
-                :to-equal '((:fg 0) (:bg 2)))
+                :to-equal '((:fg 255) (:bg 239)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 2))
-                :to-equal '((:fg 0) (:bg 2)))
+                :to-equal '((:fg 255) (:bg 239)))
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 2 2))
                 :to-be nil))))
 
@@ -136,7 +136,7 @@
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
                 :to-be nil)
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
-                :to-equal '((:fg 0) (:bg 2)))))))
+                :to-equal '((:fg 255) (:bg 239)))))))
 
 (describe
   "LSP diagnostic layout drawing"
@@ -166,11 +166,11 @@
                (loom::compose-frame state))
              (let ((screen (%layout-screen state)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-                       :to-equal '((:fg 0) (:bg 2)))
+                       :to-equal '((:fg 255) (:bg 239)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
-                       :to-equal '((:fg 0) (:bg 2)))
+                       :to-equal '((:fg 255) (:bg 239)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 2 0))
-                       :to-equal '((:fg 7) (:bg 1))))))
+                       :to-equal '((:fg 236) (:bg 203))))))
         (lsp-session-stop session)))
 
   (it
@@ -226,9 +226,9 @@
                (loom::compose-frame state))
              (let ((screen (%layout-screen state)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 2 0))
-                       :to-equal '((:fg 7) (:bg 1)))
+                       :to-equal '((:fg 236) (:bg 203)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 3 0))
-                       :to-equal '((:fg 7) (:bg 1))))))
+                       :to-equal '((:fg 236) (:bg 203))))))
         (lsp-session-stop session)))
 
   (it
