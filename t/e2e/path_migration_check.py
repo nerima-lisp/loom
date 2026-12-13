@@ -11,7 +11,7 @@ def main():
     expected = generate_required_paths(catalog)
     assert len(expected) == 1189, len(expected)
     result = subprocess.run(
-        ["nix", "develop", "-c", "sbcl", "--script", "t/path-prolog/generate.lisp"],
+        ["sbcl", "--script", "t/path-prolog/generate.lisp"],
         input=json.dumps(catalog), text=True, stdout=subprocess.PIPE, check=True,
     )
     actual = json.loads(result.stdout)

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from loom_e2e.path_generation import LANE_REGISTRY
+from loom_e2e.path_metadata import LANE_REGISTRY
 from loom_e2e.path_report import build_report, render_summary, write_report
 
 

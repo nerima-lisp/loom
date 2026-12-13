@@ -20,7 +20,7 @@ from loom_e2e.command_path_scenarios import (
     load_command_path_scenarios,
     run_command_path_scenario,
 )
-from loom_e2e.path_generation import generate_required_paths
+from loom_e2e.path_lisp import generate_required_paths
 from loom_e2e.scenario_discovery import load_slice_scenarios
 
 

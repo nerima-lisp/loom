@@ -509,6 +509,7 @@
               python = pkgs.python3.withPackages (ps: [ ps.pyte ]);
               e2eTools = [
                 pkgs.git
+                pkgs.sbcl
                 pkgs.nixfmt
                 pkgs.prettier
                 pkgs.nixd
@@ -520,7 +521,8 @@
               program = toString (
                 pkgs.writeShellScript "loom-e2e" ''
                   export PATH="${pkgs.lib.makeBinPath e2eTools}:$PATH"
-                  for tool in git nixfmt prettier nixd typescript-language-server; do
+                  export CL_SOURCE_REGISTRY="${cl-prolog-kit}/:${cl-json-kit}/:"
+                  for tool in git sbcl nixfmt prettier nixd typescript-language-server; do
                     command -v "$tool" || exit 127
                   done
                   export LOOM_BINARY="${ctx.executable}/bin/loom"

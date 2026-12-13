@@ -182,8 +182,25 @@
                             (boundary-lisp-components dependency-system visited-systems)))))))))
 
 (defun boundary-relative-path (pathname)
-  (namestring
-   (enough-namestring pathname (asdf:system-source-directory "loom"))))
+  (namestring (enough-namestring pathname (asdf:system-source-directory "loom"))))
+
+(defun boundary-asdf-dependency-edges ()
+  (let ((seen (make-hash-table :test (function equal))) (edges nil))
+    (labels ((visit (system)
+               (let ((name (asdf:component-name system)))
+                 (unless (gethash name seen)
+                   (setf (gethash name seen) t)
+                   (dolist (dependency (asdf:system-depends-on system))
+                     (let ((target (cond ((stringp dependency) dependency)
+                                         ((consp dependency) (first dependency)))))
+                       (when (and (stringp target)
+                                  (or (string= "loom" target)
+                                      (uiop:string-prefix-p "loom-core-" target)
+                                      (uiop:string-prefix-p "loom-feature-" target)))
+                         (push (cons name target) edges)
+                         (visit (asdf:find-system target)))))))))
+      (visit (asdf:find-system "loom"))
+      edges)))
 
 (defun boundary-first-form (text)
   (let ((*package* (find-package "CL-USER"))
@@ -1094,6 +1111,8 @@
            (internal-refs (boundary-internal-references records))
            (allowlist (boundary-load-allowlists records)))
       (unless records (error "No Lisp components found in ASDF system loom"))
+      (let ((cycles (loom/path-prolog:dependency-cycles (boundary-asdf-dependency-edges))))
+        (when cycles (error "ASDF dependency cycles: ~{~A~^, ~}" cycles)))
       (dolist (record records)
         (let* ((package (boundary-record-package record))
                (row (and package
@@ -1514,7 +1533,7 @@
                   (cl:unuse-package provider-package package)
                   (delete-package provider-package))))
           (when target-package (delete-package target-package))))
-      (progn (expect *boundary-report-vs-fail* :to-equal :fail) (expect (not (null (boundary-asdf-cycle-findings (list (cons "feature/a" "feature/b") (cons "feature/b" "feature/c") (cons "feature/c" "feature/a"))))) :to-equal t) (expect (boundary-asdf-cycle-findings (list (cons "feature/a" "feature/b") (cons "feature/b" "feature/c"))) :to-equal nil))
+      (progn (expect *boundary-report-vs-fail* :to-equal :fail) (expect (not (null (loom/path-prolog:dependency-cycles (list (cons "feature/a" "feature/b") (cons "feature/b" "feature/c") (cons "feature/c" "feature/a"))))) :to-equal t) (expect (loom/path-prolog:dependency-cycles (list (cons "feature/a" "feature/b") (cons "feature/b" "feature/c"))) :to-equal nil))
       t)))
 
 (describe

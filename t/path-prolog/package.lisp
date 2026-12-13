@@ -1,0 +1,1 @@
+(defpackage #:loom/path-prolog (:use #:cl) (:export #:make-path-rulebase #:dependency-cycles))

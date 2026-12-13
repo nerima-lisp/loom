@@ -1,0 +1,42 @@
+(in-package #:loom/path-prolog)
+
+(progn
+  (defun make-path-rulebase ()
+  (cl-prolog-kit:prolog
+   ((key ?id ?value) (cl-prolog-kit:fail))
+   ((mx ?id) (cl-prolog-kit:fail))
+   ((prompt ?id ?index ?kind) (cl-prolog-kit:fail))
+   ((mutates ?id) (cl-prolog-kit:fail))
+   ((needs-region ?id) (cl-prolog-kit:fail))
+   ((external ?id ?tool) (cl-prolog-kit:fail))
+   ((dependency ?from ?to) (cl-prolog-kit:fail))
+   ((local-key ?id ?map ?sequence) (cl-prolog-kit:fail))
+   ((global-key ?id ?sequence) (cl-prolog-kit:fail))
+   ((reachable ?from ?to ?seen) (dependency ?from ?to))
+   ((reachable ?from ?to ?seen) (dependency ?from ?next) (:when (not (member ?next ?seen :test (function equal)))) (reachable ?next ?to (?next . ?seen)))
+   ((route-key ?id ?key) (key ?id ?key)) ((route-mx ?id) (mx ?id))
+   ((prompt-case "char" "accept")) ((prompt-case "char" "cancel")) ((prompt-case "char" "invalid"))
+   ((prompt-case ?kind ?case) (base-case ?case) (:when (not (string= ?kind "char"))))
+   ((prompt-case ?kind "invalid") (invalid-kind ?kind))
+   ((base-case "accept")) ((base-case "cancel")) ((base-case "empty")) ((base-case "tab")) ((base-case "history"))
+   ((invalid-kind "completion")) ((invalid-kind "yes-no")) ((invalid-kind "numeric"))
+   ((route-prompt ?id ?index ?kind ?case) (prompt ?id ?index ?kind) (prompt-case ?kind ?case))
+   ((mutation-case "effect")) ((mutation-case "undo")) ((mutation-case "read-only")) ((mutation-case "narrow")) ((mutation-case "split-window")) ((mutation-case "macro-replay")) ((mutation-case "prefix-u4"))
+   ((route-mutation ?id ?case) (mutates ?id) (mutation-case ?case) (:when (and (not (string= ?id "load-session")) (not (and (string= ?id "call-last-kbd-macro") (string= ?case "macro-replay"))))))
+   ((region-state "region-present")) ((region-state "region-absent"))
+   ((route-region ?id ?state) (needs-region ?id) (region-state ?state))
+   ((external-outcome "success")) ((external-outcome "missing")) ((external-outcome "nonzero")) ((external-outcome "interrupted"))
+   ((route-external ?id ?tool ?outcome) (external ?id ?tool) (external-outcome ?outcome))
+   ((shadow ?local ?global ?map ?sequence)
+    (local-key ?local ?map ?sequence) (global-key ?global ?sequence))))
+  (defun dependency-cycles (edges)
+    (let ((rules (make-path-rulebase)))
+      (dolist (edge edges)
+        (cl-prolog-kit:rulebase-insert-clause!
+         rules (cl-prolog-kit:make-clause (list (quote dependency) (car edge) (cdr edge)))))
+      (remove-duplicates
+       (loop for (from . to) in edges
+             when (cl-prolog-kit:prolog-succeeds-p
+                   rules (list (quote reachable) to from (list to)))
+               collect from)
+       :test (function equal)))))

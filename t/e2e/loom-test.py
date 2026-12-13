@@ -34,7 +34,7 @@ from loom_e2e.scenario_discovery import (  # noqa: E402
     select_scenarios,
 )
 from loom_e2e.results import ScenarioResult, capture_scenario  # noqa: E402
-from loom_e2e.path_generation import generate_required_paths  # noqa: E402
+from loom_e2e.path_lisp import generate_required_paths  # noqa: E402
 from loom_e2e.path_ledger import read_path_ledgers  # noqa: E402
 from loom_e2e.path_report import (  # noqa: E402
     build_report as build_path_report,

@@ -1,0 +1,2 @@
+(asdf:defsystem "loom-path-prolog" :description "Test-only command path rules" :depends-on ("cl-prolog-kit" "cl-json-kit") :serial t :components ((:file "t/path-prolog/package") (:file "t/path-prolog/data") (:file "t/path-prolog/rules") (:file "t/path-prolog/generator")))
+(asdf:defsystem "loom-path-prolog/test" :depends-on ("loom-path-prolog" "loom" "loom/test-support" "cl-weave") :components ((:file "t/path-prolog/tests")))

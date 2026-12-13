@@ -5,7 +5,7 @@ import os
 import tempfile
 
 from loom_e2e import keys
-from loom_e2e.path_generation import _key_entry
+from loom_e2e.path_metadata import _key_entry
 from loom_e2e.registry import scenario
 from loom_e2e.session import Session
 

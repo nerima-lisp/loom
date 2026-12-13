@@ -5,7 +5,7 @@ from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 
-from .path_generation import LANE_REGISTRY
+from .path_metadata import LANE_REGISTRY
 
 
 _STATUSES = (
