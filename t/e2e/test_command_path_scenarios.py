@@ -192,6 +192,12 @@ class FakeSession:
     def wait_ready(self):
         self.calls.append(("wait_ready",))
 
+    def wait_for_palette_prompt(self, text, **kwargs):
+        self.calls.append(("wait_palette_prompt", text, kwargs))
+
+    def wait_for_palette_cursor(self, column, **kwargs):
+        self.calls.append(("wait_palette_cursor", column, kwargs))
+
     def wait_for_region_text(self, region, text, **kwargs):
         self.calls.append(("wait_text", region, text, kwargs))
 
@@ -976,12 +982,11 @@ class CommandPathScenarioTests(unittest.TestCase):
         )
 
         history_wait = (
-            "wait_exact_text",
-            "minibuffer",
+            "wait_palette_prompt",
             case["history_expected"],
-            {"strip_right": True},
+            {},
         )
-        up_index = session.calls.index(("key", "UP"))
+        up_index = session.calls.index(("send", b"\x1bp"))
         history_wait_index = session.calls.index(history_wait)
         accept_index = next(
             index
@@ -1135,7 +1140,7 @@ class CommandPathScenarioTests(unittest.TestCase):
         prefix_argument = calls.index(("send", _key_bytes("C-u")))
         mx_entry = calls.index(("send", b"\x1bx"))
         prompt_open = calls.index(
-            ("wait_text", "minibuffer", "M-x ", {})
+            ("wait_palette_prompt", "M-x ", {})
         )
         command_input = calls.index(("type", "newline"))
         command_accept = calls.index(("key", "RET"), command_input)
@@ -1650,7 +1655,7 @@ class CommandPathScenarioTests(unittest.TestCase):
             any(call[0] == "assert_screen" and call[1] == "" for call in calls)
         )
 
-    def test_open_mx_checks_cursor_in_the_minibuffer(self):
+    def test_open_mx_checks_cursor_in_the_palette(self):
         case = next(
             case
             for case in load_command_path_scenarios(SCENARIO_DATA)
@@ -1667,13 +1672,13 @@ class CommandPathScenarioTests(unittest.TestCase):
 
         calls = sessions[0].calls
         self.assertIn(
-            ("observe_cursor", (0, 4), {"region": "minibuffer"}),
+            ("wait_palette_cursor", 4, {}),
             calls,
         )
-        self.assertIn(("wait_region_cursor", "minibuffer", 4, 0), calls)
+        self.assertIn(("wait_palette_cursor", 4, {}), calls)
         self.assertLess(
             calls.index(
-                ("wait_exact_text", "minibuffer", "M-x", {"strip_right": True})
+                ("wait_palette_prompt", "M-x ", {})
             ),
             calls.index(
                 (
@@ -1685,7 +1690,7 @@ class CommandPathScenarioTests(unittest.TestCase):
             ),
         )
         cursor_check = calls.index(
-            ("observe_cursor", (0, 4), {"region": "minibuffer"})
+            ("wait_palette_cursor", 4, {})
         )
         cancel_prompt = calls.index(("send", b"\x07"))
         wait_for_quit = calls.index(
@@ -1859,7 +1864,7 @@ class CommandPathScenarioTests(unittest.TestCase):
                     self.assertIn(("key", "TAB"), calls)
                     self.assertIn(("key", "RET"), calls)
                 elif case["prompt_case"] == "history":
-                    self.assertIn(("key", "UP"), calls)
+                    self.assertIn(("send", b"\x1bp"), calls)
                     self.assertGreaterEqual(
                         sum(call == ("send", b"\x1bx") for call in calls), 2
                     )

@@ -184,7 +184,7 @@ def set_major_mode_history(binary):
             session.key("RET")
             session.wait_for_region_text("minibuffer", "Mode: Python")
             _major_mode_prompt(session)
-            session.key("UP", "UP")
+            session.send(keys.meta("p") * 2)
             session.key("RET")
             session.wait_for_region_text("minibuffer", "Mode: Python")
             session.assert_screen_text(

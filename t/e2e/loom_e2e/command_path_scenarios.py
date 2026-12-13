@@ -848,7 +848,7 @@ def _send_keys(session, names):
 
 def _send_mx(session, command):
     session.send(keys.meta("x"))
-    session.wait_for_region_text("minibuffer", "M-x ")
+    session.wait_for_palette_prompt("M-x ")
     if command is not None:
         session.type(command)
         session.key("RET")
@@ -990,11 +990,14 @@ def _assert_final_state(
 
     if check_minibuffer:
         with stage("minibuffer"):
-            _assert_minibuffer(
-                session,
-                case["expected_minibuffer"],
-                case.get("expected_minibuffer_match", "exact"),
-            )
+            if case.get("entry_mode") == "open-mx" and case["expected_minibuffer"].startswith("M-x"):
+                session.wait_for_palette_prompt(case["expected_minibuffer"])
+            else:
+                _assert_minibuffer(
+                    session,
+                    case["expected_minibuffer"],
+                    case.get("expected_minibuffer_match", "exact"),
+                )
     for expectation in case["expected_screen"]:
         with stage(
             f"screen {_screen_label(expectation)} {expectation['text']!r}"
@@ -1005,11 +1008,14 @@ def _assert_final_state(
     with stage("screen assertions"):
         _assert_screen(session, case["expected_screen"])
     with stage("cursor"):
-        _assert_cursor(
-            session,
-            case["expected_cursor"] if expected_cursor is None else expected_cursor,
-            case.get("expected_cursor_region", "body"),
-        )
+        if case.get("entry_mode") == "open-mx":
+            session.wait_for_palette_cursor(4)
+        else:
+            _assert_cursor(
+                session,
+                case["expected_cursor"] if expected_cursor is None else expected_cursor,
+                case.get("expected_cursor_region", "body"),
+            )
     expected_bytes = expected_bytes.encode("utf-8")
     with stage("file"):
         if save:
@@ -1075,7 +1081,7 @@ def _open_r2_prompt(session, case):
         _send_mx(session, case["command"])
     else:
         session.send(keys.meta("x"))
-        session.wait_for_region_text("minibuffer", "M-x ")
+        session.wait_for_palette_prompt("M-x ")
 
     if entry_mode != "open-mx":
         session.wait_for_region_text("minibuffer", case["prompt_open"])
@@ -1131,7 +1137,7 @@ def _answer_command_prompt(session, case):
         return True
     if prompt_case == "history":
         for _ in range(case.get("history_steps", 1)):
-            session.key("UP")
+            session.send(keys.meta("p"))
         session.wait_for_region_exact_text(
             "minibuffer",
             case["prompt_label"] + case["history_expected"],
@@ -1271,13 +1277,14 @@ def _run_r2(session, case, path):
         with stage("history target input"):
             session.type(case["input_text"])
             if case["input_text"]:
-                session.wait_for_region_text("minibuffer", case["input_text"])
+                if entry_mode == "open-mx":
+                    session.wait_for_palette_prompt("M-x " + case["input_text"])
+                else:
+                    session.wait_for_region_text("minibuffer", case["input_text"])
         if entry_mode == "open-mx":
-            with stage("history previous (UP)"):
-                session.key("UP")
-                session.wait_for_region_exact_text(
-                    "minibuffer", case["history_expected"], strip_right=True
-                )
+            with stage("history previous (M-p)"):
+                session.send(keys.meta("p"))
+                session.wait_for_palette_prompt(case["history_expected"])
         else:
             with stage("history previous (M-p)"):
                 session.send(keys.meta("p"))
@@ -1316,16 +1323,22 @@ def _run_r2(session, case, path):
         with stage("target prompt input"):
             session.type(case["input_text"])
             if case["input_text"]:
-                session.wait_for_region_text("minibuffer", case["input_text"])
+                if entry_mode == "open-mx":
+                    session.wait_for_palette_prompt("M-x " + case["input_text"])
+                else:
+                    session.wait_for_region_text("minibuffer", case["input_text"])
         if prompt_case == "tab":
             with stage("TAB completion"):
                 session.key("TAB")
                 if "tab_expected" in case:
-                    session.wait_for_region_exact_text(
-                        "minibuffer",
-                        _r2_prompt_display(case, case["tab_expected"]),
-                        strip_right=True,
-                    )
+                    if entry_mode == "open-mx":
+                        session.wait_for_palette_prompt(case["tab_expected"])
+                    else:
+                        session.wait_for_region_exact_text(
+                            "minibuffer",
+                            _r2_prompt_display(case, case["tab_expected"]),
+                            strip_right=True,
+                        )
                     if case["command"] in {
                         "copy-to-register",
                         "insert-register",

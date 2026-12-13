@@ -373,7 +373,7 @@ def format_current_buffer_prompt_history(binary):
                 session.wait_ready()
                 session.extended_command("format-current-buffer")
                 session.wait_for_region_text("minibuffer", "Format command: ")
-                session.key("UP")
+                session.send(keys.meta("p"))
                 session.wait_for_region_exact_text(
                     "minibuffer",
                     "Format command: format-current-buffer",
@@ -521,7 +521,7 @@ def set_format_command_prompt_history(binary):
                 session.wait_for_region_text(
                     "minibuffer", "Format-on-save command: "
                 )
-                session.key("UP")
+                session.send(keys.meta("p"))
                 session.wait_for_region_exact_text(
                     "minibuffer",
                     "Format-on-save command: set-format-command",

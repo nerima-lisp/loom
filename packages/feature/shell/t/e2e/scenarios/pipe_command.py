@@ -225,7 +225,7 @@ def pipe_command_prompt_history(binary):
             )
             session.send(keys.meta("!"))
             session.wait_for_region_text("minibuffer", "Pipe command: ")
-            session.key("UP")
+            session.send(keys.meta("p"))
             session.wait_for_region_text("minibuffer", "shell-history-output")
             session.assert_screen_text(
                 "shell-history-output", match="contains", region="minibuffer"

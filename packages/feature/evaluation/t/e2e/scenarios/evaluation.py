@@ -78,7 +78,9 @@ def eval_buffer_mx(binary):
 
         with Session(binary, [path]) as session:
             session.wait_ready(timeout=2.0)
+            trace_count = session.command_trace_count()
             session.extended_command("eval-buffer")
+            session.wait_for_command_completion("eval-buffer", route="mx", after=trace_count)
             session.wait_for_region_exact_text(
                 "minibuffer", "", strip_right=True
             )

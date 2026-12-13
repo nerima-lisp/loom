@@ -1457,11 +1457,36 @@ class Session:
             )
         self.send(bytes(payload))
 
+    def wait_for_palette_prompt(self, expected, timeout=DEFAULT_TIMEOUT):
+        def prompt_matches(_screen):
+            width = min(72, self.columns - 4)
+            x = (self.columns - width) // 2
+            for line in self.screen.lines()[:-1]:
+                panel = line[x:x + width]
+                if (panel.startswith("|") and panel.endswith("|")
+                        and panel[1:-1].rstrip() == expected.rstrip()):
+                    return True
+            return False
+
+        self.wait_until(prompt_matches, timeout, f"palette prompt to equal {expected!r}")
+        return self.observe_screen_text(
+            expected=expected.rstrip(), match="contains", region="body", index=None,
+            purpose="precondition",
+        )
+
+    def wait_for_palette_cursor(self, column, timeout=DEFAULT_TIMEOUT):
+        width = min(72, self.columns - 4)
+        expected = ((self.rows - 3) // 2 + 1, (self.columns - width) // 2 + 1 + column)
+        self.wait_until(lambda screen: screen.cursor == expected, timeout,
+                        f"palette cursor at {expected!r}")
+        if self.observe_cursor(expected=expected) is not True:
+            raise AssertionError(f"palette cursor was {self.screen.cursor!r}")
+
     def extended_command(self, name, timeout=DEFAULT_TIMEOUT):
         """Invoke NAME through the real M-x key path."""
         with phase_step(lambda: "M-x " + _clip(name)):
             self.send(keys.meta("x"))
-            self.wait_for_region_text("minibuffer", "M-x ", timeout=timeout)
+            self.wait_for_palette_prompt("M-x ", timeout=timeout)
             self.type(name)
             self.key("RET")
 

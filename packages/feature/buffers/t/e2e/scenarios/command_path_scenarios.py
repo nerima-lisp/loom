@@ -33,9 +33,9 @@ class _BufferScenarioSession(Session):
         self.history_intermediate_expected = history_intermediate_expected
         super().__init__(*args, **kwargs)
 
-    def key(self, *names):
-        result = super().key(*names)
-        if names == ("UP",) and self.history_intermediate_expected is not None:
+    def send(self, data):
+        result = super().send(data)
+        if data == keys.meta("p") and self.history_intermediate_expected is not None:
             self.wait_for_region_exact_text(
                 "minibuffer",
                 self.history_prompt_label + self.history_intermediate_expected,

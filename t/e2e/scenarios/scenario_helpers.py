@@ -33,7 +33,10 @@ def probe_command(
                     session.wait_for_region_text("body", first_line)
             session.extended_command(command)
             if expected_prompt is not None:
-                session.wait_for_region_text("minibuffer", expected_prompt)
+                if expected_prompt == "M-x ":
+                    session.wait_for_palette_prompt(expected_prompt)
+                else:
+                    session.wait_for_region_text("minibuffer", expected_prompt)
             session.send(keys.ctrl("g"))
             output, code = session.quit()
         assert_exit_zero(command, output, code)

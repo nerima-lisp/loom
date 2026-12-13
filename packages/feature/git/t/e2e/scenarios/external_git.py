@@ -469,8 +469,8 @@ def _run_prompt_path(binary, command, outcome):
                     session.type(selected_path)
                     session.key("TAB")
                 elif outcome == "history":
-                    session.key("UP")
-                    session.key("UP")
+                    session.send(keys.meta("p"))
+                    session.send(keys.meta("p"))
                 else:
                     session.type(selected_path)
                 session.wait_for_region_exact_text(

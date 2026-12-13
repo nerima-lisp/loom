@@ -30,7 +30,7 @@ class _SynchronizedSession(Session):
         payload = bytes(data)
         super().send(payload)
         if payload == keys.meta("x"):
-            self.wait_for_region_text("minibuffer", "M-x ")
+            self.wait_for_palette_prompt("M-x ")
         elif payload == keys.ctrl("f"):
             self.wait_for_region_cursor("body", 1)
         else:
@@ -39,7 +39,7 @@ class _SynchronizedSession(Session):
             except UnicodeDecodeError:
                 return
             if command in _R3_COMMANDS:
-                self.wait_for_region_exact_text("minibuffer", f"M-x {command}")
+                self.wait_for_palette_prompt(f"M-x {command}")
 
 
 def _cursor_synchronized_session(case):
@@ -93,9 +93,7 @@ def _run_read_only_scenario(binary, case):
             _send_path_keys(session, case.get("post_setup_keys", []))
             session.send(keys.meta("x"))
             session.type(case["read_only_command"])
-            session.wait_for_region_exact_text(
-                "minibuffer", f"M-x {case['read_only_command']}"
-            )
+            session.wait_for_palette_prompt(f"M-x {case['read_only_command']}")
             session.key("RET")
             with _deadline_stage(
                 case["name"], "read-only status", session=session

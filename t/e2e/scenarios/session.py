@@ -135,14 +135,12 @@ def register_copy_mx_tab_completion(binary):
             session.wait_ready()
             session.send(keys.ctrl("x") + b"h")
             session.send(keys.meta("x"))
-            session.wait_for_region_exact_text("minibuffer", "M-x")
+            session.wait_for_palette_prompt("M-x")
             session.type("copy-to-register")
             session.key("TAB")
-            session.wait_for_region_exact_text(
-                "minibuffer", "M-x copy-to-register"
-            )
+            session.wait_for_palette_prompt("M-x copy-to-register")
             session.assert_screen_text(
-                "M-x copy-to-register", region="minibuffer", strip_right=True
+                "M-x copy-to-register", match="contains", region="body", index=None
             )
             session.key("RET")
             session.wait_for_region_exact_text(

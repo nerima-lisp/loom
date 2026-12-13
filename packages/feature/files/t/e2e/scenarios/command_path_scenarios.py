@@ -416,8 +416,8 @@ def _run_files_prompt_scenario(binary, case):
             if runtime_case["prompt_case"] == "history" and target == "save-buffer" and prompt_index == 1:
                 _seed_pathless_save_history(session, runtime_case)
                 _invoke_prompt_target(session, runtime_case)
-                _send_key(session, "UP")
-                _send_key(session, "UP")
+                _send_key(session, "M-p")
+                _send_key(session, "M-p")
                 _wait_exact(session, "minibuffer", runtime_case["history_expected"])
                 session.key("RET")
             elif runtime_case["prompt_case"] == "history" and runtime_case["prompt_kind"] == "yes-no":
@@ -427,13 +427,13 @@ def _run_files_prompt_scenario(binary, case):
                 _wait_exact(session, "minibuffer", runtime_case["history_seed_result"])
                 _invoke_prompt_target(session, runtime_case)
                 if runtime_case["entry_mode"] == "mx":
-                    _send_key(session, "UP")
+                    _send_key(session, "M-p")
                     _wait_exact(
                         session,
                         "minibuffer",
                         runtime_case["prompt_text"] + runtime_case["accepted_command"],
                     )
-                _send_key(session, "UP")
+                _send_key(session, "M-p")
                 _wait_exact(session, "minibuffer", runtime_case["history_expected"])
                 session.key("RET")
             else:
@@ -444,7 +444,7 @@ def _run_files_prompt_scenario(binary, case):
                     session.key("RET")
                     _wait_exact(session, "minibuffer", runtime_case["history_seed_result"])
                     _invoke_prompt_target(session, runtime_case)
-                    _send_key(session, "UP")
+                    _send_key(session, "M-p")
                     _wait_exact(session, "minibuffer", runtime_case["history_expected"])
                     session.key("RET")
                 else:
