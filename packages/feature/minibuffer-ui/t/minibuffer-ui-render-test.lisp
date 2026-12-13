@@ -53,14 +53,51 @@
               (list (make-string 80 :initial-element #\Space)
                     "alpha-one"
                     (make-string 80 :initial-element #\Space)
-                    "alpha-two"))
+                    "alpha-two"
+                    "1/2"))
       (expect (mapcar (function loom/core/editor-session:render-operation-y)
                       operations)
-              :to-equal (list 21 21 22 22))
+              :to-equal (list 21 21 22 22 20))
       (expect (loom/core/editor-session:editor-state-completion state)
               :to-be popup)
       (expect (loom:editor-completion-selected popup)
               :to-equal (cons "alpha-one" "alpha-one")))))
+ (it
+  "keeps palette width and candidate limits at their boundaries"
+  (expect (multiple-value-list
+           (loom/feature/minibuffer-ui::%palette-geometry 80 24 10 0))
+          :to-equal '(4 5 72 0 10 nil))
+  (expect (multiple-value-list
+           (loom/feature/minibuffer-ui::%palette-geometry 40 24 11 0))
+          :to-equal '(2 5 36 0 9 t))
+  (expect (multiple-value-list
+           (loom/feature/minibuffer-ui::%palette-geometry 80 24 11 10))
+          :to-equal '(4 5 72 2 9 t)))
+ (it
+  "highlights only the matching characters and marks the selected row"
+  (let ((minibuffer (loom/core/minibuffer:make-minibuffer)))
+    (loom/core/minibuffer:minibuffer-activate minibuffer "Input: ")
+    (loop for character across "fie"
+          do (loom/core/minibuffer:minibuffer-handle-key
+              minibuffer (cl-tty-kit:make-key-event :type :character :code character)))
+    (let ((operations (loom/feature/minibuffer-ui::%candidate-operations
+                       minibuffer "find-file" t 10 3 20)))
+      (expect (loom/core/editor-session:render-operation-style (first operations))
+              :to-equal '(:face :completion-selected))
+      (expect (mapcar #'loom/core/editor-session:render-operation-x (cddr operations))
+              :to-equal '(10 11 18))
+      (expect (mapcar #'loom/core/editor-session:render-operation-text (cddr operations))
+              :to-equal '("f" "i" "e")))))
+ (it
+  "reports the number of candidates outside the visible rows"
+  (let* ((minibuffer (loom/core/minibuffer:make-minibuffer))
+         (candidates (loop for n below 11 collect (format nil "item-~D" n)))
+         (operations (loom/feature/minibuffer-ui::%candidate-list-operations
+                      minibuffer candidates 0 0 20 0 9 t)))
+    (expect (loom/core/editor-session:render-operation-text (car (last operations)))
+            :to-equal "+2 more")
+    (expect (loom/core/editor-session:render-operation-y (car (last operations)))
+            :to-equal 9)))
  (it
   "draws no rows for empty matches or inactive minibuffers"
   (let* ((buffer (loom/core/buffer:make-buffer :initial-content ""))

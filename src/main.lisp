@@ -92,10 +92,13 @@
           (let ((cells (make-array (* width height))))
             (dotimes (y height cells)
               (dotimes (x width)
-                (setf (aref cells (+ (* y width) x))
-                      (multiple-value-list
-                       (loom/core/editor-session:frame-snapshot-cell
-                        snapshot x y))))))))
+                (multiple-value-bind (glyph style)
+                    (loom/core/editor-session:frame-snapshot-cell snapshot x y)
+                  (setf (aref cells (+ (* y width) x))
+                        (list glyph
+                              (if (and (consp style) (eq (first style) :face))
+                                  (loom/feature/face:%face-style (second style))
+                                  style)))))))))
     (multiple-value-bind (cursor-x cursor-y cursor-visible-p)
         (loom/core/editor-session:frame-snapshot-cursor snapshot)
       (let ((cursor

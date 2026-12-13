@@ -62,6 +62,15 @@
         (minibuffer-message minibuffer (format nil "No such buffer: ~A" name)))
        ((buffer-modified-p buffer) (%prompt-kill-buffer minibuffer buffer))
        (t (%kill-buffer-now buffer))))))
+(eval-when (:load-toplevel :execute)
+  (loom/core/minibuffer:register-completion-annotation
+   :feature/buffers "Switch to buffer: "
+   (lambda (candidate)
+     (let ((buffer (find-buffer-by-name *editor-session* candidate)))
+       (when buffer
+         (format nil "~A~@[ ~A~]"
+                 (if (buffer-modified-p buffer) "*" " ")
+                 (buffer-path buffer)))))))
 
 (defun kill-buffer-with-confirmation (buffer &key (on-killed (lambda ()))
                                                   (on-cancelled (lambda ())))
