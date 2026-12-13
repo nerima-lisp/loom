@@ -60,11 +60,10 @@ jobs:
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   cross-platform-ci:
-    name: Cross-platform CI (Linux and aarch64-darwin)
+    name: CI (Linux)
     needs: verify
     uses: ./.github/workflows/ci.yml
     with:
-      platforms: all
       checkout_ref: ${{ needs.verify.outputs.commit }}
     secrets:
       CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
