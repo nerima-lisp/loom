@@ -1,6 +1,7 @@
 (in-package #:loom)
 
 (defun %layout-buffer-line-display (buffer line)
+  "Return BUFFER's line with tabs expanded and source-to-display indexes."
   (let* ((tab-width (%layout-mode-tab-width (%layout-buffer-major-mode buffer)))
          (key (list (loom/core/buffer:buffer-version buffer)
                     (loom/core/buffer:buffer-narrow-start-offset buffer)

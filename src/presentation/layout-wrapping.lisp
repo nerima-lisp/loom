@@ -58,6 +58,8 @@ Returns NIL once the count is known to exceed LIMIT."
                (if at-start (setf remaining 0) (decf remaining))))
     (values current-line current-row)))
 (defun %layout-draw-wrapped-line (renderer text x y width mode start-row row-limit tokens ranges)
+  "Draw TEXT's wrapped rows beginning at START-ROW, up to ROW-LIMIT rows.
+Every row draws from the same syntax TOKENS of TEXT."
   (let ((segments (loom-renderer-wrap-segments renderer text width))
         (drawn 0))
     (loop for index from start-row below (length segments)

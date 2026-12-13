@@ -44,6 +44,7 @@ a measurable string rather than a bounds check of their own."
                (1- (length mapping))))))
 
 (defun %layout-buffer-point-screen-column (renderer buffer)
+  "Return the screen column of BUFFER's point within its own visible line."
   (let ((line (buffer-visible-point-line buffer)))
     (multiple-value-bind (text mapping) (%layout-buffer-line-display buffer line)
       (%layout-screen-column renderer text
