@@ -10,7 +10,7 @@ v0.2（[daily-driver-v0.2.md](daily-driver-v0.2.md)）が合格してから着�
 
 | ID | 提案 | 要点 | 制約 |
 |---|---|---|---|
-| U2 | face 表と Dracula | 各 layout の defparameter に散らばった16色の直書きを、名前つきの face 表1つにまとめる。暗い側は Dracula 公式パレット（Background `#282A36`・Current Line `#44475A`・Foreground `#F8F8F2`、Cyan `#8BE9FD`・Green `#50FA7B`・Orange `#FFB86C`・Pink `#FF79C6`・Purple `#BD93F9`・Red `#FF5555`・Yellow `#F1FA8C`・Comment `#6272A4`）。補助ラベルだけ `#B6BBD6` を足す | truecolor → 256色 → 16色 → NO_COLOR に自動で落とす（cl-tty-kit の `rgb-to-256` / `rgb-to-ansi16`）。`:auto` は OSC 11 で背景を問い合わせ |
+| U2 | face 表と Dracula | 各 layout の defparameter に散らばった256色の番号の直書きを、名前つきの face 表1つにまとめる。暗い側は Dracula 公式パレット（Background `#282A36`・Current Line `#6272A4`・Selection `#44475A`・Foreground `#F8F8F2`、Cyan `#8BE9FD`・Green `#50FA7B`・Orange `#FFB86C`・Pink `#FF79C6`・Purple `#BD93F9`・Red `#FF5555`・Yellow `#F1FA8C`・Comment `#6272A4`）。補助ラベルだけ `#B6BBD6` を足す | truecolor → 256色 → 16色 → NO_COLOR に自動で落とす（cl-tty-kit の `rgb-to-256` / `rgb-to-ansi16`）。`:auto` は OSC 11 で背景を問い合わせ |
 | P1 | モードライン | 固定順の文字列連結（`%layout-mode-line-parts`）を、スライスが登録する「優先度つきセグメント」に。幅が足りなければ優先度の低いものから落とし、名前は中を詰める。既定値（LF UTF-8 など）は出さない | セグメントの render は I/O 禁止。Git はキャッシュを読むだけ（Q4） |
 | P2 | キーヒント | 接頭辞の後 600ms 止まったら、続きのキーをエコー行の上に出す。新スライス `key-hint` | 描画フックだけで出し、キーマップの状態を変えない。速打ちでは一度も描かない |
 | P3 / U3 | 補完の注釈とパレット | 一致文字の強調、選択行と件数、右側の注釈（キー・説明・状態）。M-x は中央のパレットに | 注釈はプロンプト種別ごとにスライスが登録。I/O 禁止（Q1） |
