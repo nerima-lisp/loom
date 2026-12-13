@@ -1120,9 +1120,9 @@
   (it "replaces a name and returns segments in priority order"
     (let ((loom/core/editor-session::*mode-line-segments* nil)
           (render (lambda (buffer state) (declare (ignore buffer state)) "segment")))
-      (loom/core/editor-session:register-mode-line-segment :first 1 render :core/buffer)
-      (loom/core/editor-session:register-mode-line-segment :second 2 render :core/buffer)
-      (loom/core/editor-session:register-mode-line-segment :first 3 render :feature/files)
+      (loom/core/editor-session:register-mode-line-segment :core/buffer :first 1 render)
+      (loom/core/editor-session:register-mode-line-segment :core/buffer :second 2 render)
+      (loom/core/editor-session:register-mode-line-segment :feature/files :first 3 render)
       (let ((segments (loom/core/editor-session:mode-line-segments)))
         (expect (mapcar (function loom/core/editor-session:mode-line-segment-name) segments)
                 :to-equal (quote (:first :second)))

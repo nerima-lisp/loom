@@ -15,7 +15,7 @@
               (format output " ~A~D" (char (string-upcase (car entry)) 0) (cdr entry)))))))))
 
 (eval-when (:load-toplevel :execute)
-  (loom/core/editor-session:register-mode-line-segment :diagnostics 60 (function %mode-line-diagnostics) :feature/lsp))
+  (loom/core/editor-session:register-mode-line-segment :feature/lsp :diagnostics 60 (function %mode-line-diagnostics)))
 
 (defparameter *lsp-diagnostics-buffer-name*
   "*Loom-Diagnostics*")

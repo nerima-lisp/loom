@@ -1,8 +1,7 @@
 (in-package #:loom/feature/files)
 
 (eval-when (:load-toplevel :execute)
-  (loom/core/editor-session:register-mode-line-segment
-   :file-format 30 (function %mode-line-file-format) :feature/files))
+  (loom/core/editor-session:register-mode-line-segment :feature/files :file-format 30 (function %mode-line-file-format)))
 
 (defun %file-buffer-name (path)
   "Return a unique display name for PATH among the session buffers."

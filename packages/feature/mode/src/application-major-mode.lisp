@@ -5,8 +5,7 @@
   (format nil "  ~A" (or (major-mode-name (buffer-major-mode buffer)) "Fundamental")))
 
 (eval-when (:load-toplevel :execute)
-  (loom/core/editor-session:register-mode-line-segment
-   :major-mode 70 (function %mode-line-major-mode) :feature/mode))
+  (loom/core/editor-session:register-mode-line-segment :feature/mode :major-mode 70 (function %mode-line-major-mode)))
 
 (defun major-mode-keymap (mode fallback)
   "Return MODE's local keymap layered over FALLBACK.

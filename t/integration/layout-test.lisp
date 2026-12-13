@@ -439,3 +439,24 @@ code
       (expect (search "--" text) :to-equal 0)
       (expect (or (search "…" text) (search "a-very-long-buffer-name.lisp" text))
               :to-be-truthy))))
+
+(describe "mode line priority boundaries"
+  (it "drops lower priority segments across width boundaries"
+    (let* ((renderer (make-loom-renderer 80 1))
+           (buffer (make-buffer :name "a.lisp" :path "/tmp/a.lisp")))
+      (buffer-set-major-mode buffer :common-lisp)
+      (loom/core/buffer:buffer-set-truncate-lines buffer nil)
+      (setf (gethash buffer loom/feature/git::*mode-line-branches*) "br"
+            (gethash buffer loom/feature/files::*file-buffer-snapshots*)
+            (loom/feature/files::%make-file-snapshot
+             :text "" :format (loom/feature/files::%make-file-format
+                               :encoding :utf-8 :newline :crlf)))
+      (loop for width from 30 to 60
+            for expected = (cond
+                             ((< width 35) "-- a.lisp  Common Lisp")
+                             ((< width 43) "-- a.lisp  Common Lisp  Ln 1, Col 1")
+                             ((< width 49) "-- a.lisp  Common Lisp  Ln 1, Col 1  Git:br")
+                             ((< width 55) "-- a.lisp  Common Lisp  Ln 1, Col 1  Git:br  CRLF")
+                             (t "-- a.lisp  Common Lisp  Ln 1, Col 1  Git:br  CRLF  Wrap"))
+            do (expect (loom::%layout-mode-line renderer buffer width)
+                       :to-equal expected)))))

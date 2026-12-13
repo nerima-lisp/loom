@@ -4,8 +4,7 @@
 
 (defvar *mode-line-segments* nil)
 
-(defun register-mode-line-segment (name priority renderer owner)
-  "Register NAME at PRIORITY with RENDERER and OWNER, replacing NAME.
+(defun register-mode-line-segment (owner name priority renderer) "Register NAME at PRIORITY with RENDERER and OWNER, replacing NAME.
 RENDERER accepts a buffer and editor state and returns a string or NIL. It must
 not perform I/O or start processes."
   (check-type name keyword)

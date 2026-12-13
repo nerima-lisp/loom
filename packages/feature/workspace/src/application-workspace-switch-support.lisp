@@ -6,8 +6,7 @@
     (when manager (format nil "  Workspace: ~A" (workspace-manager-current-name manager)))))
 
 (eval-when (:load-toplevel :execute)
-  (loom/core/editor-session:register-mode-line-segment
-   :workspace 10 (function %mode-line-workspace) :feature/workspace))
+  (loom/core/editor-session:register-mode-line-segment :feature/workspace :workspace 10 (function %mode-line-workspace)))
 
 (defun %workspace-manager ()
   "Return the workspace manager owned by the current editor state."

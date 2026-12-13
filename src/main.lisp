@@ -558,9 +558,9 @@ nonnegative, and vertical placement fits; otherwise return NIL."
           (1+ (%layout-buffer-point-screen-column *mode-line-renderer* buffer))))
 
 (eval-when (:load-toplevel :execute)
-  (loom/core/editor-session:register-mode-line-segment :status 90 (function %mode-line-status) :core/buffer)
-  (loom/core/editor-session:register-mode-line-segment :buffer-name 80 (function %mode-line-buffer-name) :core/buffer)
-  (loom/core/editor-session:register-mode-line-segment :position 50 (function %mode-line-position) :core/buffer))
+  (loom/core/editor-session:register-mode-line-segment :core/buffer :status 90 (function %mode-line-status))
+  (loom/core/editor-session:register-mode-line-segment :core/buffer :buffer-name 80 (function %mode-line-buffer-name))
+  (loom/core/editor-session:register-mode-line-segment :core/buffer :position 50 (function %mode-line-position)))
 
 (defun %layout-rendered-mode-line-segments (renderer buffer workspace-name)
   (let ((*mode-line-renderer* renderer))
@@ -585,6 +585,7 @@ nonnegative, and vertical placement fits; otherwise return NIL."
                 do (if (> left (- (length text) right)) (decf left) (incf right))))))
 
 (defun %layout-mode-line (renderer buffer &optional width workspace-name)
+  "Render segments by priority, dropping the lowest first when space is limited. Keep the buffer name until last, shortening its middle with an ellipsis."
   (let* ((width (or width (loom-renderer-width renderer)))
          (parts (%layout-rendered-mode-line-segments renderer buffer workspace-name))
          (status (cdr (assoc :status parts)))

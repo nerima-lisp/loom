@@ -8,8 +8,7 @@
       (if actual "  Truncate" "  Wrap"))))
 
 (eval-when (:load-toplevel :execute)
-  (loom/core/editor-session:register-mode-line-segment
-   :wrap 20 (function %mode-line-wrap) :feature/mode))
+  (loom/core/editor-session:register-mode-line-segment :feature/mode :wrap 20 (function %mode-line-wrap)))
 
 (defun buffer-truncate-lines-p (buffer)
   "Return true when BUFFER's long lines should be truncated rather than wrapped.
