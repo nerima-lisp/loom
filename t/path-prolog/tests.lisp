@@ -2,8 +2,104 @@
 
 (defun path-test-catalog () (json-kit:parse "[{\"id\":\"forward-char\",\"name\":\"forward-char\",\"owner\":\"core/buffer\",\"keymap\":\"global\",\"keys\":[{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[\"control\"],\"key\":\"f\"}]},{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[\"alt\",\"control\"],\"key\":\"n\"}]}],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"execute-extended-command\",\"name\":null,\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[\"alt\"],\"key\":\"x\"}]}],\"group\":\"test\",\"mutates\":false,\"prompts\":[\"completion\"],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":false},{\"id\":\"replace-string\",\"name\":\"replace-string\",\"owner\":\"feature/search\",\"keymap\":\"global\",\"keys\":[{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[\"alt\"],\"key\":\"%\"}]}],\"group\":\"test\",\"mutates\":false,\"prompts\":[\"free-string\",\"free-string\",\"completion\",\"yes-no\",\"numeric\"],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"delete-char\",\"name\":\"delete-char\",\"owner\":\"core/buffer\",\"keymap\":\"global\",\"keys\":[{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[],\"key\":\"delete\"}]}],\"group\":\"test\",\"mutates\":true,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"kill-region\",\"name\":\"kill-region\",\"owner\":\"feature/kill-ring\",\"keymap\":\"global\",\"keys\":[{\"keymap\":\"global\",\"sequence\":[{\"modifiers\":[\"control\"],\"key\":\"w\"}]}],\"group\":\"test\",\"mutates\":true,\"prompts\":[],\"needs-region\":true,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"pipe-command\",\"name\":\"pipe-command\",\"owner\":\"feature/shell\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[\"shell\",\"sample-tool\"],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"goto-line\",\"name\":\"goto-line\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"keyboard-quit\",\"name\":\"keyboard-quit\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"load-session\",\"name\":\"load-session\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"new-workspace\",\"name\":\"new-workspace\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"save-buffer\",\"name\":\"save-buffer\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"save-buffers-kill-terminal\",\"name\":\"save-buffers-kill-terminal\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"save-session\",\"name\":\"save-session\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"split-window-below\",\"name\":\"split-window-below\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"suspend-frame\",\"name\":\"suspend-frame\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"switch-workspace\",\"name\":\"switch-workspace\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true},{\"id\":\"undo\",\"name\":\"undo\",\"owner\":\"core/command\",\"keymap\":\"global\",\"keys\":[],\"group\":\"test\",\"mutates\":false,\"prompts\":[],\"needs-region\":false,\"external\":[],\"modes\":[\"all\"],\"mx-eligible\":true}]" :array-type :list))
 
-(defun path-test-find (paths id)
-  (find id paths :key (lambda (path) (gethash "id" path)) :test (function equal)))
+(progn
+  (eval-when (:compile-toplevel :load-toplevel :execute) (require :sb-md5))
+  (defun path-test-find (paths id)
+    (find id paths :key (lambda (path) (gethash "id" path)) :test (function equal)))
+  (progn
+  (defun path-test-digest (paths)
+    (coerce (sb-md5:md5sum-string
+             (loom/path-prolog::json-signature
+              (sort paths (function string<) :key (lambda (path) (gethash "id" path)))))
+            (quote list)))
+  (describe "legacy catalog variants"
+    (it "keeps every field when catalog and keys are reordered"
+      (let* ((catalog (path-test-catalog))
+             (expected (path-test-digest (loom/path-prolog::generate-paths catalog))))
+        (dolist (row catalog) (setf (gethash "keys" row) (reverse (gethash "keys" row))))
+        (expect (path-test-digest (loom/path-prolog::generate-paths (reverse catalog)))
+                :to-equal expected)))
+    (it "uses owner instead of command id for the lane"
+      (let* ((catalog (path-test-catalog))
+             (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
+        (setf (gethash "id" row) "git-status" (gethash "name" row) "git-status"
+              (gethash "owner" row) "feature/search" (gethash "keys" row) nil)
+        (expect (gethash "lane" (path-test-find (loom/path-prolog::generate-paths (cons row catalog))
+                                                "r1:git-status:mx")) :to-equal "W3-6")
+        (setf (gethash "id" row) "future-command" (gethash "owner" row) "feature/files")
+        (expect (gethash "lane" (path-test-find (loom/path-prolog::generate-paths (cons row catalog))
+                                                "r1:future-command:mx")) :to-equal "W3-3")))
+    (it "does not generate mutation paths for session restore"
+      (let* ((catalog (path-test-catalog))
+             (row (find "load-session" catalog :key (lambda (x) (gethash "id" x)) :test (function equal))))
+        (setf (gethash "mutates" row) t)
+        (expect (some (lambda (p) (uiop:string-prefix-p "r3:load-session:" (gethash "id" p)))
+                      (loom/path-prolog::generate-paths catalog)) :to-equal nil)))
+    (progn
+  (progn
+  (it "rejects key steps without modifiers"
+    (let* ((catalog (path-test-catalog))
+           (step (first (gethash "sequence" (first (gethash "keys" (first catalog)))))))
+      (remhash "modifiers" step)
+      (signals error (loom/path-prolog::generate-paths catalog))))
+  (it "reports invalid catalog fields and entries"
+    (flet ((message (catalog)
+             (handler-case (progn (loom/path-prolog::generate-paths catalog) "")
+               (error (condition) (princ-to-string condition)))))
+      (let ((catalog (path-test-catalog)))
+        (remhash "keys" (first catalog))
+        (expect (not (null (search "missing fields: keys" (message catalog)))) :to-equal t))
+      (let ((catalog (path-test-catalog)))
+        (remhash "id" (first catalog))
+        (expect (not (null (search "missing fields: id" (message catalog)))) :to-equal t))
+      (let ((catalog (path-test-catalog)))
+        (setf (gethash "keys" (first catalog)) nil
+              (gethash "mx-eligible" (first catalog)) json-kit:+json-false+)
+        (expect (not (null (search "no key or M-x entry" (message catalog)))) :to-equal t))
+      (let ((catalog (path-test-catalog)))
+        (expect (not (null (search "missing commands required by fixed paths"
+                                  (message (remove "save-buffer" catalog
+                                                   :key (lambda (x) (gethash "id" x))
+                                                   :test (function equal)))))) :to-equal t))
+      (let ((catalog (path-test-catalog)))
+        (setf (gethash "prompts" (first catalog)) (list "future-prompt"))
+        (expect (not (null (search "unknown prompt kinds" (message catalog)))) :to-equal t))
+      (let ((catalog (path-test-catalog)))
+        (setf (gethash "owner" (first catalog)) "future/slice")
+        (expect (not (null (search "unknown owner slice" (message catalog)))) :to-equal t))
+      (let ((catalog (path-test-catalog)))
+        (expect (not (null (search "duplicate command ID" (message (cons (first catalog) catalog)))))
+                :to-equal t))
+      (let* ((catalog (path-test-catalog)) (key (first (gethash "keys" (first catalog)))))
+        (setf (gethash "sequence" key) nil)
+        (expect (not (null (search "sequence must be a non-empty list" (message catalog)))) :to-equal t)))))
+  (it "preserves the complete owner to lane registry"
+    (expect (coerce (sb-md5:md5sum-string
+                     (loom/path-prolog::json-signature
+                      (json-kit:parse loom/path-prolog::*lanes-json* :array-type :list)))
+                    (quote list))
+            :to-equal (quote (40 63 237 176 201 108 185 6 41 237 14 243 114 198 137 93)))))))
+  (describe "legacy path generation contracts"
+    (it "matches every field of the Python fixture paths"
+      (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
+        (expect (length paths) :to-equal 189)
+        (expect (path-test-digest paths)
+                :to-equal (quote (160 29 153 14 127 215 32 190 241 141 33 95 37 60 1 101)))))
+    (it "matches every field of all structural mode routes"
+      (let ((catalog (path-test-catalog)))
+        (dolist (id (quote ("forward-slurp-sexp" "forward-barf-sexp" "backward-slurp-sexp"
+                            "backward-barf-sexp" "wrap-round" "splice-sexp" "raise-sexp")))
+          (let ((row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list)))
+            (setf (gethash "id" row) id (gethash "name" row) id
+                  (gethash "owner" row) "feature/lisp-structure"
+                  (gethash "keymap" row) "lisp-mode-local" (gethash "keys" row) nil
+                  (gethash "modes" row) (list "common-lisp" "emacs-lisp")
+                  (gethash "mutates" row) t)
+            (push row catalog)))
+        (let ((paths (loom/path-prolog::generate-paths catalog)))
+          (expect (length paths) :to-equal 259)
+          (expect (path-test-digest paths)
+                  :to-equal (quote (206 24 121 5 225 9 242 37 71 218 188 96 143 240 98 6))))))))
 (describe "path rulebase generation"
   (it "generates each rule and preserves the path fields"
     (let ((paths (loom/path-prolog::generate-paths (path-test-catalog))))
