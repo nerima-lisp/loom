@@ -34,7 +34,7 @@ from .screen import Screen
 
 
 DEFAULT_TIMEOUT = 10.0
-_SESSION_ENVIRONMENT_ALLOWLIST = ("PATH",)
+_SESSION_ENVIRONMENT_ALLOWLIST = ("PATH", "COLORTERM")
 _COMMAND_TRACE_ALIASES = {
     "newline-and-indent": "newline",
     "mode/newline-and-indent": "newline",
@@ -172,8 +172,12 @@ class Session:
     def __init__(
         self, binary, arguments=None, columns=80, rows=24,
         profile=keys.DEFAULT_PROFILE, shell="/bin/sh",
-        supervise_job_control=False,
+        supervise_job_control=False, auto_probe=True,
     ):
+        self.auto_probe = auto_probe
+        self._probe_background_sent = False
+        self._probe_da1_sent = False
+        self._probe_output = bytearray()
         self.binary = binary
         self.arguments = list(arguments or [])
         self.profile = keys.get_profile(profile)
@@ -405,6 +409,9 @@ class Session:
         self.process = None
         self.screen = None
         self._artifacts_captured = False
+        self._probe_background_sent = False
+        self._probe_da1_sent = False
+        self._probe_output.clear()
         self.started_at = time.monotonic()
         self.first_screen_at = None
 
@@ -543,6 +550,17 @@ class Session:
         data = self.process.poll(poll_timeout)
         read_at = time.monotonic()
         self.screen.feed(data)
+        if self.auto_probe:
+            self._probe_output.extend(data)
+            output = self._probe_output
+            if not self._probe_background_sent and b"\x1b]11;?" in output:
+                self.process.write(b"\x1b]11;rgb:0000/0000/0000\x1b\\")
+                self._probe_background_sent = True
+            if not self._probe_da1_sent and b"\x1b[c" in output:
+                self.process.write(b"\x1b[?1;2c")
+                self._probe_da1_sent = True
+            if self._probe_background_sent and self._probe_da1_sent:
+                self._probe_output.clear()
         if (
             data
             and not had_content
