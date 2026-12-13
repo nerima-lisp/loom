@@ -13,13 +13,14 @@
   (on-key nil)
   (completion-function nil)
   (completion-candidates nil)
+  (completion-index 0)
   (history nil)
   (message nil))
 
 (defun make-minibuffer (&key history)
   "Create and return a new, inactive minibuffer. HISTORY, when supplied, is
 a CL-HISTORY-KIT history object (as created by CL-HISTORY-KIT:MAKE-HISTORY)
-used to drive Up/Down recall while the minibuffer is active."
+used to drive M-p/M-n recall while the minibuffer is active."
   (%make-minibuffer :history history))
 
 (defun minibuffer-active-p (minibuffer)
@@ -46,6 +47,9 @@ as a string. Returns an empty string when MINIBUFFER is not active."
 (defun minibuffer-completion-candidates (minibuffer)
   "Return a copy of the active completion candidates, or NIL."
   (copy-list (%minibuffer-completion-candidates minibuffer)))
+(defun minibuffer-completion-index (minibuffer)
+  "Return the selected candidate index in MINIBUFFER."
+  (%minibuffer-completion-index minibuffer))
 (defun minibuffer-input-point (minibuffer)
   "Return the character position of point in MINIBUFFER's current input."
   (%minibuffer-point minibuffer))

@@ -16,6 +16,58 @@
       (minibuffer-handle-key minibuffer (%special-key :tab))
       (expect (member "forward-c" seen-inputs :test #'string=) :to-be-truthy)
       (expect (minibuffer-input-string minibuffer) :to-equal "forward-char")))
+  (it
+    "selects the exact match before longer candidates"
+    (let ((minibuffer (make-minibuffer)) (confirmed nil))
+      (minibuffer-activate minibuffer "M-x "
+                           :on-confirm (lambda (input) (setf confirmed input))
+                           :completion-function
+                           (lambda (input)
+                             (declare (ignore input))
+                             '("yank-pop" "yank")))
+      (%type-string minibuffer "yank")
+      (expect (loom/core/minibuffer:minibuffer-completion-candidates minibuffer)
+              :to-equal '("yank" "yank-pop"))
+      (minibuffer-handle-key minibuffer (%special-key :enter))
+      (expect confirmed :to-equal "yank")))
+  (it
+    "moves selection and confirms the selected candidate"
+    (let ((minibuffer (make-minibuffer)) (confirmed nil))
+      (minibuffer-activate minibuffer "Input: "
+                           :on-confirm (lambda (input) (setf confirmed input))
+                           :completion-function
+                           (lambda (input)
+                             (declare (ignore input))
+                             '("alpha" "alpine" "alps")))
+      (%type-string minibuffer "al")
+      (minibuffer-handle-key minibuffer (%special-key :down))
+      (expect (loom/core/minibuffer:minibuffer-completion-index minibuffer) :to-equal 1)
+      (minibuffer-handle-key minibuffer (%special-key :down))
+      (minibuffer-handle-key minibuffer (%special-key :up))
+      (minibuffer-handle-key minibuffer (%special-key :enter))
+      (expect confirmed :to-equal "alpine")))
+  (it
+    "M-RET confirms literal input when a candidate exists"
+    (let ((minibuffer (make-minibuffer)) (confirmed nil))
+      (minibuffer-activate minibuffer "Input: "
+                           :on-confirm (lambda (input) (setf confirmed input))
+                           :completion-function
+                           (lambda (input) (declare (ignore input)) '("alpha")))
+      (%type-string minibuffer "al")
+      (minibuffer-handle-key minibuffer
+                             (cl-tty-kit:make-key-event :type :special :code :enter
+                                                        :modifiers '(:alt)))
+      (expect confirmed :to-equal "al")))
+  (it
+    "RET confirms literal input when no candidate matches"
+    (let ((minibuffer (make-minibuffer)) (confirmed nil))
+      (minibuffer-activate minibuffer "Input: "
+                           :on-confirm (lambda (input) (setf confirmed input))
+                           :completion-function
+                           (lambda (input) (declare (ignore input)) '("alpha")))
+      (%type-string minibuffer "zzz")
+      (minibuffer-handle-key minibuffer (%special-key :enter))
+      (expect confirmed :to-equal "zzz")))
 
   (it
     "uses the longest common prefix for multiple matches"

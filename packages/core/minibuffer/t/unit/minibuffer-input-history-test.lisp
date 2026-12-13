@@ -9,11 +9,11 @@
       (history-kit:history-add history "first")
       (history-kit:history-add history "second")
       (minibuffer-activate minibuffer "M-x ")
-      (minibuffer-handle-key minibuffer (%special-key :up))
+      (minibuffer-handle-key minibuffer (cl-tty-kit:make-key-event :type :character :code #\p :modifiers '(:alt)))
       (expect (minibuffer-input-string minibuffer) :to-equal "second")
-      (minibuffer-handle-key minibuffer (%special-key :up))
+      (minibuffer-handle-key minibuffer (cl-tty-kit:make-key-event :type :character :code #\p :modifiers '(:alt)))
       (expect (minibuffer-input-string minibuffer) :to-equal "first")
-      (minibuffer-handle-key minibuffer (%special-key :down))
+      (minibuffer-handle-key minibuffer (cl-tty-kit:make-key-event :type :character :code #\n :modifiers '(:alt)))
       (expect (minibuffer-input-string minibuffer) :to-equal "second")))
 
   (it
@@ -27,7 +27,7 @@
       (minibuffer-handle-key minibuffer (%special-key :enter))
       (expect confirmed :to-equal "a")
       (minibuffer-activate minibuffer "M-x ")
-      (minibuffer-handle-key minibuffer (%special-key :up))
+      (minibuffer-handle-key minibuffer (cl-tty-kit:make-key-event :type :character :code #\p :modifiers '(:alt)))
       (expect (minibuffer-input-string minibuffer) :to-equal "a")))
 
   (it
@@ -138,7 +138,7 @@
       (expect (loom/core/minibuffer:minibuffer-input-point minibuffer) :to-equal 0)))
 
   (it
-    "uses M-p and M-n for history without replacing the Up and Down path"
+    "uses M-p and M-n for history across activations"
     (let* ((history (history-kit:make-history))
            (minibuffer (make-minibuffer :history history)))
       (history-kit:history-add history "first")
@@ -169,10 +169,10 @@
       (expect (minibuffer-input-string minibuffer) :to-equal "")
       (expect (loom/core/minibuffer:minibuffer-input-point minibuffer) :to-equal 0)
       (minibuffer-activate minibuffer "Input: ")
-      (minibuffer-handle-key minibuffer (%special-key :up))
+      (minibuffer-handle-key minibuffer (cl-tty-kit:make-key-event :type :character :code #\p :modifiers '(:alt)))
       (expect (minibuffer-input-string minibuffer) :to-equal "second")
       (expect (loom/core/minibuffer:minibuffer-input-point minibuffer) :to-equal 6)
-      (minibuffer-handle-key minibuffer (%special-key :down))
+      (minibuffer-handle-key minibuffer (cl-tty-kit:make-key-event :type :character :code #\n :modifiers '(:alt)))
       (expect (minibuffer-input-string minibuffer) :to-equal "")
       (expect (loom/core/minibuffer:minibuffer-input-point minibuffer) :to-equal 0))))
 (describe

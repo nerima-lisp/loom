@@ -6,15 +6,15 @@
        (string-equal prefix candidate :end2 (length prefix))))
 (defun %minibuffer-refresh-completion-candidates (minibuffer)
   "Refresh the active minibuffer's filtered candidates."
-  (let ((completion-function (%minibuffer-completion-function minibuffer)))
+  (let* ((completion-function (%minibuffer-completion-function minibuffer))
+         (input (%minibuffer-input minibuffer))
+         (matches (when (and (%minibuffer-active-p minibuffer) completion-function)
+                    (%minibuffer-matching-candidates
+                     input (%minibuffer-valid-completion-candidates completion-function input))))
+         (exact (find input matches :test #'string=)))
     (setf (%minibuffer-completion-candidates minibuffer)
-          (if (and (%minibuffer-active-p minibuffer) completion-function)
-              (%minibuffer-matching-candidates
-               (%minibuffer-input minibuffer)
-               (%minibuffer-valid-completion-candidates
-                completion-function
-                (%minibuffer-input minibuffer)))
-              nil)))
+          (if exact (cons exact (remove exact matches :test #'eq :count 1)) matches)
+          (%minibuffer-completion-index minibuffer) 0))
   minibuffer)
 (defun %minibuffer-flex-match-p (input candidate)
   "Match INPUT as an ordered, case-insensitive subsequence of CANDIDATE."

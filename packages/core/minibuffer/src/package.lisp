@@ -10,6 +10,7 @@
    #:minibuffer-input-string
    #:minibuffer-input-point
    #:minibuffer-completion-candidates
+   #:minibuffer-completion-index
    #:minibuffer-message-string
    #:minibuffer-activate
    #:minibuffer-deactivate

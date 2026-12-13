@@ -21,9 +21,11 @@ both shapes are recognized here."
     (:control-b :move-backward)
     (:control-k :kill-to-end)
     (:control-y :yank)
+    (:control-n :select-next)
+    (:control-p :select-previous)
     (:backspace :backspace)
-    (:up :history-previous)
-    (:down :history-next)
+    (:up :select-previous)
+    (:down :select-next)
     (:tab :complete)
     (:enter :confirm)
     (otherwise nil)))
@@ -33,6 +35,8 @@ both shapes are recognized here."
   (let ((modifiers (cl-tty-kit:key-event-modifiers key-event)))
     (cond
       ((%control-g-key-p key-event) :cancel)
+      ((and (eq type :special) (eq code :enter) (equal modifiers '(:alt)))
+       :confirm-literal)
       ((and (eq type :special)
             (eq code :backspace)
             (equal modifiers '(:alt)))
@@ -47,6 +51,8 @@ both shapes are recognized here."
          (#\b :move-backward)
          (#\k :kill-to-end)
          (#\y :yank)
+         (#\n :select-next)
+         (#\p :select-previous)
          (otherwise :ignore)))
       ((and (eq type :character)
             (equal modifiers '(:alt))
@@ -114,8 +120,12 @@ ran off the end of the history, both leave the input untouched."
                          (subseq input point))
             (%minibuffer-point minibuffer) (1- point)))))
 
-(defun %minibuffer-confirm (minibuffer)
-  (let ((input (%minibuffer-input minibuffer))
+(defun %minibuffer-confirm (minibuffer &optional literal-p)
+  (let ((input (if literal-p
+                   (%minibuffer-input minibuffer)
+                   (or (nth (%minibuffer-completion-index minibuffer)
+                            (%minibuffer-completion-candidates minibuffer))
+                       (%minibuffer-input minibuffer))))
         (history (%minibuffer-history minibuffer))
         (on-confirm (%minibuffer-on-confirm minibuffer)))
     (when history
@@ -204,6 +214,15 @@ ran off the end of the history, both leave the input untouched."
        (%with-minibuffer-change (minibuffer)
          (minibuffer-complete minibuffer)))
       (:confirm (%minibuffer-confirm minibuffer))
+      (:confirm-literal (%minibuffer-confirm minibuffer t))
+      (:select-next
+       (when (%minibuffer-completion-candidates minibuffer)
+         (setf (%minibuffer-completion-index minibuffer)
+               (min (1- (length (%minibuffer-completion-candidates minibuffer)))
+                    (1+ (%minibuffer-completion-index minibuffer))))))
+      (:select-previous
+       (setf (%minibuffer-completion-index minibuffer)
+             (max 0 (1- (%minibuffer-completion-index minibuffer)))))
       (:character
        (%with-minibuffer-change (minibuffer)
          (%minibuffer-insert-character minibuffer code)))
@@ -213,8 +232,9 @@ ran off the end of the history, both leave the input untouched."
   "Feed one KEY-EVENT to an active MINIBUFFER. Ordinary characters insert at
 point. C-a/C-e move to the beginning or end, C-f/C-b move one character, C-k
 kills from point to the end, C-y yanks the last killed text, and M-DEL kills
-the previous word. M-p/M-n and Up/Down traverse history. RET confirms, Tab
-completes, and C-g cancels. Returns MINIBUFFER."
+the previous word. M-p/M-n traverse history; C-p/C-n and Up/Down select candidates.
+RET confirms the selection, M-RET confirms the input, Tab completes, and C-g
+cancels. Returns MINIBUFFER."
   (when (and (%minibuffer-active-p minibuffer)
              (not (%minibuffer-consume-key minibuffer key-event)))
     (let* ((type (cl-tty-kit:key-event-type key-event))
