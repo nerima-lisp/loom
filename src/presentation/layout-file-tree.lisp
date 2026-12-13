@@ -17,7 +17,7 @@ them, and the plain slash-delimited path strings the test child-lister uses."
   (let* ((indent (make-string (* 2 depth) :initial-element #\Space))
          (text (concatenate 'string indent (%layout-path-label path))))
     (values (%layout-truncate-to-width text width)
-            (when (equal path selected) '(:reverse)))))
+            (when (equal path selected) (quote (:face :file-tree-selected))))))
 
 (defun %layout-draw-file-tree (renderer file-tree width height)
   "Draw the single entry prefix returned by viewport preparation."

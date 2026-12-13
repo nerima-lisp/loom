@@ -2,15 +2,15 @@
 (in-package #:loom)
 
 
-(defparameter +layout-isearch-match-style+ '((:bg 3) (:fg 0))
+(defparameter +layout-isearch-match-style+ (quote (:face :isearch-match))
   "Style for a search match that is not the one point sits on.")
 
-(defparameter +layout-isearch-current-style+ '((:bg 6) (:fg 0))
+(defparameter +layout-isearch-current-style+ (quote (:face :isearch-current))
   "Style for the match point currently sits on, so it reads apart from the rest.")
 (defparameter +layout-markup-display-styles+
-  (quote ((:heading . (:bold (:fg 6)))
-          (:comment . (:fg 8))
-          (:code . (:fg 2))))
+  (quote ((:heading . (:face :markup-heading))
+          (:comment . (:face :markup-comment))
+          (:code . (:face :markup-code))))
   "Terminal styles for markup display-run kinds.")
 
 (defun %layout-truncated-line-position (renderer window text line start)

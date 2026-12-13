@@ -1,0 +1,21 @@
+(in-package #:loom/feature/face)
+
+(defun %configure-faces (theme depth)
+  (let ((palette (cdr (assoc theme +face-palettes+))))
+    (clrhash *face-styles*)
+    (dolist (face +face-definitions+)
+      (setf (gethash (car face) *face-styles*)
+            (mapcar (lambda (item)
+                      (if (consp item)
+                          (let* ((rgb (cdr (assoc (second item) palette)))
+                                 (color (case depth
+                                          (:truecolor rgb)
+                                          (:256 (list (apply (function cl-tty-kit:rgb-to-256) rgb)))
+                                          (:16 (list (apply (function cl-tty-kit:rgb-to-ansi16) rgb))))))
+                            (cons (first item) color))
+                          item))
+                    (cdr face)))))
+  theme)
+
+(eval-when (:load-toplevel :execute)
+  (%configure-faces :dark :256))

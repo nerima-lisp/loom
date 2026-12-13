@@ -34,11 +34,11 @@ rejected."
   (apply (cdr *renderer-operation-provider*) renderer operation arguments))
 
 (defparameter +layout-syntax-styles+
-  '((:comment . (:fg 8))
-    (:string . (:fg 2))
-    (:keyword . (:bold (:fg 6)))
-    (:number . (:fg 3))
-    (:delimiter . (:fg 4)))
+  (quote ((:comment . (:face :syntax-comment))
+          (:string . (:face :syntax-string))
+          (:keyword . (:face :syntax-keyword))
+          (:number . (:face :syntax-number))
+          (:delimiter . (:face :syntax-delimiter))))
   "Terminal styles associated with syntax token kinds.")
 
 (defun %layout-syntax-style (kind)

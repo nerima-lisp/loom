@@ -81,7 +81,10 @@
   (defun loom-renderer-write-string (renderer x y string &key style (tab-width 8))
     "Write STRING at (X, Y), expanding tabs and clipping to screen-safe graphemes.
 Returns RENDERER."
-    (let* ((expanded
+    (let* ((style (if (and (consp style) (eq (first style) :face))
+                      (loom/feature/face:%face-style (second style))
+                      style))
+           (expanded
              (if (find #\Tab string)
                  (nth-value 0
                             (%loom-renderer-expand-tabs

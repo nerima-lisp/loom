@@ -2,9 +2,9 @@
 
 (defconstant +layout-completion-rows+ 8)
 (defconstant +layout-completion-width+ 40)
-(defparameter +layout-completion-style+ '((:bg 4) (:fg 7)))
+(defparameter +layout-completion-style+ (quote (:face :completion)))
 (defvar *layout-buffer-cell-function* nil)
-(defparameter +layout-completion-selected-style+ '(:bold (:bg 6) (:fg 0)))
+(defparameter +layout-completion-selected-style+ (quote (:face :completion-selected)))
 
 (defun %layout-completion-first-index (index count visible)
   (max 0 (min (- index (floor visible 2)) (- count visible))))

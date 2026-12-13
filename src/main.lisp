@@ -657,7 +657,7 @@ the mode line or another footer in the remaining window rows."
                  (%layout-write-window-string
                   renderer x (+ y row)
                   (format nil "~vD " (1- gutter-width) (1+ line))
-                  :style '((:fg 8))))
+                  :style (loom/feature/face:%face-style :line-number)))
                (draw-gutter ()
                  (when (plusp gutter-width)
                    (if truncate-p
