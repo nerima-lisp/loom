@@ -19,6 +19,12 @@
                      #:editor-session-slice-names
                      #:register-slice-state
                      #:register-session-hook
+                     #:register-mode-line-segment
+                     #:mode-line-segments
+                     #:mode-line-segment-name
+                     #:mode-line-segment-priority
+                     #:mode-line-segment-renderer
+                     #:mode-line-segment-owner
                      #:run-session-hooks
                      #:make-frame-snapshot
                      #:frame-snapshot-p

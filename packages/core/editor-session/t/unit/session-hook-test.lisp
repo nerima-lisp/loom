@@ -1115,3 +1115,16 @@
       (expect (loom/core/editor-session:run-session-hooks
                :after-file-open session buffer)
               :to-equal (list :unvalidated (list :files t buffer))))))
+
+(describe "mode line segment registry"
+  (it "replaces a name and returns segments in priority order"
+    (let ((loom/core/editor-session::*mode-line-segments* nil)
+          (render (lambda (buffer state) (declare (ignore buffer state)) "segment")))
+      (loom/core/editor-session:register-mode-line-segment :first 1 render :core/buffer)
+      (loom/core/editor-session:register-mode-line-segment :second 2 render :core/buffer)
+      (loom/core/editor-session:register-mode-line-segment :first 3 render :feature/files)
+      (let ((segments (loom/core/editor-session:mode-line-segments)))
+        (expect (mapcar (function loom/core/editor-session:mode-line-segment-name) segments)
+                :to-equal (quote (:first :second)))
+        (expect (loom/core/editor-session:mode-line-segment-owner (first segments))
+                :to-equal :feature/files)))))

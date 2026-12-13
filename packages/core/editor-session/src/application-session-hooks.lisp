@@ -1,5 +1,28 @@
 (in-package #:loom/core/editor-session)
 
+(defstruct mode-line-segment name priority renderer owner)
+
+(defvar *mode-line-segments* nil)
+
+(defun register-mode-line-segment (name priority renderer owner)
+  "Register NAME at PRIORITY with RENDERER and OWNER, replacing NAME.
+RENDERER accepts a buffer and editor state and returns a string or NIL. It must
+not perform I/O or start processes."
+  (check-type name keyword)
+  (check-type priority real)
+  (check-type renderer function)
+  (check-type owner keyword)
+  (setf *mode-line-segments*
+        (append (remove name *mode-line-segments* :key (function mode-line-segment-name))
+                (list (make-mode-line-segment :name name :priority priority
+                                              :renderer renderer :owner owner))))
+  name)
+
+(defun mode-line-segments ()
+  "Return registered segments in descending priority order."
+  (stable-sort (copy-list *mode-line-segments*) (function >)
+               :key (function mode-line-segment-priority)))
+
 (defparameter +session-hook-kinds+
   (quote
    (:tick :resize :key-input
