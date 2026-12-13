@@ -38,6 +38,7 @@ Return status, reason, exit status, frame-dirty-p, and more-ready-p."
              (if count
                  (progn
                    (%dispatch-input-chunk decoder buffer count keymap-state)
+                   (%note-key-hint-input keymap-state)
                    (values :input nil nil frame-dirty-p more-ready-p))
                  (values nil nil nil frame-dirty-p more-ready-p))))
           (t (values :timeout nil nil frame-dirty-p more-ready-p)))))))
@@ -67,6 +68,7 @@ Return status, reason, exit status, frame-dirty-p, and more-ready-p."
                                                     *editor-state*)
                                                    (/ (get-internal-real-time)
                                                       internal-time-units-per-second))
+       (%expire-key-hint)
        (multiple-value-bind (width height)
            (%poll-terminal-resize (editor-state-renderer *editor-state*)
                                   last-width
@@ -88,6 +90,7 @@ Return status, reason, exit status, frame-dirty-p, and more-ready-p."
         (buffer (make-array 4096 :element-type '(unsigned-byte 8)))
         (keymap-state (make-keymap-state (editor-state-keymap *editor-state*)))
         (poll-ready-p nil))
+    (%reset-key-hint)
     (multiple-value-bind (last-width last-height) (%initial-terminal-size)
       (%render-event-loop-frame output-stream render-frame-function)
       (handler-case (loop (multiple-value-bind (status reason

@@ -25,13 +25,40 @@ unchanged when the terminal size could not be read or has not changed."
           (values width height))
       (values last-width last-height))))
 
+(progn
+  (defvar *key-hint-deadline* nil)
+  (defvar *key-hint-sequence* nil)
+  (defvar *key-hint-keymap* nil)
+  (defvar *key-hint-serial* 0)
+  (defun %reset-key-hint ()
+    (loom/feature/key-hint:hide-key-hint)
+    (setf *key-hint-deadline* nil
+          *key-hint-sequence* nil
+          *key-hint-keymap* nil
+          *key-hint-serial* (loom/feature/key-hint:key-hint-input-serial)))
+  (defun %note-key-hint-input (state)
+    (let ((serial (loom/feature/key-hint:key-hint-input-serial))
+          (sequence (keymap-state-sequence state)))
+      (unless (= serial *key-hint-serial*)
+        (loom/feature/key-hint:hide-key-hint)
+        (setf *key-hint-deadline*
+              (when (and sequence (not (equal sequence *key-hint-previous-sequence*)))
+                (+ (get-internal-real-time) (ceiling (* 3/5 internal-time-units-per-second))))
+              *key-hint-sequence* (copy-tree sequence)
+              *key-hint-keymap* *key-hint-active-keymap*
+              *key-hint-serial* serial))))
+  (defun %expire-key-hint ()
+    (when (and *key-hint-deadline* (>= (get-internal-real-time) *key-hint-deadline*))
+      (setf *key-hint-deadline* nil)
+      (loom/feature/key-hint:show-key-hint
+       (editor-state-session *editor-state*) *key-hint-keymap* *key-hint-sequence*))))
 (defparameter *event-loop-poll-interval*
   0.05
-  "Input-wait timeout in seconds while terminal, LSP, or auto-save work is active.
+  "Input-wait timeout in seconds while file-tree, terminal, LSP, auto-save, or key-hint work is active.
 
 The interval is only used while there is background work that needs a
-periodic turn.  With no live terminal session, LSP session, auto-save mode,
-or auto-save buffers, the loop keeps its original blocking read behavior.")
+periodic turn.  With no file-tree work, live terminal session, LSP session,
+auto-save mode, auto-save buffers, or pending key hint, the loop keeps its original blocking read behavior.")
 
 (defun %event-loop-background-work-p ()
   "Whether the event loop must wake up without a keyboard byte."
@@ -42,6 +69,7 @@ or auto-save buffers, the loop keeps its original blocking read behavior.")
      (loom/feature/terminal:terminal-event-loop-background-work-p *editor-state*)
      (loom/feature/lsp:lsp-editor-session-background-work-p
       (loom/core/editor-session:editor-state-session *editor-state*))
+     *key-hint-deadline*
      (editor-state-auto-save-mode-p *editor-state*)
      (editor-state-auto-save-buffers *editor-state*)))))
 

@@ -87,7 +87,8 @@
     ("LOOM/FEATURE/LIFECYCLE" ("feature/lifecycle") (:application) "packages/feature/lifecycle/src/package.lisp")
     ("LOOM/FEATURE/HELP" ("feature/help") (:application) "packages/feature/help/src/package.lisp")
     ("LOOM-USER" ("root") (:composition-root) "src/package-user.lisp")
-    ("LOOM/FEATURE/FACE" ("feature/face") (:domain :application) "packages/feature/face/src/package.lisp")))
+    ("LOOM/FEATURE/FACE" ("feature/face") (:domain :application) "packages/feature/face/src/package.lisp")
+    ("LOOM/FEATURE/KEY-HINT" ("feature/key-hint") (:application) "packages/feature/key-hint/src/package.lisp")))
 
 (defparameter *boundary-report-vs-fail* :fail)
 ;; Slice-local allowlists mark matches KNOWN, not approved.

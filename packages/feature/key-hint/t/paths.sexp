@@ -1,0 +1,3 @@
+((:id "r6:key-hint:delayed" :commands ("find-file") :rule :r6 :entry "C-x" :state "prefix pending" :outcome "continuations appear after 600ms" :observe (:screen_text) :scenario "v03_p2_delayed")
+ (:id "r6:key-hint:fast" :commands ("find-file") :rule :r6 :entry "C-x C-f" :state "prefix pending" :outcome "continuations never appear before the next key" :observe (:external_state) :scenario "v03_p2_fast")
+ (:id "r6:key-hint:overflow-cancel" :commands () :rule :r6 :entry "C-x C-g" :state "small terminal" :outcome "overflow count appears and cancellation clears it" :observe (:screen_text :external_state) :scenario "v03_p2_overflow_cancel"))

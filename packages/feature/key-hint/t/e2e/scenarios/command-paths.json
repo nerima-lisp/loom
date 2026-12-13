@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "v03_p2_delayed",
+      "path_id": "r6:key-hint:delayed",
+      "commands": [
+        "find-file"
+      ]
+    },
+    {
+      "name": "v03_p2_fast",
+      "path_id": "r6:key-hint:fast",
+      "commands": [
+        "find-file"
+      ]
+    },
+    {
+      "name": "v03_p2_overflow_cancel",
+      "path_id": "r6:key-hint:overflow-cancel",
+      "commands": []
+    }
+  ]
+}

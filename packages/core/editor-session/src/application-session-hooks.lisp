@@ -22,6 +22,7 @@
                  :core/command
                  :core/minibuffer
                  :core/editor-session
+                 :feature/key-hint
                  :feature/lifecycle
                  :feature/files
                  :feature/buffers

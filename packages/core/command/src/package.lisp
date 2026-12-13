@@ -31,6 +31,7 @@
    #:make-keymap
    #:keymap-define-key
    #:keymap-lookup
+   #:keymap-continuations
    #:keymap-state
    #:keymap-state-p
    #:make-keymap-state

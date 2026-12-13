@@ -22,6 +22,8 @@ behavior rather than tightening it as a side effect of an unrelated change.")
   ("kill-line" "kill-word" "backward-kill-word" "kill-region" "kill-sexp")
   "Commands whose adjacent invocations may coalesce in the kill ring.")
 
+(defvar *key-hint-active-keymap* nil)
+(defvar *key-hint-previous-sequence* nil)
 (defun %refresh-active-keymap (keymap-state)
   "Layer the selected buffer keymap over the session root map."
   (when *editor-state*
@@ -35,4 +37,6 @@ behavior rather than tightening it as a side effect of an unrelated change.")
                     buffer
                     root)))
       (keymap-state-use-keymap keymap-state active)
+      (setf *key-hint-previous-sequence* (copy-tree (keymap-state-sequence keymap-state)))
+      (setf *key-hint-active-keymap* active)
       active)))
