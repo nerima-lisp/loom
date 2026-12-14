@@ -1083,8 +1083,9 @@ the mode line or another footer in the remaining window rows."
 
 (defun %layout-window-point-position (window)
   (let ((buffer (loom/core/window-tree:window-buffer window)))
-    (if (eq window (loom/core/window-tree:window-tree-selected-window
-                    (editor-state-window-tree *editor-state*)))
+    (if (and *editor-state*
+             (eq window (loom/core/window-tree:window-tree-selected-window
+                         (editor-state-window-tree *editor-state*))))
         (values (buffer-visible-point-line buffer)
                 (buffer-visible-point-column buffer))
         (let* ((offset (max (loom/core/buffer:buffer-narrow-start-offset buffer)
