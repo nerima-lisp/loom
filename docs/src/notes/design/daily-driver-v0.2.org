@@ -96,5 +96,5 @@ WP の規模は S < M の相対値で、WP0・WP3・WP5a・WP5b が S、ほか�
 3. どの =boundary-allowlist.lisp= にも、増えた項目がない。
 4. 1日のシナリオ（R9）の、前夜と続く12場面がすべて通る。
 5. =docs/src/notes/daily-driver-checklist.md= の5行を作者が記入し、Fail がない。Fail があった行は、新しい WP として片付けてある。
-6. 既知の制約（v0.2 実行計画書11章）が、 =docs/src/notes/release-v0.2.0.md= に書かれている。
+6. 既知の制約（v0.2 実行計画書11章）が、 =docs/src/notes/release-v0.2.0.org= に書かれている。
 7. タグを付けたときの =release.yml= が成功する。
