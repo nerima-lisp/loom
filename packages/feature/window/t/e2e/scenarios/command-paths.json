@@ -7,17 +7,70 @@
       "lane": "W3-10",
       "rule": "r1",
       "entry": "key:other-window",
-      "commands": ["split-window-below", "other-window", "end-of-buffer", "beginning-of-buffer"],
+      "commands": [
+        "split-window-below",
+        "other-window",
+        "end-of-buffer",
+        "beginning-of-buffer"
+      ],
       "command": "other-window",
       "entry_mode": "key",
       "initial_bytes": "abc\n",
       "expected_bytes": "xabc\n",
-      "expected_cursor": [12, 2],
+      "expected_cursor": [
+        12,
+        2
+      ],
       "expected_minibuffer": "",
-      "expected_screen": [{"region": "body", "text": "xabc"}],
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "xabc"
+        }
+      ],
       "save_after_effect": true,
-      "pre_keys": [{"key": "C-f"}, {"key": "C-x"}, {"key": "2"}, {"key": "C-x"}, {"key": "o"}, {"key": "M->"}, {"key": "C-x"}, {"key": "o"}, {"key": "C-x"}, {"key": "o"}, {"key": "M-<"}, {"key": "x"}],
-      "entry_keys": ["C-x", "o"]
+      "pre_keys": [
+        {
+          "key": "C-f"
+        },
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        },
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "o"
+        },
+        {
+          "key": "M->"
+        },
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "o"
+        },
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "o"
+        },
+        {
+          "key": "M-<"
+        },
+        {
+          "key": "x"
+        }
+      ],
+      "entry_keys": [
+        "C-x",
+        "o"
+      ]
     },
     {
       "name": "v04_wpt_restore",
@@ -25,16 +78,50 @@
       "lane": "W3-10",
       "rule": "r1",
       "entry": "key:other-window",
-      "commands": ["split-window-below", "other-window", "end-of-buffer"],
+      "commands": [
+        "split-window-below",
+        "other-window",
+        "end-of-buffer"
+      ],
       "command": "other-window",
       "entry_mode": "key",
       "initial_bytes": "abc\n",
       "expected_bytes": "abc\n",
-      "expected_cursor": [12, 1],
+      "expected_cursor": [
+        12,
+        1
+      ],
       "expected_minibuffer": "",
-      "expected_screen": [{"region": "body", "text": "abc"}],
-      "pre_keys": [{"key": "C-f"}, {"key": "C-x"}, {"key": "2"}, {"key": "C-x"}, {"key": "o"}, {"key": "M->"}],
-      "entry_keys": ["C-x", "o"]
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-f"
+        },
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        },
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "o"
+        },
+        {
+          "key": "M->"
+        }
+      ],
+      "entry_keys": [
+        "C-x",
+        "o"
+      ]
     },
     {
       "name": "command-path/r1/delete-other-windows/key",
@@ -464,6 +551,886 @@
           "text": "WINDOW-COMMAND-PATH"
         }
       ]
+    },
+    {
+      "name": "command-path/r1/find-file-other-window/key",
+      "path_id": "r1:find-file-other-window:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22x%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%224%22%2C%22modifiers%22%3A%5B%5D%7D%2C%7B%22key%22%3A%22f%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"f\",\"modifiers\":[]}]}",
+      "commands": [
+        "find-file-other-window"
+      ],
+      "command": "find-file-other-window",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "f"
+      ],
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        27
+      ],
+      "expected_cursor_region": "minibuffer",
+      "expected_minibuffer": "Find file in other window: ",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "cancel_prompt_after_assert": true
+    },
+    {
+      "name": "command-path/r1/find-file-other-window/mx",
+      "path_id": "r1:find-file-other-window:mx",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "find-file-other-window"
+      ],
+      "command": "find-file-other-window",
+      "entry_mode": "mx",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        27
+      ],
+      "expected_cursor_region": "minibuffer",
+      "expected_minibuffer": "Find file in other window: ",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "cancel_prompt_after_assert": true
+    },
+    {
+      "name": "command-path/r1/switch-to-buffer-other-window/key",
+      "path_id": "r1:switch-to-buffer-other-window:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22x%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%224%22%2C%22modifiers%22%3A%5B%5D%7D%2C%7B%22key%22%3A%22b%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"b\",\"modifiers\":[]}]}",
+      "commands": [
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "b"
+      ],
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        34
+      ],
+      "expected_cursor_region": "minibuffer",
+      "expected_minibuffer": "Switch to buffer in other window: ",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "cancel_prompt_after_assert": true
+    },
+    {
+      "name": "command-path/r1/switch-to-buffer-other-window/mx",
+      "path_id": "r1:switch-to-buffer-other-window:mx",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "entry_mode": "mx",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        34
+      ],
+      "expected_cursor_region": "minibuffer",
+      "expected_minibuffer": "Switch to buffer in other window: ",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "cancel_prompt_after_assert": true
+    },
+    {
+      "name": "command-path/r1/scroll-other-window/key",
+      "path_id": "r1:scroll-other-window:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22v%22%2C%22modifiers%22%3A%5B%22alt%22%2C%22control%22%5D%7D%5D%7D",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"v\",\"modifiers\":[\"alt\",\"control\"]}]}",
+      "commands": [
+        "scroll-other-window"
+      ],
+      "command": "scroll-other-window",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-M-v"
+      ],
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/scroll-other-window/mx",
+      "path_id": "r1:scroll-other-window:mx",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "scroll-other-window"
+      ],
+      "command": "scroll-other-window",
+      "entry_mode": "mx",
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/enlarge-window/key",
+      "path_id": "r1:enlarge-window:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22x%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%22%5E%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"^\",\"modifiers\":[]}]}",
+      "commands": [
+        "enlarge-window"
+      ],
+      "command": "enlarge-window",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "^"
+      ],
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        11,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/enlarge-window/mx",
+      "path_id": "r1:enlarge-window:mx",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "enlarge-window"
+      ],
+      "command": "enlarge-window",
+      "entry_mode": "mx",
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        11,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/shrink-window-horizontally/key",
+      "path_id": "r1:shrink-window-horizontally:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22x%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%22%7B%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"{\",\"modifiers\":[]}]}",
+      "commands": [
+        "shrink-window-horizontally"
+      ],
+      "command": "shrink-window-horizontally",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "{"
+      ],
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "3"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/shrink-window-horizontally/mx",
+      "path_id": "r1:shrink-window-horizontally:mx",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "shrink-window-horizontally"
+      ],
+      "command": "shrink-window-horizontally",
+      "entry_mode": "mx",
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "3"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/enlarge-window-horizontally/key",
+      "path_id": "r1:enlarge-window-horizontally:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22x%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%22%7D%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"}\",\"modifiers\":[]}]}",
+      "commands": [
+        "enlarge-window-horizontally"
+      ],
+      "command": "enlarge-window-horizontally",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "}"
+      ],
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "3"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/enlarge-window-horizontally/mx",
+      "path_id": "r1:enlarge-window-horizontally:mx",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "enlarge-window-horizontally"
+      ],
+      "command": "enlarge-window-horizontally",
+      "entry_mode": "mx",
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "3"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/balance-windows/key",
+      "path_id": "r1:balance-windows:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22x%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%22%2B%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"+\",\"modifiers\":[]}]}",
+      "commands": [
+        "balance-windows"
+      ],
+      "command": "balance-windows",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "+"
+      ],
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r1/balance-windows/mx",
+      "path_id": "r1:balance-windows:mx",
+      "lane": "W3-10",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "balance-windows"
+      ],
+      "command": "balance-windows",
+      "entry_mode": "mx",
+      "initial_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_bytes": "WINDOW-COMMAND-PATH\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "WINDOW-COMMAND-PATH"
+        }
+      ],
+      "pre_keys": [
+        {
+          "key": "C-x"
+        },
+        {
+          "key": "2"
+        }
+      ]
+    },
+    {
+      "name": "command-path/r2/switch-to-buffer-other-window/prompt-1/accept",
+      "path_id": "r2:switch-to-buffer-other-window:prompt-1:completion:accept",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"b\",\"modifiers\":[]}]};prompt:1:completion",
+      "commands": [
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "completion",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "b"
+      ],
+      "prompt_case": "accept",
+      "input_text": "buffer.txt",
+      "expected_minibuffer": "",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "prompt_open": "Switch to buffer in other window: "
+    },
+    {
+      "name": "command-path/r2/switch-to-buffer-other-window/prompt-1/cancel",
+      "path_id": "r2:switch-to-buffer-other-window:prompt-1:completion:cancel",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"b\",\"modifiers\":[]}]};prompt:1:completion",
+      "commands": [
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "completion",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "b"
+      ],
+      "prompt_case": "cancel",
+      "input_text": "",
+      "expected_minibuffer": "Quit",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "prompt_open": "Switch to buffer in other window: "
+    },
+    {
+      "name": "command-path/r2/switch-to-buffer-other-window/prompt-1/empty",
+      "path_id": "r2:switch-to-buffer-other-window:prompt-1:completion:empty",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"b\",\"modifiers\":[]}]};prompt:1:completion",
+      "commands": [
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "completion",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "b"
+      ],
+      "prompt_case": "empty",
+      "input_text": "",
+      "expected_minibuffer": "No such buffer: ",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "prompt_open": "Switch to buffer in other window: "
+    },
+    {
+      "name": "command-path/r2/switch-to-buffer-other-window/prompt-1/tab",
+      "path_id": "r2:switch-to-buffer-other-window:prompt-1:completion:tab",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"b\",\"modifiers\":[]}]};prompt:1:completion",
+      "commands": [
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "completion",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "b"
+      ],
+      "prompt_case": "tab",
+      "input_text": "buffer.t",
+      "expected_minibuffer": "",
+      "tab_expected": "buffer.txt",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "prompt_open": "Switch to buffer in other window: "
+    },
+    {
+      "name": "command-path/r2/switch-to-buffer-other-window/prompt-1/history",
+      "path_id": "r2:switch-to-buffer-other-window:prompt-1:completion:history",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"b\",\"modifiers\":[]}]};prompt:1:completion",
+      "commands": [
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "completion",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "b"
+      ],
+      "prompt_case": "history",
+      "input_text": "buffer.t",
+      "expected_minibuffer": "",
+      "history_expected": "buffer.txt",
+      "history_seed_input": "buffer.txt",
+      "history_next_expected": "buffer.t",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "prompt_open": "Switch to buffer in other window: "
+    },
+    {
+      "name": "command-path/r2/switch-to-buffer-other-window/prompt-1/invalid",
+      "path_id": "r2:switch-to-buffer-other-window:prompt-1:completion:invalid",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"b\",\"modifiers\":[]}]};prompt:1:completion",
+      "commands": [
+        "switch-to-buffer-other-window"
+      ],
+      "command": "switch-to-buffer-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "completion",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "b"
+      ],
+      "prompt_case": "invalid",
+      "input_text": "missing-buffer",
+      "expected_minibuffer": "No such buffer: missing-buffer",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "prompt_open": "Switch to buffer in other window: "
+    },
+    {
+      "name": "command-path/r2/find-file-other-window/prompt-1/accept",
+      "path_id": "r2:find-file-other-window:prompt-1:free-string:accept",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"f\",\"modifiers\":[]}]};prompt:1:free-string",
+      "commands": [
+        "find-file-other-window"
+      ],
+      "command": "find-file-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "free-string",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "f"
+      ],
+      "prompt_case": "accept",
+      "input_text": "buffer.txt",
+      "expected_minibuffer": "",
+      "initial_bytes": "alpha beta\n",
+      "expected_bytes": "alpha beta\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "alpha beta"
+        }
+      ],
+      "prompt_open": "Find file in other window: "
+    },
+    {
+      "name": "command-path/r2/find-file-other-window/prompt-1/cancel",
+      "path_id": "r2:find-file-other-window:prompt-1:free-string:cancel",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"f\",\"modifiers\":[]}]};prompt:1:free-string",
+      "commands": [
+        "find-file-other-window"
+      ],
+      "command": "find-file-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "free-string",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "f"
+      ],
+      "prompt_case": "cancel",
+      "input_text": "",
+      "expected_minibuffer": "Quit",
+      "initial_bytes": "alpha beta\n",
+      "expected_bytes": "alpha beta\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "alpha beta"
+        }
+      ],
+      "prompt_open": "Find file in other window: "
+    },
+    {
+      "name": "command-path/r2/find-file-other-window/prompt-1/empty",
+      "path_id": "r2:find-file-other-window:prompt-1:free-string:empty",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"f\",\"modifiers\":[]}]};prompt:1:free-string",
+      "commands": [
+        "find-file-other-window"
+      ],
+      "command": "find-file-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "free-string",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "f"
+      ],
+      "prompt_case": "empty",
+      "input_text": "",
+      "expected_minibuffer": "Cannot open directory: ",
+      "expected_target_exists": false,
+      "initial_bytes": "alpha beta\n",
+      "expected_bytes": "alpha beta\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "alpha beta"
+        }
+      ],
+      "prompt_open": "Find file in other window: "
+    },
+    {
+      "name": "command-path/r2/find-file-other-window/prompt-1/tab",
+      "path_id": "r2:find-file-other-window:prompt-1:free-string:tab",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"f\",\"modifiers\":[]}]};prompt:1:free-string",
+      "commands": [
+        "find-file-other-window"
+      ],
+      "command": "find-file-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "free-string",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "f"
+      ],
+      "prompt_case": "tab",
+      "input_text": "buf",
+      "expected_minibuffer": "",
+      "tab_expected": "buf",
+      "initial_bytes": "alpha beta\n",
+      "expected_bytes": "alpha beta\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "alpha beta"
+        }
+      ],
+      "prompt_open": "Find file in other window: "
+    },
+    {
+      "name": "command-path/r2/find-file-other-window/prompt-1/history",
+      "path_id": "r2:find-file-other-window:prompt-1:free-string:history",
+      "lane": "W3-10",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"4\",\"modifiers\":[]},{\"key\":\"f\",\"modifiers\":[]}]};prompt:1:free-string",
+      "commands": [
+        "find-file-other-window"
+      ],
+      "command": "find-file-other-window",
+      "prompt_index": 1,
+      "prompt_kind": "free-string",
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-x",
+        "4",
+        "f"
+      ],
+      "prompt_case": "history",
+      "input_text": "hist",
+      "expected_minibuffer": "Quit",
+      "history_seed_input": "hist",
+      "history_expected": "hist",
+      "history_next_expected": "hist",
+      "initial_bytes": "alpha beta\n",
+      "expected_bytes": "alpha beta\n",
+      "expected_cursor": [
+        12,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "alpha beta"
+        }
+      ],
+      "prompt_open": "Find file in other window: ",
+      "history_cancel": true
     }
   ]
 }

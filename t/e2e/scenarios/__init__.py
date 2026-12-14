@@ -32,3 +32,5 @@ from . import v03_p4_diagnostics  # noqa: F401
 from . import v03_f2_confirm  # noqa: F401
 from . import v03_sess_auto  # noqa: F401
 from . import v03_u4_startup  # noqa: F401
+from . import v04_win_resize  # noqa: F401
+from . import v04_win_other  # noqa: F401
