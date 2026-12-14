@@ -242,16 +242,16 @@
  
  (defun %screen-render-length (screen)
    (let ((length 10)
-@@ -142,7 +136,7 @@
+@@ -144,7 +138,7 @@
  (defun %minimum-screen-render-length (screen)
    "Return a lower bound for a complete repaint of SCREEN."
    (+ 10
 -     (length (screen-cells screen))
 +     (* (screen-height screen) (ceiling (screen-width screen) 2))
+      ;; CR LF between rows.
       (let ((height (screen-height screen)))
         (declare (type fixnum height))
-        (if (zerop height) 0 (1- height)))))
-@@ -170,6 +164,7 @@
+@@ -173,6 +167,7 @@
                do (incf row)
                   (setf row-start row-end
                         row-end (+ row-end width)))
@@ -259,7 +259,7 @@
          (let ((x (- start row-start)))
            (declare (type fixnum x))
            (%write-ansi-move-cursor (1+ row) (1+ x) stream)
-@@ -193,6 +188,12 @@
+@@ -196,6 +191,12 @@
          (let ((start (aref operations operation-index))
                (end (aref operations (1+ operation-index))))
            (declare (type fixnum start end))

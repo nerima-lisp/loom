@@ -1301,17 +1301,17 @@
     "cl-tty-kit": {
       "flake": false,
       "locked": {
-        "lastModified": 1794727275,
-        "narHash": "sha256-YmJNkt56/hbYJhHOXHKH+vduVG+CDgkSU0het+rGzPM=",
+        "lastModified": 1797278541,
+        "narHash": "sha256-bPvxNDwcYFIfPbL6bsnuChpQHXL70fg8NYpoKsLBM8Y=",
         "owner": "nerima-lisp",
         "repo": "cl-tty-kit",
-        "rev": "a71b6d344df2d296e07024f4b7d2b08a99ea6e9a",
+        "rev": "bba450e0d7c29bee89113e125a21292eb199992c",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.9.0",
         "repo": "cl-tty-kit",
+        "rev": "bba450e0d7c29bee89113e125a21292eb199992c",
         "type": "github"
       }
     },
