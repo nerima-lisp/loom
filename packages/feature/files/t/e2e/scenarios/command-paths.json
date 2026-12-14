@@ -700,8 +700,7 @@
         "M-x",
         "revert-buffer",
         "RET",
-        "y",
-        "RET"
+        "r"
       ],
       "initial_bytes": "alpha beta\n",
       "effect_bytes": "external replacement\n",
@@ -753,8 +752,7 @@
         "M-x",
         "revert-buffer",
         "RET",
-        "y",
-        "RET"
+        "r"
       ],
       "initial_bytes": "alpha beta\n",
       "effect_bytes": "",
@@ -862,8 +860,7 @@
         "M-x",
         "revert-buffer",
         "RET",
-        "y",
-        "RET"
+        "r"
       ],
       "initial_bytes": "hidden-target-tail\n",
       "effect_bytes": "external-data\n",
@@ -947,8 +944,7 @@
         "M-x",
         "revert-buffer",
         "RET",
-        "y",
-        "RET"
+        "r"
       ],
       "initial_bytes": "alpha beta\n",
       "effect_bytes": "external replacement\n",
@@ -1015,8 +1011,7 @@
         "M-x",
         "revert-buffer",
         "RET",
-        "y",
-        "RET"
+        "r"
       ],
       "initial_bytes": "alpha beta\n",
       "effect_bytes": "external replacement\n",
@@ -1085,8 +1080,7 @@
         "M-x",
         "revert-buffer",
         "RET",
-        "y",
-        "RET"
+        "r"
       ],
       "initial_bytes": "alpha beta\n",
       "effect_bytes": "external replacement\n",

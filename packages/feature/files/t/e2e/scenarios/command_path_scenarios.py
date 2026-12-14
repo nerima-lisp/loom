@@ -238,13 +238,13 @@ def _validate_files_r3_case(case):
         ("save-some-buffers", "split-window"): ["C-x", "s"],
         ("save-some-buffers", "macro-replay"): ["C-a", "X", "C-x", "s"],
         ("save-some-buffers", "prefix-u4"): ["C-u", "4", "C-x", "s"],
-        ("revert-buffer", "effect"): ["M-x", "revert-buffer", "RET", "y", "RET"],
-        ("revert-buffer", "undo"): ["M-x", "revert-buffer", "RET", "y", "RET"],
+        ("revert-buffer", "effect"): ["M-x", "revert-buffer", "RET", "r"],
+        ("revert-buffer", "undo"): ["M-x", "revert-buffer", "RET", "r"],
         ("revert-buffer", "read-only"): ["M-x", "revert-buffer", "RET"],
-        ("revert-buffer", "narrow"): ["M-x", "revert-buffer", "RET", "y", "RET"],
-        ("revert-buffer", "split-window"): ["M-x", "revert-buffer", "RET", "y", "RET"],
-        ("revert-buffer", "macro-replay"): ["C-a", "M-x", "revert-buffer", "RET", "y", "RET"],
-        ("revert-buffer", "prefix-u4"): ["C-u", "4", "M-x", "revert-buffer", "RET", "y", "RET"],
+        ("revert-buffer", "narrow"): ["M-x", "revert-buffer", "RET", "r"],
+        ("revert-buffer", "split-window"): ["M-x", "revert-buffer", "RET", "r"],
+        ("revert-buffer", "macro-replay"): ["C-a", "M-x", "revert-buffer", "RET", "r"],
+        ("revert-buffer", "prefix-u4"): ["C-u", "4", "M-x", "revert-buffer", "RET", "r"],
     }[(target, mutation)]
     if command_keys != expected_keys:
         raise ValueError(f"{case['name']} command_keys do not execute the declared route")
