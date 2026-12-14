@@ -176,7 +176,7 @@ def invalid_reader(binary):
         _exit(session)
 
 
-@scenario("v03_sess_two_files_point", commands=["find-file", "split-window-below", "other-window", "next-line", "forward-char", "save-buffers-kill-terminal"])
+@scenario("v03_sess_two_files_point", commands=["find-file", "split-window-below", "other-window", "set-mark-command", "exchange-point-and-mark", "next-line", "forward-char", "save-buffers-kill-terminal"])
 def two_files_point(binary):
     with tempfile.TemporaryDirectory(prefix="loom-sess-") as directory:
         first = os.path.join(directory, "first.txt")
@@ -189,6 +189,7 @@ def two_files_point(binary):
             session.wait_ready()
             _open(session, first)
             session.wait_for_region_text("body", "FIRST-LINE")
+            session.extended_command("set-mark-command")
             session.send(keys.ctrl("n"))
             session.wait_for_region_cursor("body", 0, index=1)
             session.extended_command("split-window-below")
@@ -210,6 +211,8 @@ def two_files_point(binary):
             session.assert_external_state("no startup notice", session.region_contents("minibuffer").strip(), "")
             session.extended_command("other-window")
             session.wait_for_region_cursor("body", 0, index=13)
+            session.extended_command("exchange-point-and-mark")
+            session.wait_for_region_cursor("body", 0, index=12)
             _exit(session)
 
 
