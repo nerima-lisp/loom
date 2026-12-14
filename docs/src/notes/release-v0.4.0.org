@@ -1,0 +1,90 @@
+#+TITLE: loom v0.4.0
+
+This release gives each window its own point, adds window resizing and
+other-window commands, reorganizes the Git status buffer, and adds
+shell-command-on-region, dynamic abbreviation expansion, and two help commands.
+It also reuses already-open buffers in =C-x p f= and shows in =M-x= whether a
+command can run.
+
+* Features
+
+** Windows
+
+Each window keeps its own point. When two windows show the same buffer, moving
+in one does not move the other or scroll it. Editing in one window shifts the
+other window's point so that it keeps pointing at the same character. Selecting
+a window again restores that window's point. Saved window layouts store each
+window's point.
+
+New window commands:
+
+| Key       | Command                       |
+|-----------+-------------------------------|
+| =C-x 4 f= | =find-file-other-window=      |
+| =C-x 4 b= | =switch-to-buffer-other-window= |
+| =C-M-v=   | =scroll-other-window=         |
+| =C-x ^=   | =enlarge-window=              |
+| =C-x {=   | =shrink-window-horizontally=  |
+| =C-x }=   | =enlarge-window-horizontally= |
+| =C-x +=   | =balance-windows=             |
+
+The =C-x 4= commands split a lone window first and show the result in the other
+window. Each split stores the share of its first window, so resizing the
+terminal keeps the proportions. Every window keeps at least one body row and
+one body column. The resize commands take a numeric prefix for the number of
+rows or columns, and a negative prefix reverses the direction. When nothing
+changes, the echo area reports =Cannot resize window=. Sessions saved by
+earlier versions restore with even splits.
+
+** Project files
+
+=C-x p f= (=project-find-file=) switches to a buffer that already visits the
+chosen file instead of opening a second buffer.
+
+** Git status
+
+=C-x g= opens =*Loom-Git-Status*= with Staged, Unstaged, and Untracked sections.
+These keys act on the file at point:
+
+| Key   | Action                                                        |
+|-------+---------------------------------------------------------------|
+| =s=   | Stage the file                                                |
+| =u=   | Unstage the file                                              |
+| ~=~   | Show the diff in =*Loom-Git-Diff*=                            |
+| =RET= | Open the file                                                 |
+| =k=   | Discard an unstaged change after you answer =yes= to a prompt |
+| =g=   | Refresh the list                                              |
+| =q=   | Close the buffer                                              |
+
+Any answer other than =yes= to the =k= prompt leaves the file unchanged.
+
+** Shell commands on a region
+
+=M-|= (=shell-command-on-region=) runs a shell command with the active region as
+standard input and shows the output in =*Shell Command Output*=. With =C-u=, it
+replaces the region with the output, and one undo restores the region. When the
+command fails, the region stays unchanged and the buffer shows the output and
+error output; the echo area reports the exit code. A command that times out
+keeps its error output, and a command that closes its input early does
+not cause an error.
+
+** Dynamic abbreviation expansion
+
+=M-/= (=dabbrev-expand=) expands the word before point using words found before
+point in the current buffer, then after point, then in other buffers. Pressing
+=M-/= again replaces the expansion with the next candidate. When no word
+matches, the echo area reports =No abbreviation found=.
+
+** Help
+
+=C-h a= (=apropos-command=) lists commands whose name or description contains the
+text you enter, in =*Apropos*=. =C-h e= (=view-echo-area-messages=) shows
+=*Messages*= in another window.
+
+** Command availability in =M-x=
+
+The =M-x= candidates show =read-only=, =no region=, or =wrong mode= next to a
+command that cannot run in the current buffer. The annotation reads gates
+computed when each command is registered, so it does not query the rulebase on
+key presses. The confirmation tiers for prompts now come from the same command
+facts.
