@@ -779,5 +779,6 @@
       :outcome "replacement character is displayed and original action is returned once"
       :observe (:screen_text :external_state)
       :scenario "lsp/server-request/control-title")
+  (:id "v03-f2:lsp" :commands (:lsp-start :save-buffers-kill-terminal) :rule :r2 :lane "W3-9" :entry "M-x lsp-start" :state "discovered command" :outcome "only yes RET starts command" :observe (:screen_text :external_state) :scenario "v03_f2_lsp")
 )
 

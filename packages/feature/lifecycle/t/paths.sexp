@@ -220,4 +220,5 @@
    :rule :r2 :lane "W3-2" :entry "C-x C-c"
    :state "modified scratch buffer" :outcome "RET prompts again; C-g cancels; d discards"
    :observe (:screen_text) :scenario "v03_f2_quit_discard")
+  (:id "v03-f2:recover" :commands (:recover-file :save-buffer) :rule :r2 :lane "W3-2" :entry "M-x recover-file" :state "newer auto-save" :outcome "RET recovers" :observe (:screen_text :file_bytes) :scenario "v03_f2_recover")
 )
