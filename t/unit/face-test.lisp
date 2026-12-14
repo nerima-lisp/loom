@@ -28,12 +28,19 @@
           (expect (%face-test-numeric-style-p (uiop:read-file-string file)) :to-be nil)))))
 
   (cl-weave:it-property
-      "discards OSC 11 across every generated split without losing surrounding keys"
+      "discards terminal responses across every generated split without leaking control bytes"
       ((value (cl-weave:gen-integer :min 0 :max 65535)))
     (let* ((report (sb-ext:string-to-octets
                     (format nil "~C]11;rgb:~X/0000/ffff~C\\" #\Esc value #\Esc)
                     :external-format :utf-8))
-           (input (concatenate (quote (vector (unsigned-byte 8))) #(97) report #(122))))
+           (input
+             (concatenate (quote (vector (unsigned-byte 8)))
+                          #(97) report
+                          #(27 93 49 49 59 63 7)
+                          #(27 95 107 105 116 116 121 27 92)
+                          #(27 80 49 59 50 113 27 92)
+                          #(27 91 63 49 59 50 99)
+                          #(122))))
       (loop for split from 0 to (length input)
             do (let* ((loom::*terminal-report-parser* (loom::%make-terminal-report-parser))
                       (first (loom::%filter-terminal-reports (subseq input 0 split)))
