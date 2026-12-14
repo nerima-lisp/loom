@@ -18,15 +18,9 @@ from it."
                                                   "--no-init"
                                                   :switch)))
 
-(defun %call-with-started-editor-state (path thunk
-                                             &optional
-                                             startup-request
-                                             additional-file-requests)
+(defun %call-with-started-editor-state (path thunk &optional startup-request additional-file-requests restore-automatic-p)
   "Initialize *EDITOR-STATE*, start startup services, call THUNK, then stop services."
-  (%initialize-editor-state path
-                            (mapcar
-                             #'loom/core/editor-session:startup-file-request-path
-                             additional-file-requests))
+  (let ((paths (mapcar (function loom/core/editor-session:startup-file-request-path) additional-file-requests))) (if restore-automatic-p (%initialize-editor-state path paths t) (%initialize-editor-state path paths)))
   (when startup-request
     (let* ((window
             (loom/core/window-tree:window-tree-selected-window
@@ -81,15 +75,7 @@ from it."
              (lambda (terminal-fd input-stream output-stream)
                (let ((*standard-input* input-stream)
                      (*standard-output* output-stream))
-                 (%call-with-started-editor-state
-                  path
-                  (lambda (state)
-                    (declare (ignore state))
-                    (%run-loom-session startup-context
-                                       terminal-fd
-                                       render-frame-function))
-                  request
-                  (rest requests)))))
+                 (%call-with-started-editor-state path (lambda (state) (declare (ignore state)) (%run-loom-session startup-context terminal-fd render-frame-function)) request (rest requests) (and (null requests) loom/feature/lifecycle:*loom-state-directory*)))))
           (cl-cli:cli-usage-error (condition)
             (error condition))
           (cl-cli:cli-invalid-positional-value (condition)

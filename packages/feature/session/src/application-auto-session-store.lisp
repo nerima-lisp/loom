@@ -1,0 +1,87 @@
+(in-package #:loom/feature/session)
+
+(progn
+(defun %auto-session-value (snapshot)
+  (validate-auto-session snapshot)
+  (let ((tree (auto-session-file-tree snapshot)))
+    (list :loom-auto-session-1
+          (mapcar (lambda (file)
+                    (list (auto-session-file-path file)
+                          (auto-session-file-point-line file)
+                          (auto-session-file-point-column file)
+                          (auto-session-file-mark-line file)
+                          (auto-session-file-mark-column file)))
+                  (auto-session-files snapshot))
+          (mapcar (lambda (workspace)
+                    (list (session-workspace-snapshot-name workspace)
+                          (session-workspace-snapshot-layout workspace)
+                          (session-workspace-snapshot-selected-window-index workspace)))
+                  (auto-session-workspaces snapshot))
+          (auto-session-current-index snapshot)
+          (auto-session-recent-files snapshot)
+          (auto-session-command-history snapshot)
+          (when tree
+            (list (session-file-tree-snapshot-root-path tree)
+                  (session-file-tree-snapshot-visible-p tree)
+                  (session-file-tree-snapshot-expanded-paths tree)
+                  (session-file-tree-snapshot-selected-path tree))))))
+(defun %auto-session-from-value (value)
+  (unless (and (%session-proper-list-p value) (= (length value) 7)
+               (eq (first value) :loom-auto-session-1)
+               (%session-proper-list-p (second value))
+               (%session-proper-list-p (third value)))
+    (error "Malformed automatic session"))
+  (flet ((fields (entry count)
+           (unless (and (%session-proper-list-p entry) (= (length entry) count))
+             (error "Malformed automatic session entry"))
+           entry))
+    (let* ((files
+             (mapcar (lambda (entry)
+                       (destructuring-bind (path line column mark-line mark-column)
+                           (fields entry 5)
+                         (make-auto-session-file :path path :point-line line
+                                                 :point-column column :mark-line mark-line
+                                                 :mark-column mark-column)))
+                     (second value)))
+           (workspaces
+             (mapcar (lambda (entry)
+                       (destructuring-bind (name layout selected) (fields entry 3)
+                         (make-session-workspace-snapshot :name name :layout layout
+                                                          :selected-window-index selected)))
+                     (third value)))
+           (raw-tree (seventh value))
+           (tree (when raw-tree
+                   (destructuring-bind (root visible expanded selected) (fields raw-tree 4)
+                     (make-session-file-tree-snapshot :root-path root :visible-p visible
+                                                      :expanded-paths expanded :selected-path selected)))))
+      (validate-auto-session
+       (make-auto-session :files files :workspaces workspaces :current-index (fourth value)
+                          :recent-files (fifth value) :command-history (sixth value)
+                          :file-tree tree)))))
+(defun %auto-session-path ()
+  (merge-pathnames ".loom/session/last.sexp" (user-homedir-pathname)))
+(defun %auto-session-read (path)
+  (with-open-file (stream path :external-format :utf-8)
+    (let ((*read-eval* nil) (eof (gensym "EOF")))
+      (let ((value (read stream nil eof)))
+        (when (or (eq value eof) (not (eq (read stream nil eof) eof)))
+          (error "Malformed automatic session stream"))
+        (%auto-session-from-value value)))))
+(defun %auto-session-write (path snapshot)
+  (let* ((value (%auto-session-value snapshot))
+         (temporary (make-pathname :name (format nil ".last-~D-~D-~D"
+                                                  (sb-posix:getpid)
+                                                  (get-universal-time)
+                                                  (get-internal-real-time))
+                                   :type "sexp" :defaults path)))
+    (ensure-directories-exist path)
+    (unwind-protect
+         (progn
+           (with-open-file (stream temporary :direction :output :if-exists :error
+                                            :if-does-not-exist :create :external-format :utf-8)
+             (let ((*print-readably* t) (*print-circle* nil))
+               (write value :stream stream)
+               (terpri stream)
+               (finish-output stream)))
+           (host-kit:move-path temporary path :if-exists :supersede))
+      (when (probe-file temporary) (ignore-errors (delete-file temporary)))))))

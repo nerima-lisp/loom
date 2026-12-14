@@ -6,6 +6,7 @@
                "loom-core-command"
                "loom-feature-bookmark"
                "loom-feature-buffers"
+               "loom-feature-files"
                "loom-feature-workspace"
                "loom-feature-file-tree"
                "cl-host-kit")
@@ -20,13 +21,16 @@
      (:file "domain-session-validation-metadata")
      (:file "domain-session-validation-layout")
      (:file "domain-session-validation")
+     (:file "domain-auto-session")
      (:file "infrastructure-session-codec-plist")
      (:file "infrastructure-session-codec")
      (:file "infrastructure-session-store")
      (:file "application-session-bookmarks")
      (:file "application-session-workspaces")
      (:file "application-session-snapshot")
+     (:file "application-auto-session-store")
      (:file "application-session-restore")
+     (:file "application-auto-session")
      (:file "application-commands-session")
      (:file "command-specs-session")))))
 

@@ -196,6 +196,7 @@ together."
                  (%log-loom-error condition)
                  (setf reason :runtime-error
                        status 1)))
+        (when (and (eq reason :normal) loom/feature/lifecycle:*loom-state-directory* (null (loom/core/editor-session:startup-context-file-requests startup-context))) (handler-case (loom/feature/session:save-automatic-session) (error (condition) (%log-loom-error condition))))
         (handler-case (loom/core/editor-session:cancel-session-background-work
                        session)
           (error (condition)

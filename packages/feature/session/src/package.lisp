@@ -79,4 +79,6 @@
            #:session-store-read
            #:session-store-write
            #:save-session
-           #:load-session))
+           #:load-session
+           #:save-automatic-session
+           #:restore-automatic-session))
