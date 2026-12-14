@@ -22,7 +22,7 @@
     (values path sidecar)))
 
 (defun %recover-test-prompt (kind age)
-  (format nil "Recover from ~A (~A newer)? (r, d, i, C-g) " kind age))
+  (format nil "Recover from ~A (~A newer)? [r]ecover [d]iff [i]gnore " kind age))
 
 (defun %recover-test-meta (entry path time)
   "Rewrite ENTRY's metadata so that it records PATH written at TIME."
@@ -263,7 +263,7 @@
         (%with-minibuffer-state (minibuffer "")
           (let* ((buffer (loom/feature/files:visit-file path))
                  (change-prompt
-                   (format nil "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                   (format nil "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                            (sb-ext:native-namestring (buffer-path buffer)))))
             (host-kit:write-file-string (format nil "external~%") path)
             (%detection-test-times path 3900000000 (first entry) 3900000125)

@@ -297,8 +297,7 @@ keep their registration, so file buffers keep their disk snapshots."
             (loom/feature/buffer-menu:buffer-menu-execute)
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil "File changed on disk. Overwrite? (y/n): ~A"
-                            (loom/core/buffer:buffer-path save)))
+                    "File changed on disk. [o]verwrite [c]ancel ")
             (minibuffer-handle-key minibuffer (%special-key :control-g))
             (expect (loom:minibuffer-message-string minibuffer) :to-equal "Quit")
             (expect (%buffer-menu-live-p kill) :to-be-truthy)
@@ -307,53 +306,55 @@ keep their registration, so file buffers keep their disk snapshots."
                     :to-equal (list #\S #\D #\Space)))))))
 
   (it
-    "keeps the S mark after n and continues to the D lines"
+    "keeps the S mark after a pathless save is skipped and continues to the D lines"
     (host-kit:with-temporary-directory (dir)
       (let ((save-path (merge-pathnames "save.txt" dir))
             (kill-path (merge-pathnames "kill.txt" dir)))
         (host-kit:write-file-string "save" save-path)
         (host-kit:write-file-string "kill" kill-path)
         (%with-minibuffer-state (minibuffer "")
-          (let ((save (loom/feature/files:visit-file save-path))
-                (kill (loom/feature/files:visit-file kill-path)))
+          (let* ((save (make-buffer :name "save.txt" :initial-content "save"))
+                 (kill (progn
+                         (loom/feature/buffers:register-buffer
+                          (loom/core/editor-session:editor-state-session *editor-state*) save)
+                         (loom/feature/files:visit-file kill-path))))
             (%buffer-menu-register (list save kill))
             (buffer-insert-string save "!")
             (host-kit:write-file-string "external" save-path)
+            (expect (loom/core/buffer:buffer-path save) :to-be nil)
             (loom/feature/buffer-menu:list-buffers)
             (%buffer-menu-select-list-window)
             (loom/feature/buffer-menu:buffer-menu-save)
             (loom/feature/buffer-menu:buffer-menu-delete)
             (loom/feature/buffer-menu:buffer-menu-execute)
-            (%confirm-minibuffer minibuffer "n")
             (expect (%buffer-menu-live-p kill) :to-be nil)
             (expect (host-kit:read-file-string save-path) :to-equal "external")
             (expect (mapcar (lambda (line) (char line 0)) (%buffer-menu-lines))
                     :to-equal (list #\S #\Space)))))))
 
   (it
-    "leaves a later save's error on screen after an earlier save was skipped"
+    "leaves a later save error on screen after an earlier pathless save was skipped"
     (host-kit:with-temporary-directory (dir)
       (let ((a-path (merge-pathnames "a.txt" dir))
             (b-path (merge-pathnames "b.txt" dir)))
         (host-kit:write-file-string "alpha" a-path)
         (host-kit:write-file-string "bravo" b-path)
         (%with-minibuffer-state (minibuffer "")
-          (let ((a (loom/feature/files:visit-file a-path))
-                (b (loom/feature/files:visit-file b-path)))
+          (let* ((a (make-buffer :name "a.txt" :initial-content "alpha"))
+                 (b (progn
+                      (loom/feature/buffers:register-buffer
+                       (loom/core/editor-session:editor-state-session *editor-state*) a)
+                      (loom/feature/files:visit-file b-path))))
             (%buffer-menu-register (list a b))
             (buffer-insert-string a "!")
             (host-kit:write-file-string "external" a-path)
             (loom/core/buffer:buffer-set-read-only b t)
+            (expect (loom/core/buffer:buffer-path a) :to-be nil)
             (loom/feature/buffer-menu:list-buffers)
             (%buffer-menu-select-list-window)
             (loom/feature/buffer-menu:buffer-menu-save)
             (loom/feature/buffer-menu:buffer-menu-save)
             (loom/feature/buffer-menu:buffer-menu-execute)
-            (expect (minibuffer-prompt-string minibuffer)
-                    :to-equal
-                    (format nil "File changed on disk. Overwrite? (y/n): ~A"
-                            (loom/core/buffer:buffer-path a)))
-            (%confirm-minibuffer minibuffer "n")
             (expect (loom:minibuffer-message-string minibuffer)
                     :to-equal "Buffer b.txt is read-only")
             (expect (host-kit:read-file-string a-path) :to-equal "external")

@@ -89,10 +89,10 @@
             (loom/feature/buffers:kill-buffer)
             (%confirm-minibuffer minibuffer "draft.txt")
             (%confirm-minibuffer minibuffer "s")
-            (expect (search "File changed on disk. Overwrite? (y/n): "
+            (expect (search "File changed on disk. [o]verwrite [c]ancel "
                             (minibuffer-prompt-string minibuffer))
                     :to-equal 0)
-            (%confirm-minibuffer minibuffer "n")
+            (%confirm-minibuffer minibuffer "c")
             (expect (host-kit:read-file-string path) :to-equal "external")
             (expect (find buffer (%test-registered-buffers *editor-state*)
                           :test (function eq))
@@ -242,10 +242,10 @@
              :on-cancelled (lambda () (push :cancelled calls)))
             (%confirm-minibuffer minibuffer "s")
             (expect calls :to-equal nil)
-            (expect (search "File changed on disk. Overwrite? (y/n): "
+            (expect (search "File changed on disk. [o]verwrite [c]ancel "
                             (minibuffer-prompt-string minibuffer))
                     :to-equal 0)
-            (%confirm-minibuffer minibuffer "n")
+            (%confirm-minibuffer minibuffer "c")
             (expect calls :to-equal '(:cancelled))
             (expect (host-kit:read-file-string path) :to-equal "external")
             (expect (find buffer (%test-registered-buffers *editor-state*)

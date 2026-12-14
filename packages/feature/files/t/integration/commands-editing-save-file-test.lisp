@@ -259,11 +259,11 @@
               (loom/feature/files:save-buffer)
               (expect (minibuffer-prompt-string minibuffer)
                       :to-equal
-                      (format nil "File changed on disk. Overwrite? (y/n): ~A" path))
+                      "File changed on disk. [o]verwrite [c]ancel ")
               (expect (%read-test-file-octets path)
                       :to-equalp
                       #(101 120 116 101 114 110 97 108))
-              (%confirm-minibuffer minibuffer "n")
+              (%confirm-minibuffer minibuffer "c")
               (expect (%read-test-file-octets path)
                       :to-equalp
                       #(101 120 116 101 114 110 97 108))
@@ -271,14 +271,14 @@
                       :to-be-truthy)
               (loom/feature/files:save-buffer)
               (%write-test-file-octets path #(114 97 99 101 100))
-              (%confirm-minibuffer minibuffer "y")
+              (%confirm-minibuffer minibuffer "o")
               (expect (minibuffer-prompt-string minibuffer)
                       :to-equal
-                      (format nil "File changed on disk. Overwrite? (y/n): ~A" path))
+                      "File changed on disk. [o]verwrite [c]ancel ")
               (expect (%read-test-file-octets path)
                       :to-equalp
                       #(114 97 99 101 100))
-              (%confirm-minibuffer minibuffer "y")
+              (%confirm-minibuffer minibuffer "o")
               (expect (%read-test-file-octets path)
                       :to-equalp
                       #(111 108 100 32 108 111 99 97 108))
@@ -303,16 +303,16 @@
               (loom/feature/files:save-buffer)
               (expect (minibuffer-prompt-string minibuffer)
                       :to-equal
-                      (format nil "File changed on disk. Overwrite? (y/n): ~A" path))
+                      "File changed on disk. [o]verwrite [c]ancel ")
               (expect (host-kit:read-file-string path) :to-equal "disk")
-              (%confirm-minibuffer minibuffer "n")
+              (%confirm-minibuffer minibuffer "c")
               (expect (host-kit:read-file-string path) :to-equal "disk")
               (loom/feature/files:save-buffer)
               (expect (minibuffer-prompt-string minibuffer)
                       :to-equal
-                      (format nil "File changed on disk. Overwrite? (y/n): ~A" path))
+                      "File changed on disk. [o]verwrite [c]ancel ")
               (expect (host-kit:read-file-string path) :to-equal "disk")
-              (%confirm-minibuffer minibuffer "y")
+              (%confirm-minibuffer minibuffer "o")
               (expect (host-kit:read-file-string path) :to-equal "stale")
               (expect (loom:minibuffer-message-string minibuffer)
                       :to-equal
@@ -335,15 +335,15 @@
               (loom/feature/files:save-buffer)
               (expect (minibuffer-prompt-string minibuffer)
                       :to-equal
-                      (format nil "File changed on disk. Overwrite? (y/n): ~A" path))
+                      "File changed on disk. [o]verwrite [c]ancel ")
               (expect (probe-file path) :to-be nil)
-              (%confirm-minibuffer minibuffer "n")
+              (%confirm-minibuffer minibuffer "c")
               (expect (probe-file path) :to-be nil)
               (loom/feature/files:save-buffer)
               (expect (minibuffer-prompt-string minibuffer)
                       :to-equal
-                      (format nil "File changed on disk. Overwrite? (y/n): ~A" path))
-              (%confirm-minibuffer minibuffer "y")
+                      "File changed on disk. [o]verwrite [c]ancel ")
+              (%confirm-minibuffer minibuffer "o")
               (expect (host-kit:read-file-string path)
                       :to-equal
                       "recoverable")
@@ -381,7 +381,7 @@
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
                     (format nil
-                            "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                            "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                             path))
             (expect (window-buffer (window-tree-selected-window tree))
                     :to-be source)
@@ -422,7 +422,7 @@
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
                     (format nil
-                            "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                            "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                             path)))))))
   #+(and sbcl darwin 64-bit)
 (it
@@ -477,7 +477,7 @@
           (expect (minibuffer-prompt-string minibuffer)
                   :to-equal
                   (format nil
-                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                           path)))))))
   (it
     "distinguishes restored file buffers from external changes"
@@ -513,7 +513,7 @@
           (expect (minibuffer-prompt-string minibuffer)
                   :to-equal
                   (format nil
-                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                           matching-path))
           (expect (window-buffer (window-tree-selected-window tree))
                   :to-be source)
@@ -528,7 +528,7 @@
           (expect (minibuffer-prompt-string minibuffer)
                   :to-equal
                   (format nil
-                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                           matching-path))
           (%confirm-minibuffer minibuffer "r")
           (expect (buffer-text matching) :to-equal "later")
@@ -540,7 +540,7 @@
           (expect (minibuffer-prompt-string minibuffer)
                   :to-equal
                   (format nil
-                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                           stale-path))
           (%confirm-minibuffer minibuffer "r")
           (expect (buffer-text stale) :to-equal "disk")
@@ -552,7 +552,7 @@
           (expect (minibuffer-prompt-string minibuffer)
                   :to-equal
                   (format nil
-                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
+                          "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
                           missing-path))
           (expect (window-buffer (window-tree-selected-window tree))
                   :to-be source)
@@ -584,11 +584,11 @@
             (expect (buffer-text buffer) :to-equal "disk local")
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil "Discard local changes and revert ~A? (y/n): " path))
-            (%confirm-minibuffer minibuffer "n")
+                    (format nil "Discard local changes and revert ~A? [r]evert [c]ancel " path))
+            (%confirm-minibuffer minibuffer "c")
             (expect (buffer-text buffer) :to-equal "disk local")
             (loom/feature/files:revert-buffer)
-            (%confirm-minibuffer minibuffer "y")
+            (%confirm-minibuffer minibuffer "r")
             (expect (buffer-text buffer) :to-equal "external")
             (expect (loom/core/buffer:buffer-modified-p buffer)
                     :to-be nil)
@@ -614,8 +614,8 @@
             (loom/feature/files:revert-buffer)
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil "Discard local changes and revert ~A? (y/n): " path))
-            (%confirm-minibuffer minibuffer "y")
+                    (format nil "Discard local changes and revert ~A? [r]evert [c]ancel " path))
+            (%confirm-minibuffer minibuffer "r")
             (expect (buffer-text buffer) :to-equal "external")
             (loom/core/buffer:buffer-undo buffer)
             (expect (buffer-text buffer) :to-equal "disk local")
@@ -645,9 +645,7 @@
             (loom/feature/files:save-buffer)
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil
-                            "Parent directory does not exist. Create it? (y/n): ~A"
-                            parent))
+                    "Parent directory does not exist. Create it? [y]es [n]o ")
             (expect (host-kit:directory-exists-p nested) :to-be nil)
             (expect (host-kit:directory-exists-p parent) :to-be nil)
             (expect (probe-file path) :to-be nil)
@@ -677,9 +675,7 @@
             (loom/feature/files:save-buffer)
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil
-                            "Parent directory does not exist. Create it? (y/n): ~A"
-                            parent))
+                    "Parent directory does not exist. Create it? [y]es [n]o ")
             (%confirm-minibuffer minibuffer "n")
             (expect (host-kit:directory-exists-p nested) :to-be nil)
             (expect (host-kit:directory-exists-p parent) :to-be nil)
@@ -703,9 +699,7 @@
             (loom/feature/files:save-buffer)
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil
-                            "Parent directory does not exist. Create it? (y/n): ~A"
-                            parent))
+                    "Parent directory does not exist. Create it? [y]es [n]o ")
             (let ((on-cancel
                     (loom/core/minibuffer::%minibuffer-on-cancel minibuffer)))
               (loom/core/minibuffer:minibuffer-deactivate minibuffer)
@@ -761,7 +755,7 @@
                       :to-equal (format nil "Wrote ~A" path))))))))
 
   (it
-    "reports skipped after n at the overwrite prompt and keeps the disk file"
+    "rejects n and cancels on c at the overwrite prompt without changing the disk file"
     (host-kit:with-temporary-directory (dir)
       (let ((path (merge-pathnames "note.txt" dir)))
         (%with-minibuffer-state (minibuffer "")
@@ -771,12 +765,12 @@
                      buffer (%confirm-save-callbacks))
               (expect (minibuffer-prompt-string minibuffer)
                       :to-equal
-                      (format nil "File changed on disk. Overwrite? (y/n): ~A" path))
+                      "File changed on disk. [o]verwrite [c]ancel ")
               (expect calls :to-be nil)
               (%confirm-minibuffer minibuffer "maybe")
               (expect calls :to-be nil)
-              (%confirm-minibuffer minibuffer "n")
-              (expect calls :to-equal '(:skipped))
+              (progn (%confirm-minibuffer minibuffer "n") (expect calls :to-be nil) (%confirm-minibuffer minibuffer "c"))
+              (expect calls :to-equal '(:cancelled))
               (expect (loom:minibuffer-message-string minibuffer)
                       :to-equal "Save cancelled")
               (expect (%read-test-file-octets path) :to-equalp #(101 120 116))
@@ -825,7 +819,7 @@
             (%with-confirm-save-recorder (calls)
               (apply #'loom/feature/files:confirm-save-buffer
                      buffer (%confirm-save-callbacks))
-              (%confirm-minibuffer minibuffer "y")
+              (%confirm-minibuffer minibuffer "o")
               (expect calls :to-equal '(:saved))
               (expect (host-kit:read-file-string path) :to-equal "old local")
               (expect (%read-test-file-octets
@@ -884,8 +878,8 @@
                 (expect display-failed :to-equal "message display failed")
                 (expect calls :to-equal '(:cancelled)))))))))
 
-  (it
-    "reports skipped exactly once when showing an n or no-file message fails"
+    (it
+    "reports the outcome exactly once when displaying a message fails"
     (host-kit:with-temporary-directory (dir)
       (let ((path (merge-pathnames "note.txt" dir)))
         (%with-minibuffer-state (minibuffer "draft")
@@ -913,9 +907,9 @@
                 (apply #'loom/feature/files:confirm-save-buffer
                        buffer (%confirm-save-callbacks))
                 (expect (failing-display
-                         (lambda () (%confirm-minibuffer minibuffer "n")))
+                         (lambda () (%confirm-minibuffer minibuffer "c")))
                         :to-equal "message display failed")
-                (expect calls :to-equal '(:skipped)))))))))
+                (expect calls :to-equal '(:cancelled)))))))))
 
   (it
     "keeps signalling the same save error from save-buffer"

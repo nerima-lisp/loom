@@ -2,11 +2,11 @@
 
 (defun %save-buffer-prompt-string (buffer)
   "Return the quit/save prompt for a path-backed BUFFER."
-  (format nil "Save ~A? (s/d/c): " (buffer-name buffer)))
+  (format nil "Save ~A? [s]ave [d]iscard [c]ancel " (buffer-name buffer)))
 
 (defun %discard-buffer-prompt-string (buffer)
   "Return the quit/discard prompt for a pathless BUFFER."
-  (format nil "Discard changes to ~A? (d/c): " (buffer-name buffer)))
+  (format nil "Discard changes to ~A? [d]iscard [c]ancel " (buffer-name buffer)))
 
 (defun %m-x-prompt-string ()
   "Return the extended-command prompt."
