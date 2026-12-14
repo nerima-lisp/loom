@@ -634,14 +634,14 @@ Return =tree='s currently selected (focused) window.
 (loom/core/window-tree:window-tree-layout tree)
 #+end_src
 
-Return the serializable layout description of =tree=.
+Return the serializable layout description of =tree=: =(:leaf buffer scroll-line)= and =(:split direction first second [ratio])= forms. =ratio= is the first child's share of the split as a rational strictly between 0 and 1, and is omitted for an even split.
 
 ** =make-window-tree-from-layout=
 #+begin_src lisp
 (loom/core/window-tree:make-window-tree-from-layout layout width height &key selected-index)
 #+end_src
 
-Reconstruct a window tree from =layout=, whose leaf nodes contain the buffers to display.
+Reconstruct a window tree from =layout=, whose leaf nodes contain the buffers to display. A split without a ratio is even, which is how layouts written before ratios existed restore.
 
 ** =window-tree-selected-index=
 #+begin_src lisp
@@ -676,7 +676,21 @@ Return =tree='s height in terminal rows.
 (loom/core/window-tree:window-split tree window direction)
 #+end_src
 
-Split =window= into two along =direction= (=:horizontal=, i.e. =C-x 2=, or =:vertical=, i.e. =C-x 3=); both initially show the same buffer. Selection moves to the new window, which is returned.
+Split =window= into two equal windows along =direction= (=:horizontal=, i.e. =C-x 2=, or =:vertical=, i.e. =C-x 3=); both initially show the same buffer. Selection moves to the new window, which is returned.
+
+** =window-enlarge=
+#+begin_src lisp
+(loom/core/window-tree:window-enlarge tree window axis delta)
+#+end_src
+
+Grow =window= by =delta= cells along =axis= (=:height= or =:width=), or shrink it when =delta= is negative, by moving the nearest enclosing split on that axis. Every window keeps at least two cells on each axis (one body row above its mode line, one body column beside a separator), so the change is clamped. Returns the number of cells the window actually grew: zero when no split encloses it on =axis= or its sibling is already minimal. The split stores the new proportion as a ratio, so it survives =window-tree-resize=.
+
+** =window-tree-balance=
+#+begin_src lisp
+(loom/core/window-tree:window-tree-balance tree)
+#+end_src
+
+Give every window the same share of its axis, as far as whole cells allow; nested splits on one axis share it evenly (=C-x +=). Returns =tree=.
 
 ** =window-select-next=
 #+begin_src lisp
@@ -780,7 +794,7 @@ Return or set which wrapped segment of =window-scroll-line= occupies the window'
 (loom/core/window-tree:window-tree-resize tree width height)
 #+end_src
 
-Resize =tree= to =width= / =height=, re-laying-out every window proportionally. Returns =tree=.
+Resize =tree= to =width= / =height=, re-laying-out every window by its split's ratio. Returns =tree=.
 
 The following interactive window commands use =loom:*editor-state*= and take no arguments.
 
@@ -818,6 +832,43 @@ Delete the selected window and return the remaining selected window. If it is th
 #+end_src
 
 Keep only the selected window and return it.
+
+** =find-file-other-window=
+#+begin_src lisp
+(loom/feature/window:find-file-other-window)
+#+end_src
+
+Prompt for a path (=C-x 4 f=), then select the next window and show the file there with =loom/feature/files:find-file-path=. A lone window is first split top and bottom. Cancelling the prompt changes no window.
+
+** =switch-to-buffer-other-window=
+#+begin_src lisp
+(loom/feature/window:switch-to-buffer-other-window)
+#+end_src
+
+Prompt for a buffer name (=C-x 4 b=), then select the next window, splitting a lone window first, and show the buffer there through the buffer switch guard. An unknown name changes no window.
+
+** =scroll-other-window=
+#+begin_src lisp
+(loom/feature/window:scroll-other-window)
+#+end_src
+
+Scroll the next window by a page (=C-M-v=) and keep that window's point in view; the selected window and the buffer point do not move. The prefix repeats the page, a negative prefix scrolls back, and a lone window reports =No other window=.
+
+** =enlarge-window=, =shrink-window-horizontally=, =enlarge-window-horizontally=
+#+begin_src lisp
+(loom/feature/window:enlarge-window)
+(loom/feature/window:shrink-window-horizontally)
+(loom/feature/window:enlarge-window-horizontally)
+#+end_src
+
+Resize the selected window with =window-enlarge= (=C-x ^=, =C-x {=, =C-x }=). The prefix gives the number of rows or columns and defaults to one; a negative prefix reverses the direction. When nothing changes the echo area reports =Cannot resize window=.
+
+** =balance-windows=
+#+begin_src lisp
+(loom/feature/window:balance-windows)
+#+end_src
+
+Give every window the same size with =window-tree-balance= (=C-x +=).
 
 * File tree
 ** =make-file-tree=

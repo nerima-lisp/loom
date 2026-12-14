@@ -696,9 +696,9 @@ Public symbols from =loom/feature/window=.
 Window-tree and window-view domain operations belong to =loom/core/window-tree=. See the [[file:../api.org::*Window][Window API]] for those signatures and contracts.
 
 ** Window commands
-=split-window-below=, =split-window-right=, =other-window=, =delete-window=, =delete-other-windows=, =scroll-up-command=, =scroll-down-command=
+=split-window-below=, =split-window-right=, =other-window=, =delete-window=, =delete-other-windows=, =scroll-up-command=, =scroll-down-command=, =scroll-other-window=, =find-file-other-window=, =switch-to-buffer-other-window=, =enlarge-window=, =shrink-window-horizontally=, =enlarge-window-horizontally=, =balance-windows=
 
-Interactive commands for splitting, selecting, deleting, and scrolling windows. Buffer switching and killing belong to =loom/feature/buffers=.
+Interactive commands for splitting, selecting, deleting, resizing, and scrolling windows. See the [[file:../api.org::*Window][Window API]] for the resize contract. Buffer switching and killing belong to =loom/feature/buffers=.
 
 * Workspace feature
 Public symbols from =loom/feature/workspace=.
@@ -816,7 +816,7 @@ Construct a workspace snapshot for session persistence.
 Return a workspace snapshot's name.
 
 ** =session-workspace-snapshot-layout=
-Return a workspace snapshot's serialized window layout.
+Return a workspace snapshot's serialized window layout. A split may carry a fifth element, its ratio; a snapshot without one restores as an even split.
 
 ** =session-workspace-snapshot-selected-window-index=
 Return a workspace snapshot's selected-window index.
