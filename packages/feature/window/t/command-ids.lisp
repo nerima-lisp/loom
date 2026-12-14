@@ -1,9 +1,16 @@
 (
+  "balance-windows"
   "delete-other-windows"
   "delete-window"
+  "enlarge-window"
+  "enlarge-window-horizontally"
+  "find-file-other-window"
   "other-window"
   "scroll-down-command"
+  "scroll-other-window"
   "scroll-up-command"
+  "shrink-window-horizontally"
   "split-window-below"
   "split-window-right"
+  "switch-to-buffer-other-window"
 )

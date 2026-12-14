@@ -1,8 +1,11 @@
 (asdf:defsystem "loom-feature-window"
   :depends-on ("loom-core-buffer"
                "loom-core-editor-session"
+               "loom-core-minibuffer"
                "loom-core-window-tree"
-               "loom-core-command")
+               "loom-core-command"
+               "loom-feature-buffers"
+               "loom-feature-files")
   :serial t
   :components
   ((:module "src"
@@ -11,6 +14,8 @@
     ((:file "package")
      (:file "application-commands-window")
      (:file "application-commands-window-scroll")
+     (:file "application-commands-window-other")
+     (:file "application-commands-window-resize")
      (:file "command-specs-window")
      (:file "command-specs-window-scroll")))))
 
@@ -24,4 +29,6 @@
     ((:module "integration"
       :serial t
       :components
-      ((:file "commands-window-test")))))))
+      ((:file "commands-window-test")
+       (:file "commands-window-resize-test")
+       (:file "commands-window-other-test")))))))
