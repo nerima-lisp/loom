@@ -61,6 +61,7 @@
 
 (defun %lsp-show-diagnostics (session buffer)
   (let ((diagnostics-buffer (%lsp-diagnostics-buffer)))
+    (setf *lsp-diagnostics-source* buffer)
     (%replace-buffer-text
      diagnostics-buffer
      (%lsp-diagnostics-text

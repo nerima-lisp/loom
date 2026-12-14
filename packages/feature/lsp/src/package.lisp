@@ -1,6 +1,7 @@
 (defpackage #:loom/feature/lsp
             (:use #:cl)
-            (:export #:lsp-column-to-character
+            (:export #:lsp-diagnostics-link-spans
+                     #:lsp-column-to-character
                      #:lsp-character-to-column
                      #:lsp-position
                      #:make-lsp-position

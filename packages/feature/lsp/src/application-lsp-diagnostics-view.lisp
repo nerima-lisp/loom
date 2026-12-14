@@ -55,6 +55,25 @@
 (defparameter *lsp-diagnostics-buffer-name*
   "*Loom-Diagnostics*")
 
+(defparameter +lsp-diagnostics-heading+ "Diagnostics for "
+  "The text before the diagnosed buffer's name on the first line of the list.")
+
+(defvar *lsp-diagnostics-source* nil
+  "The buffer whose diagnostics the *Loom-Diagnostics* buffer last listed.")
+
+(defun lsp-diagnostics-link-spans (buffer line text)
+  "Return ((START END PATH)) when LINE of the *Loom-Diagnostics* BUFFER, whose
+text is TEXT, names the file it lists; otherwise NIL. PATH is absolute."
+  (let* ((source *lsp-diagnostics-source*)
+         (path (and source (buffer-path source)))
+         (heading-end (length +lsp-diagnostics-heading+)))
+    (when (and path (zerop line)
+               (string= (buffer-name buffer) *lsp-diagnostics-buffer-name*)
+               (string= text (concatenate 'string +lsp-diagnostics-heading+
+                                          (buffer-name source))))
+      (list (list heading-end (length text)
+                  (if (pathnamep path) (namestring path) path))))))
+
 (defun %lsp-diagnostics-buffer ()
   "Return the registered buffer used to display LSP diagnostics."
   (or
@@ -98,7 +117,7 @@
 (defun %lsp-diagnostics-text (buffer diagnostics)
   "Render DIAGNOSTICS for BUFFER as plain text suitable for a Loom buffer."
   (with-output-to-string (output)
-    (format output "Diagnostics for ~A~%" (buffer-name buffer))
+    (format output "~A~A~%" +lsp-diagnostics-heading+ (buffer-name buffer))
     (if diagnostics
         (dolist (diagnostic diagnostics)
           (write-line (%lsp-diagnostic-text-line diagnostic) output))
