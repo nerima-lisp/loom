@@ -13,6 +13,7 @@ from loom_e2e.session import Session
 def quit_discard(binary):
     with Session(binary, [], columns=120) as session:
         session.wait_ready()
+        session.switch_to_scratch()
         session.type("changed")
         session.send(keys.ctrl("x") + keys.ctrl("c"))
         prompt = "Discard changes to *scratch*? [d]iscard [c]ancel"
@@ -33,6 +34,7 @@ def quit_discard(binary):
 def kill_discard(binary):
     with Session(binary, [], columns=120) as session:
         session.wait_ready()
+        session.switch_to_scratch()
         session.type("changed")
         session.send(keys.ctrl("x") + b"k")
         session.wait_for_region_text("minibuffer", "Kill buffer:")

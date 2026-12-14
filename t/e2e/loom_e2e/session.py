@@ -374,6 +374,13 @@ class Session:
         if artifact_error is not None:
             raise artifact_error
 
+    def switch_to_scratch(self):
+        self.send(b"\x18b")
+        self.wait_for_region_text("minibuffer", "Switch to buffer:")
+        self.type("*scratch*")
+        self.key("RET")
+        self.wait_for_region_text("mode-line", "*scratch*")
+
     def restart(self):
         """Replace the child while keeping this session's files and settings."""
         if self.process is None or self._locale_name is None:

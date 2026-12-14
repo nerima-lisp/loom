@@ -172,6 +172,7 @@ def invalid_reader(binary):
             stream.write("(")
         session.restart()
         session.wait_ready()
+        session.switch_to_scratch()
         session.assert_external_state("one scratch window", session.screen.dump().count("*scratch*"), 1)
         session.send(keys.ctrl("x") + b"b")
         session.wait_for_region_text("minibuffer", "Switch to buffer:")

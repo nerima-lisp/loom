@@ -398,6 +398,8 @@ def _run_files_prompt_scenario(binary, case):
             runtime_case["name"], "files prompt scenario", session=session
         ):
             session.wait_ready()
+            if target == "save-buffer" and prompt_index == 1:
+                session.switch_to_scratch()
             if target == "save-buffer" and prompt_index == 1 and not (
                 runtime_case["prompt_case"] == "history"
             ):

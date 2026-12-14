@@ -86,6 +86,7 @@ def probe_no_response(binary):
         session.assert_external_state(
             "initial frame within 300ms", session.first_screen_at - session.started_at < 0.3, True
         )
+        session.switch_to_scratch()
         session.type("probe-marker")
         session.wait_for_text("probe-marker")
         session.assert_screen_text("probe-marker", region="body", index=0, strip_right=True)
@@ -101,6 +102,7 @@ def probe_da1_only(binary):
         session.assert_pty_output(session.output_bytes, b"\x1b[c")
         session.send(b"\x1b[?1;2c")
         session.wait_ready()
+        session.switch_to_scratch()
         session.type("probe-marker")
         session.wait_for_text("probe-marker")
         session.assert_screen_text("probe-marker", region="body", index=0, strip_right=True)
@@ -110,6 +112,9 @@ def probe_da1_only(binary):
 @scenario("v03_probe_startup_keys")
 def probe_startup_keys(binary):
     with Session(binary, [], auto_probe=False) as session:
+        session.wait_ready()
+        session.quit()
+        session.restart()
         deadline = time.monotonic() + 0.5
         while b"\x1b[c" not in session.output_bytes and time.monotonic() < deadline:
             session.pump(0.01)
@@ -144,6 +149,7 @@ def late_split(binary):
         session.send(b"\x1b]11;rgb:ffff/")
         session.pump(0.05)
         session.send(b"ffff/ffff\x1b\\")
+        session.switch_to_scratch()
         session.type("probe-marker")
         session.wait_for_text("probe-marker")
         session.assert_screen_text("probe-marker", region="body", index=0, strip_right=True)
