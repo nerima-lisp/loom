@@ -91,7 +91,7 @@
                                            (format nil "Skipped ~D missing file(s)" missing))))
                    (let* ((file (first files))
                           (path (auto-session-file-path file)))
-                     (if (not (probe-file path))
+                     (if (let ((found (probe-file path))) (or (null found) (host-kit:directory-pathname-p found)))
                          (progn (incf missing) (push nil buffers) (next (rest files)))
                          (loom/feature/files:find-file-path
                           path :on-display

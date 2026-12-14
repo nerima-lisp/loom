@@ -235,3 +235,31 @@ def option_only(binary):
             session.wait_for_region_cursor("body", 1)
             _exit(session)
             session.assert_external_state("option-only exit saves point", open(saved, "rb").read() != before, True)
+
+
+@scenario("v03_sess_replaced_by_directory", commands=["find-file", "split-window-below", "other-window", "save-buffers-kill-terminal"])
+def replaced_by_directory(binary):
+    with tempfile.TemporaryDirectory(prefix="loom-sess-") as directory:
+        first = os.path.join(directory, "first.txt")
+        second = os.path.join(directory, "second.txt")
+        for path, contents in ((first, "FIRST-LINE\n"), (second, "SECOND-LINE\n")):
+            with open(path, "w") as stream:
+                stream.write(contents)
+        with Session(binary) as session:
+            session.wait_ready()
+            _open(session, first)
+            session.wait_for_region_text("body", "FIRST-LINE")
+            session.extended_command("split-window-below")
+            session.extended_command("other-window")
+            _open(session, second)
+            session.wait_for_region_text("body", "SECOND-LINE")
+            _exit(session)
+            _saved(session)
+            os.unlink(second)
+            os.mkdir(second)
+            session.restart()
+            session.wait_for_region_exact_text("screen", "FIRST-LINE", index=12)
+            session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)")
+            session.assert_external_state("replaced window uses scratch", session.screen.dump().count("*scratch*"), 1)
+            session.assert_screen_text("SECOND-LINE", match="not_contains", region="screen")
+            _exit(session)

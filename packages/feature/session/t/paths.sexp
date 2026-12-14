@@ -15,6 +15,7 @@
      (:screen_text :external_state)
      :scenario
      "session restart restores saved state")
+(:id "r8:v03-sess:directory-replacement" :commands ("find-file" "split-window-below" "other-window" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "saved file replaced by directory" :outcome "missing window uses scratch" :observe (:screen_text :external_state) :scenario "v03_sess_replaced_by_directory")
 (:id "r8:v03-sess:option-only" :commands ("find-file" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "option without a path" :outcome "session is restored and saved" :observe (:screen_text :external_state) :scenario "v03_sess_option_only")
 (:id "r8:v03-sess:two-files" :commands ("find-file" "split-window-below" "other-window" "next-line" "forward-char" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "two file windows with points" :outcome "layout and points restore using disk contents" :observe (:screen_text :cursor :external_state) :scenario "v03_sess_two_files_point")
 (:id "r8:v03-sess:missing" :commands ("find-file" "split-window-below" "other-window" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "automatic session" :outcome "missing window becomes scratch" :observe (:screen_text :external_state) :scenario "v03_sess_missing_window")
