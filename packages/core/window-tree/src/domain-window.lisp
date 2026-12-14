@@ -15,7 +15,8 @@
 
 (defstruct window-split-node
   direction
-  children)
+  children
+  (ratio 1/2))
 
 (defstruct (window-tree (:constructor %make-window-tree))
   root

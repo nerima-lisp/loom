@@ -12,42 +12,35 @@ mutating WINDOW-SPLIT-NODE children in place as it descends."
      node)
     (t node)))
 
-(defun %window-install-split (tree window direction buffer rect1 rect2)
-  (destructuring-bind (x1 y1 w1 h1) rect1
-    (destructuring-bind (x2 y2 w2 h2) rect2
-      (setf (window-leaf-x window) x1
-            (window-leaf-y window) y1
-            (window-leaf-width window) w1
-            (window-leaf-height window) h1)
-      (let* ((leaf2 (make-window-leaf :buffer buffer
-                                      :x x2 :y y2
-                                      :width w2 :height h2))
-             (split-node (make-window-split-node
-                          :direction direction
-                          :children (list window leaf2))))
-        (setf (window-tree-root tree)
-              (%window-replace (window-tree-root tree) window split-node)
-              (window-tree-selected tree) leaf2)
-        leaf2))))
+(defun %window-install-split (tree window direction buffer)
+  "Replace WINDOW in TREE with an even split of WINDOW and a new window
+showing BUFFER, select the new window, and return it."
+  (let* ((x (window-leaf-x window)) (y (window-leaf-y window))
+         (width (window-leaf-width window)) (height (window-leaf-height window))
+         (leaf2 (make-window-leaf :buffer buffer))
+         (split-node (make-window-split-node
+                      :direction direction
+                      :children (list window leaf2))))
+    (%window-layout split-node x y width height)
+    (setf (window-tree-root tree)
+          (%window-replace (window-tree-root tree) window split-node)
+          (window-tree-selected tree) leaf2)
+    leaf2))
 
 (defun window-split (tree window direction)
-  "Split WINDOW (a leaf window of TREE) into two windows along DIRECTION,
+  "Split WINDOW (a leaf window of TREE) into two equal windows along DIRECTION,
 which is :HORIZONTAL (stacking the two windows top/bottom, i.e. C-x 2) or
 :VERTICAL (placing the two windows side by side, i.e. C-x 3). Both resulting
 windows initially display the same buffer WINDOW displayed. Selection moves
   to the newly created window. Returns the newly created window."
-  (let ((buffer (window-leaf-buffer window)))
-    (multiple-value-bind (rect1 rect2)
-        (%window-split-rects (window-leaf-x window) (window-leaf-y window)
-                             (window-leaf-width window) (window-leaf-height window)
-                             direction)
-      (let ((active (window-leaf-active-p (window-tree-selected tree)))
-            (point (window-point-offset window)))
-        (window-tree-deactivate tree)
-        (let ((new (%window-install-split tree window direction buffer rect1 rect2)))
-          (window-set-point-offset new point)
-          (when active (window-tree-activate tree))
-          new)))))
+  (let ((buffer (window-leaf-buffer window))
+        (active (window-leaf-active-p (window-tree-selected tree)))
+        (point (window-point-offset window)))
+    (window-tree-deactivate tree)
+    (let ((new (%window-install-split tree window direction buffer)))
+      (window-set-point-offset new point)
+      (when active (window-tree-activate tree))
+      new)))
 
 (defun %window-next-window (windows selected)
   (let ((position (position selected windows)))

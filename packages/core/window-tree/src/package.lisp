@@ -25,6 +25,8 @@
                      #:window-width
                      #:window-height
                      #:window-tree-resize
+                     #:window-enlarge
+                     #:window-tree-balance
                      #:window-point-offset
                      #:window-set-point-offset
                      #:window-tree-activate
