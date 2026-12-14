@@ -31,15 +31,18 @@
       ((and existing-path (host-kit:directory-pathname-p existing-path))
        (minibuffer-message minibuffer "Cannot open project directory"))
       (existing-path
-       (let ((buffer (buffer-load existing-path)))
-         (register-buffer *editor-session* buffer)
+       (let* ((existing-buffer (loom/feature/buffers:find-buffer-by-path *editor-session* existing-path))
+              (buffer (or existing-buffer (buffer-load existing-path))))
+         (unless existing-buffer
+           (register-buffer *editor-session* buffer))
          (window-set-buffer
           (loom/core/window-tree:window-tree-selected-window
            (editor-state-window-tree *editor-state*))
           buffer)
-         (loom/core/editor-session:run-session-hooks :after-file-open
-                                                     *editor-session*
-                                                     buffer)))
+         (unless existing-buffer
+           (loom/core/editor-session:run-session-hooks :after-file-open
+                                                       *editor-session*
+                                                       buffer))))
       (t
        (minibuffer-message minibuffer
                            (format nil "File not found: ~A" relative-path))))))

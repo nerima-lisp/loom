@@ -697,6 +697,49 @@
         "absent"
       ],
       "history_expected": "absent"
+    },
+    {
+      "name": "v04_pff_existing_prompt",
+      "path_id": "r2:project-find-file:already-open",
+      "lane": "W3-6",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"p\",\"modifiers\":[]},{\"key\":\"f\",\"modifiers\":[]}]};prompt:1:completion",
+      "commands": [
+        "project-find-file"
+      ],
+      "command": "project-find-file",
+      "entry_mode": "key",
+      "initial_bytes": "needle here\n",
+      "expected_bytes": "needle here\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_cursor_region": "body",
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "needle here"
+        }
+      ],
+      "project_files": {
+        "buffer.txt": "needle here\n",
+        "other.txt": "other\n"
+      },
+      "entry_keys": [
+        "C-x",
+        "p",
+        "f"
+      ],
+      "prompt_index": 1,
+      "prompt_labels": [
+        "Project file: "
+      ],
+      "prompt_label": "Project file: ",
+      "prompt_kind": "completion",
+      "prompt_case": "accept",
+      "input_text": "buffer.txt"
     }
   ]
 }

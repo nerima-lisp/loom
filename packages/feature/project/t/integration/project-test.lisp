@@ -87,7 +87,7 @@
         (expect (namestring (buffer-path (%selected-test-buffer)))
                 :to-equal
                 (namestring main-path))
-        (expect (buffer-major-mode (%selected-test-buffer)) :to-be :python)
+        (expect (buffer-major-mode (%selected-test-buffer)) :to-be :fundamental)
 
         (loom/feature/project::project-search)
         (%expect-minibuffer-prompt minibuffer (%project-search-prompt-string))
