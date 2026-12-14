@@ -780,5 +780,5 @@
       :observe (:screen_text :external_state)
       :scenario "lsp/server-request/control-title")
   (:id "v03-f2:lsp" :commands (:lsp-start :save-buffers-kill-terminal) :rule :r2 :lane "W3-9" :entry "M-x lsp-start" :state "discovered command" :outcome "only yes RET starts command" :observe (:screen_text :external_state) :scenario "v03_f2_lsp")
-)
 
+ (:id "r6:v05-sync:diagnostics" :commands (:lsp-diagnostics) :rule :r6 :lane "S5-SYNC" :entry "mx" :state "terminal answers DECRQM 2026" :outcome "the diagnosed file name is an OSC 8 file link" :observe (:screen_text :external_state) :scenario "v05_sync_diagnostics"))

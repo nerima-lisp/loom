@@ -357,4 +357,5 @@
  (:id "r5:git-status-unstage:git:missing" :commands (:git-status-unstage) :rule :r5 :entry "key:{\"keymap\":\"git-status-local\",\"sequence\":[{\"key\":\"u\",\"modifiers\":[]}]}" :state "tool:git" :outcome "missing" :observe (:external_state) :scenario "v04_p5_failure_unstage_missing" :lane "W3-11")
  (:id "r5:git-status-unstage:git:nonzero" :commands (:git-status-unstage) :rule :r5 :entry "key:{\"keymap\":\"git-status-local\",\"sequence\":[{\"key\":\"u\",\"modifiers\":[]}]}" :state "tool:git" :outcome "nonzero" :observe (:external_state) :scenario "v04_p5_failure_unstage_nonzero" :lane "W3-11")
  (:id "r5:git-status-unstage:git:interrupted" :commands (:git-status-unstage) :rule :r5 :entry "key:{\"keymap\":\"git-status-local\",\"sequence\":[{\"key\":\"u\",\"modifiers\":[]}]}" :state "tool:git" :outcome "interrupted" :observe (:external_state) :scenario "v04_p5_failure_unstage_interrupted" :lane "W3-11")
-)
+
+ (:id "r6:v05-sync:git-status" :commands (:git-status) :rule :r6 :lane "S5-SYNC" :entry "mx" :state "terminal answers DECRQM 2026" :outcome "each listed file is an OSC 8 file link and every frame is enclosed" :observe (:screen_text :external_state) :scenario "v05_sync_git_status"))
