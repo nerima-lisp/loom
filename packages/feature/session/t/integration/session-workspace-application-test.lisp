@@ -67,4 +67,26 @@
                     :to-equal 2)
             (expect (window-scroll-line (first restored-notes-windows)) :to-equal 3)
             (expect (window-scroll-line (second restored-notes-windows)) :to-equal 4)
-            (expect (window-tree-selected-index restored-notes-tree) :to-equal 1)))))))
+            (expect (window-tree-selected-index restored-notes-tree) :to-equal 1))))))
+  (it "restores independent points in windows sharing a buffer"
+    (let* ((buffer (make-buffer :initial-content "abcdef"))
+           (tree (make-window-tree buffer 20 8))
+           (upper (window-tree-selected-window tree)))
+      (loom/core/buffer:buffer-set-point-offset buffer 1)
+      (window-split tree upper :horizontal)
+      (window-select-next tree)
+      (loom/core/buffer:buffer-set-point-offset buffer 4)
+      (let* ((layout (loom/feature/session::%session-layout-with-points
+                      (loom/feature/session::%session-indexed-layout
+                       (window-tree-layout tree) (list buffer))
+                      (window-tree-windows tree)))
+             (copy (make-buffer :initial-content "abcdef"))
+             (restored (loom/feature/session::%session-restore-window-points
+                        (make-window-tree-from-layout
+                         (loom/feature/session::%restore-session-layout layout (list copy))
+                         20 8 :selected-index 0)
+                        layout)))
+        (loom/core/window-tree:window-tree-activate restored)
+        (expect (loom/core/buffer:buffer-point-offset copy) :to-equal 4)
+        (window-select-next restored)
+        (expect (loom/core/buffer:buffer-point-offset copy) :to-equal 1)))))

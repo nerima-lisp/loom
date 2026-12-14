@@ -37,6 +37,18 @@
                   :to-be
                   second-tree)
           (expect (window-tree-windows second-tree) :to-have-length 2)))))
+  (it "restores point when switching workspaces sharing a buffer"
+    (%with-minibuffer-state (minibuffer "abcdef")
+      (declare (ignore minibuffer))
+      (let* ((tree (editor-state-window-tree *editor-state*))
+             (buffer (window-buffer (window-tree-selected-window tree))))
+        (loom/core/buffer:buffer-set-point-offset buffer 1)
+        (new-workspace)
+        (loom/core/buffer:buffer-set-point-offset buffer 4)
+        (next-workspace)
+        (expect (loom/core/buffer:buffer-point-offset buffer) :to-equal 1)
+        (next-workspace)
+        (expect (loom/core/buffer:buffer-point-offset buffer) :to-equal 4))))
 
   (it "rejects an editor state without its required workspace manager"
     (let ((*editor-state* (%fresh-editor-state "one")))

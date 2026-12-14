@@ -6,7 +6,7 @@
  :state "default"
  :outcome "command runs from its key sequence"
  :observe (:screen_text)
- :scenario "command-path/r1/delete-other-windows/key")
+ :scenario "command-path/r1/delete-other-windows/key") (:id "wpt:restore" :commands ("split-window-below" "other-window" "end-of-buffer") :rule :r1 :lane "W3-10" :entry "key:other-window" :state "two windows" :outcome "point is restored" :observe (:cursor :screen_text) :scenario "v04_wpt_restore") (:id "wpt:insert" :commands ("split-window-below" "other-window" "end-of-buffer" "beginning-of-buffer") :rule :r1 :lane "W3-10" :entry "key:other-window" :state "two windows" :outcome "point follows insertion" :observe (:cursor :screen_text :file_bytes) :scenario "v04_wpt_insert")
 
 (:id "r1:delete-other-windows:mx"
  :commands ("delete-other-windows")

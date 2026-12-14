@@ -24,4 +24,8 @@
                      #:window-y
                      #:window-width
                      #:window-height
-                     #:window-tree-resize))
+                     #:window-tree-resize
+                     #:window-point-offset
+                     #:window-set-point-offset
+                     #:window-tree-activate
+                     #:window-tree-deactivate))

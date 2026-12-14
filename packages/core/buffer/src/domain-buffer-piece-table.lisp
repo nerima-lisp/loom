@@ -76,7 +76,7 @@ new edit rather than an undo/redo replay."
         (%update-after-insert buffer was-narrowed old-length offset text-length)
         (%record-insert buffer line column text clear-redo undo-replacement-p)
         (%record-buffer-change buffer line)
-        (values end-line end-column)))))
+        (progn (%adjust-buffer-markers buffer offset 0 text-length) (values end-line end-column))))))
 
 (defun %do-delete (buffer start-line start-column end-line end-column
                    &key (clear-redo t) undo-replacement-p)
@@ -99,4 +99,4 @@ new edit rather than an undo/redo replay."
       (%update-after-delete buffer was-narrowed old-length start-offset deleted-length)
       (%record-delete buffer start-line start-column text clear-redo undo-replacement-p)
       (%record-buffer-change buffer start-line)
-      text)))
+      (progn (%adjust-buffer-markers buffer start-offset deleted-length 0) text))))

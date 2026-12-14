@@ -289,6 +289,15 @@ Return the start offset of =span=.
 
 Return the exclusive end offset of =span=.
 
+** =make-buffer-marker= and =buffer-marker-offset=
+#+begin_src lisp
+(loom/core/buffer:make-buffer-marker buffer offset)
+(loom/core/buffer:buffer-marker-offset marker)
+(setf (loom/core/buffer:buffer-marker-offset marker) offset)
+#+end_src
+
+Create a marker at a character offset in =buffer= and keep a reference to it while it is needed. Insertions at or before the marker move it forward. Deletions move markers after the deleted span backward and clamp markers inside the span to its start. Undo and redo apply the same adjustments.
+
 ** =buffer-point-offset=
 #+begin_src lisp
 (loom:buffer-point-offset buffer)
@@ -674,6 +683,16 @@ Delete =window= from =tree= when another leaf can remain selected, then return t
 #+end_src
 
 Remove every leaf except =window=, select it, and return that window.
+
+** Window point and tree activation
+#+begin_src lisp
+(loom/core/window-tree:window-point-offset window)
+(loom/core/window-tree:window-set-point-offset window offset)
+(loom/core/window-tree:window-tree-deactivate tree)
+(loom/core/window-tree:window-tree-activate tree)
+#+end_src
+
+A window point is a character offset in its buffer. The active tree uses the selected buffer point for its selected window. Deactivate the old tree before switching workspaces, then activate the new tree to restore its selected window point. Manual session snapshots save each window point.
 
 ** =window-buffer=
 #+begin_src lisp

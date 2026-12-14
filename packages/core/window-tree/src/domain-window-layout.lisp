@@ -67,7 +67,10 @@ zero. The input tree is fully built before the returned tree is laid out."
                                    :selected (nth selected-index windows)
                                    :width width
                                    :height height)))
-      (%window-layout root 0 0 width height)
+      (progn
+        (%window-layout root 0 0 width height)
+        (dolist (window windows) (%window-marker window))
+        (window-tree-activate tree))
       tree)))
 
 (defun window-tree-selected-index (tree)
@@ -78,8 +81,10 @@ zero. The input tree is fully built before the returned tree is laid out."
 
 (defun window-tree-select-index (tree index)
   "Select the zero-based depth-first window INDEX in TREE and return TREE."
-  (let ((window (nth index (window-tree-windows tree))))
-    (unless window
-      (error "window-tree-select-index: index ~S out of range" index))
+  (let ((window (nth index (window-tree-windows tree)))
+        (active (window-leaf-active-p (window-tree-selected tree))))
+    (unless window (error "window-tree-select-index: index ~S out of range" index))
+    (window-tree-deactivate tree)
     (setf (window-tree-selected tree) window)
+    (when active (window-tree-activate tree))
     tree))

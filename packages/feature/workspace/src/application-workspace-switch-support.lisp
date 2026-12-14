@@ -18,8 +18,9 @@
         (editor-state-window-tree *editor-state*)))
 
 (defun %activate-workspace (workspace)
-  (setf (editor-state-window-tree *editor-state*)
-        (workspace-window-tree workspace))
+  (loom/core/window-tree:window-tree-deactivate (editor-state-window-tree *editor-state*))
+  (setf (editor-state-window-tree *editor-state*) (workspace-window-tree workspace))
+  (loom/core/window-tree:window-tree-activate (editor-state-window-tree *editor-state*))
   workspace)
 
 (defun %workspace-message (message)

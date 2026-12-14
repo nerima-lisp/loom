@@ -44,13 +44,13 @@
       selected))
 
 (defun %window-reflow-after-deletion (tree new-root selected window)
-  (setf (window-tree-root tree) new-root
-        (window-tree-selected tree)
-        (%window-selection-after-deletion selected window new-root))
-  (%window-layout new-root
-                  0 0
-                  (window-tree-width tree)
-                  (window-tree-height tree)))
+  (let ((active (window-leaf-active-p selected)))
+    (window-tree-deactivate tree)
+    (setf (window-tree-root tree) new-root
+          (window-tree-selected tree)
+          (%window-selection-after-deletion selected window new-root))
+    (when active (window-tree-activate tree)))
+  (%window-layout new-root 0 0 (window-tree-width tree) (window-tree-height tree)))
 
 (defun window-delete (tree window)
   "Delete WINDOW from TREE when another window remains. Returns the
@@ -65,9 +65,10 @@ selected window after the deletion; deleting the sole window is a no-op."
 
 (defun window-delete-other-windows (tree window)
   "Delete every window in TREE except WINDOW and return WINDOW."
-  (setf (window-tree-root tree) window
-        (window-tree-selected tree) window)
-  (%window-layout window 0 0
-                  (window-tree-width tree)
-                  (window-tree-height tree))
+  (let ((active (window-leaf-active-p (window-tree-selected tree))))
+    (window-tree-deactivate tree)
+    (setf (window-tree-root tree) window
+          (window-tree-selected tree) window)
+    (when active (window-tree-activate tree)))
+  (%window-layout window 0 0 (window-tree-width tree) (window-tree-height tree))
   window)

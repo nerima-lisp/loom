@@ -1,5 +1,5 @@
 (asdf:defsystem "loom-core-window-tree"
-  :depends-on ()
+  :depends-on ("loom-core-buffer")
   :serial t
   :components
   ((:module "src"

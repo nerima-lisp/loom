@@ -41,19 +41,26 @@ windows initially display the same buffer WINDOW displayed. Selection moves
         (%window-split-rects (window-leaf-x window) (window-leaf-y window)
                              (window-leaf-width window) (window-leaf-height window)
                              direction)
-      (%window-install-split tree window direction buffer rect1 rect2))))
+      (let ((active (window-leaf-active-p (window-tree-selected tree)))
+            (point (window-point-offset window)))
+        (window-tree-deactivate tree)
+        (let ((new (%window-install-split tree window direction buffer rect1 rect2)))
+          (window-set-point-offset new point)
+          (when active (window-tree-activate tree))
+          new)))))
 
 (defun %window-next-window (windows selected)
   (let ((position (position selected windows)))
     (nth (mod (1+ (or position 0)) (length windows)) windows)))
 
 (defun window-select-next (tree)
-  "Select the next window in TREE, cycling back to the first after the
-last (C-x o). Returns the newly selected window."
-  (let ((next (%window-next-window
-               (%window-collect-leaves (window-tree-root tree))
-               (window-tree-selected tree))))
+  "Select the next window in TREE, cycling back to the first after the last."
+  (let ((next (%window-next-window (%window-collect-leaves (window-tree-root tree))
+                                   (window-tree-selected tree)))
+        (active (window-leaf-active-p (window-tree-selected tree))))
+    (window-tree-deactivate tree)
     (setf (window-tree-selected tree) next)
+    (when active (window-tree-activate tree))
     next))
 
 (defun window-buffer (window)
@@ -61,12 +68,13 @@ last (C-x o). Returns the newly selected window."
   (window-leaf-buffer window))
 
 (defun window-set-buffer (window buffer)
-  "Display BUFFER in WINDOW (C-x b), replacing whatever buffer it
-previously displayed. Returns WINDOW."
+  "Display BUFFER in WINDOW, replacing the previously displayed buffer."
   (setf (window-leaf-buffer window) buffer
+        (window-leaf-point-marker window) nil
         (window-leaf-scroll-line window) 0
         (window-leaf-scroll-column window) 0
         (window-leaf-scroll-sub-row window) 0)
+  (%window-marker window)
   window)
 
 (defun window-scroll-line (window)

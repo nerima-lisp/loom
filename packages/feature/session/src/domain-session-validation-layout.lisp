@@ -1,10 +1,11 @@
 (in-package #:loom/feature/session)
 
 (defun %validate-session-layout-leaf (node buffer-count)
-  (unless (and (= (length node) 3)
+  (unless (and (member (length node) (list 3 4))
                (%session-nonnegative-integer-p (second node))
                (< (second node) buffer-count)
-               (%session-nonnegative-integer-p (third node)))
+               (%session-nonnegative-integer-p (third node))
+               (or (= (length node) 3) (%session-nonnegative-integer-p (fourth node))))
     (%session-error "validate-session-snapshot: malformed leaf ~S" node))
   1)
 

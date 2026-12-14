@@ -54,7 +54,8 @@ mark position and activity, modified-p, read-only state, and undo/redo state."
   (modified-p nil)
   (undo-list nil :type list)
   (undo-continuation-count 0 :type integer)
-  (redo-list nil :type list))
+  (redo-list nil :type list)
+  (markers (make-hash-table :test (function eq) :weakness :key)))
 
 (define-condition buffer-read-only-error (error)
   ((buffer :initarg :buffer :reader buffer-read-only-error-buffer))
@@ -100,6 +101,23 @@ directly observed."
 
 (defun %buffer-full-length (buffer)
   (%buffer-text-length buffer))
+(progn
+  (defstruct (buffer-marker (:constructor %make-buffer-marker (offset)))
+    (offset 0 :type integer))
+  (defun make-buffer-marker (buffer offset)
+    "Create a marker at OFFSET that follows edits to BUFFER."
+    (let ((marker (%make-buffer-marker offset)))
+      (setf (gethash marker (%buffer-markers buffer)) t)
+      marker))
+  (defun %adjust-buffer-markers (buffer offset removed inserted)
+    (maphash (lambda (marker ignored)
+               (declare (ignore ignored))
+               (let ((position (buffer-marker-offset marker)))
+                 (setf (buffer-marker-offset marker)
+                       (+ (if (< position offset) position
+                              (max offset (- position removed)))
+                          (if (>= position offset) inserted 0)))))
+             (%buffer-markers buffer))))
 
 (defun %buffer-narrowed-p (buffer)
   "Return true when BUFFER's visible region is smaller than its full text."

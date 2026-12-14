@@ -66,5 +66,7 @@
    #:buffer-load
    #:buffer-save
    #:buffer-position-offset
+   #:make-buffer-marker
+   #:buffer-marker-offset
    #:buffer-clamped-position-offset
    #:buffer-visible-lines))

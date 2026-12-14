@@ -59,11 +59,12 @@
                      (loom/feature/workspace:make-workspace
                       :name (session-workspace-snapshot-name workspace)
                       :window-tree
-                      (make-window-tree-from-layout
-                       (%auto-restore-layout (session-workspace-snapshot-layout workspace)
-                                             buffers scratch)
-                       width height :selected-index
-                       (session-workspace-snapshot-selected-window-index workspace))))
+                      (%session-restore-window-points
+                       (make-window-tree-from-layout
+                        (%auto-restore-layout (session-workspace-snapshot-layout workspace) buffers scratch)
+                        width height :selected-index
+                        (session-workspace-snapshot-selected-window-index workspace))
+                       (session-workspace-snapshot-layout workspace))))
                    (auto-session-workspaces snapshot)))
          (manager (loom/feature/workspace:make-workspace-manager-from-workspaces
                    workspaces :current-index (auto-session-current-index snapshot)))
@@ -73,9 +74,11 @@
         (%restore-session-file-tree (auto-session-file-tree snapshot)
                                     (loom/core/editor-session:editor-state-file-tree *editor-state*))
       (when warning (minibuffer-message (editor-state-minibuffer *editor-state*) warning))
-      (setf (editor-state-workspaces *editor-state*) manager
-            (editor-state-window-tree *editor-state*) tree
-            (loom/core/editor-session:editor-state-file-tree *editor-state*) file-tree))))
+      (progn
+        (setf (editor-state-workspaces *editor-state*) manager
+              (editor-state-window-tree *editor-state*) tree
+              (loom/core/editor-session:editor-state-file-tree *editor-state*) file-tree)
+        (loom/core/window-tree:window-tree-activate tree)))))
 (defun %auto-open-files (snapshot scratch)
   (let ((missing 0) (buffers nil))
     (labels ((next (files)

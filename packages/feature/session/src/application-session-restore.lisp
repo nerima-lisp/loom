@@ -226,13 +226,13 @@
       (unregister-buffer (editor-state-session *editor-state*) buffer))
     (dolist (buffer (reverse (copy-list buffers)))
       (register-buffer (editor-state-session *editor-state*) buffer))
-    (setf (editor-state-recent-files *editor-state*)
-          (copy-list (session-snapshot-recent-files snapshot))
-          (editor-state-bookmarks *editor-state*) bookmarks
-          (editor-state-workspaces *editor-state*) manager
-          (editor-state-window-tree *editor-state*) tree
-          (loom/core/editor-session:editor-state-file-tree *editor-state*)
-          file-tree))
+    (progn
+      (setf (editor-state-recent-files *editor-state*) (copy-list (session-snapshot-recent-files snapshot))
+            (editor-state-bookmarks *editor-state*) bookmarks
+            (editor-state-workspaces *editor-state*) manager
+            (editor-state-window-tree *editor-state*) tree
+            (loom/core/editor-session:editor-state-file-tree *editor-state*) file-tree)
+      (loom/core/window-tree:window-tree-activate tree)))
   (when (editor-state-minibuffer *editor-state*)
     (minibuffer-set-history-entries (editor-state-minibuffer *editor-state*)
                                     (session-snapshot-command-history snapshot)))

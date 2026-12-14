@@ -1080,3 +1080,12 @@ the mode line or another footer in the remaining window rows."
            (subseq text (+ start (- visible-start cell))
                    (+ start (- visible-end cell)))
            :style (quote (:face :control-character))))))))
+
+(defun %layout-window-point-position (window)
+  (let* ((buffer (loom/core/window-tree:window-buffer window))
+         (offset (max (loom/core/buffer:buffer-narrow-start-offset buffer)
+                      (min (loom/core/window-tree:window-point-offset window)
+                           (loom/core/buffer:buffer-narrow-end-offset buffer))))
+         (position (loom/core/buffer:buffer-visible-offset-position buffer offset)))
+    (values (loom/core/buffer:buffer-position-line position)
+            (loom/core/buffer:buffer-position-column position))))

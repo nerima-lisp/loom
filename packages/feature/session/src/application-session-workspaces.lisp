@@ -16,6 +16,28 @@
            (%session-indexed-layout (fourth layout) buffers)))
     (otherwise
      (error "session snapshot: unknown window layout node ~S" layout))))
+(defun %session-layout-with-points (layout windows)
+  (let ((remaining windows))
+    (labels ((add-points (node)
+               (case (first node)
+                 (:leaf (append node (list (loom/core/window-tree:window-point-offset
+                                            (pop remaining)))))
+                 (:split (list :split (second node)
+                               (add-points (third node))
+                               (add-points (fourth node)))))))
+      (add-points layout))))
+(defun %session-restore-window-points (tree layout)
+  (loom/core/window-tree:window-tree-deactivate tree)
+  (let ((windows (loom/core/window-tree:window-tree-windows tree)))
+    (labels ((restore-points (node)
+               (case (first node)
+                 (:leaf (let ((window (pop windows)))
+                          (when (fourth node)
+                            (loom/core/window-tree:window-set-point-offset window (fourth node)))))
+                 (:split (restore-points (third node))
+                         (restore-points (fourth node))))))
+      (restore-points layout)))
+  tree)
 
 (defun %restore-session-layout (layout buffers)
   "Replace buffer indexes in indexed LAYOUT with restored BUFFERS."
@@ -50,8 +72,9 @@
      (let ((tree (loom/feature/workspace:workspace-window-tree workspace)))
        (make-session-workspace-snapshot
         :name (loom/feature/workspace:workspace-name workspace)
-        :layout (%session-indexed-layout
-                 (loom/core/window-tree:window-tree-layout tree) buffers)
+        :layout (%session-layout-with-points
+                 (%session-indexed-layout (loom/core/window-tree:window-tree-layout tree) buffers)
+                 (loom/core/window-tree:window-tree-windows tree))
         :selected-window-index
         (loom/core/window-tree:window-tree-selected-index tree))))
    (loom/feature/workspace:workspace-manager-workspaces manager)))
@@ -64,13 +87,10 @@
        (loom/feature/workspace:make-workspace
         :name (session-workspace-snapshot-name workspace-snapshot)
         :window-tree
-        (make-window-tree-from-layout
-         (%restore-session-layout
-          (session-workspace-snapshot-layout workspace-snapshot)
-          buffers)
-         width
-         height
-         :selected-index
-         (session-workspace-snapshot-selected-window-index
-          workspace-snapshot))))
+        (%session-restore-window-points
+         (make-window-tree-from-layout
+          (%restore-session-layout (session-workspace-snapshot-layout workspace-snapshot) buffers)
+          width height :selected-index
+          (session-workspace-snapshot-selected-window-index workspace-snapshot))
+         (session-workspace-snapshot-layout workspace-snapshot))))
      snapshots)))
