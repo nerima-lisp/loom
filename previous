@@ -1,0 +1,19 @@
+(:LOOM-SESSION 6 :BUFFERS
+ ((:NAME "*Messages*" :PATH NIL :TEXT "" :POINT-LINE 0 :POINT-COLUMN 0
+   :MARK-LINE NIL :MARK-COLUMN NIL :MODIFIED-P NIL)
+  (:NAME #A((10) BASE-CHAR . "buffer.txt") :PATH
+   #A((58) BASE-CHAR
+      . "/private/var/tmp/loom-e2e-command-path-r239qpmc/buffer.txt")
+   :TEXT "SESSION-COMMAND-PATH
+"
+   :POINT-LINE 0 :POINT-COLUMN 0 :MARK-LINE NIL :MARK-COLUMN NIL :MODIFIED-P
+   NIL))
+ :RECENT-FILES
+ (#A((58) BASE-CHAR
+     . "/private/var/tmp/loom-e2e-command-path-r239qpmc/buffer.txt"))
+ :BOOKMARKS NIL :COMMAND-HISTORY ("previous") :WORKSPACES
+ ((:NAME "main" :LAYOUT (:LEAF 1 0 0) :SELECTED-WINDOW-INDEX 0))
+ :CURRENT-WORKSPACE-INDEX 0 :FILE-TREE
+ (:ROOT-PATH
+  #A((48) BASE-CHAR . "/private/var/tmp/loom-e2e-command-path-r239qpmc/")
+  :VISIBLE-P NIL :EXPANDED-PATHS NIL :SELECTED-PATH NIL))

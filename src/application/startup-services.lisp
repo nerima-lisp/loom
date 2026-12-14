@@ -7,36 +7,80 @@
           ((and term (search "256color" term :test (function char-equal))) :256)
           (t :16))))
 
+(defparameter *probe-kitty-graphics-id* 31
+  "The `i' key of the probe's kitty graphics query; a reply echoes it.")
+
+(defun %probe-ambiguous-width-query ()
+  "Return the L1 query: draw U+2500 at the top-left cell, ask for the cursor
+position, then erase the cell and restore the cursor."
+  (format nil "~C7~C[1;1H~C~A~C[2K~C8"
+          #\Esc #\Esc (code-char #x2500) (cl-tty-kit:ansi-request-cursor-position) #\Esc #\Esc))
+
+(defun %record-probe-report (capabilities report)
+  "Store the facts carried by the terminal REPORT (a vector of octets) in
+CAPABILITIES. A report of any other shape is ignored."
+  (let ((text (map (quote string) (function code-char) report)))
+    (cond ((and (>= (length report) 5) (equalp (subseq report 0 5) #(27 93 49 49 59)))
+           (multiple-value-bind (red green blue consumed) (cl-tty-kit:decode-color-report text)
+             (when (plusp consumed)
+               (setf (loom/feature/ui-report:capabilities-background capabilities)
+                     (list red green blue)))))
+          ((and (>= (length report) 3) (= (aref report 1) 95))
+           (multiple-value-bind (id ok-p message consumed) (cl-tty-kit:decode-kitty-graphics-report text)
+             (when (and (plusp consumed) (eql id *probe-kitty-graphics-id*))
+               (setf (loom/feature/ui-report:capabilities-kitty-id capabilities) id
+                     (loom/feature/ui-report:capabilities-kitty-reply capabilities)
+                     (cons (if ok-p :ok :error) message)))))
+          ((and (>= (length report) 4) (= (aref report 1) 91) (= (aref report 2) 63)
+                (= (aref report (1- (length report))) 99))
+           (setf (loom/feature/ui-report:capabilities-da1-replied-p capabilities) t)
+           (multiple-value-bind (parameters consumed) (cl-tty-kit:decode-device-attributes text)
+             (when (plusp consumed)
+               (setf (loom/feature/ui-report:capabilities-da1-parameters capabilities) parameters))))
+          ((%mode-report-sequence-p report)
+           (multiple-value-bind (mode state private-p consumed) (cl-tty-kit:decode-mode-report text)
+             (when (and (plusp consumed) private-p (eql mode 2026))
+               (setf (loom/feature/ui-report:capabilities-sync-state capabilities) state))))
+          ((%cursor-position-sequence-p report)
+           (multiple-value-bind (row column consumed) (cl-tty-kit:decode-cursor-position-report text)
+             (declare (ignore row))
+             (when (plusp consumed)
+               (setf (loom/feature/ui-report:capabilities-ambiguous-width capabilities) column)))))))
+
 (defun %probe-terminal (terminal-session)
+  "Ask the terminal about its background, the width of an ambiguous-width
+character, kitty graphics, synchronized output, and its device attributes,
+waiting at most +PROBE-BUDGET-MILLISECONDS+ for the DA1 reply that ends the
+exchange. Replies are consumed here; keys typed meanwhile are kept for the
+event loop."
   (let* ((fd (%loom-terminal-session-fd terminal-session))
          (stream (%loom-terminal-session-stream terminal-session))
          (buffer (make-array 4096 :element-type (quote (unsigned-byte 8))))
-         (deadline (+ (get-internal-real-time) (/ internal-time-units-per-second 10)))
-         (theme :dark)
-         (done nil))
+         (deadline (+ (get-internal-real-time)
+                      (floor (* internal-time-units-per-second
+                                loom/feature/ui-report:+probe-budget-milliseconds+)
+                             1000)))
+         (depth (%terminal-color-depth))
+         (capabilities (loom/feature/ui-report:make-terminal-capabilities
+                        :color-depth depth
+                        :colorterm (host-kit:getenv "COLORTERM")
+                        :term (host-kit:getenv "TERM"))))
     (setf *terminal-report-parser* (%make-terminal-report-parser)
           *probe-buffered-input* nil
-          *probe-replay-active* nil)
+          *probe-replay-active* nil
+          (%terminal-report-parser-cpr-pending *terminal-report-parser*) t)
     (write-string (cl-tty-kit:ansi-request-background-color) stream)
+    (write-string (%probe-ambiguous-width-query) stream)
+    (write-string (cl-tty-kit:ansi-request-kitty-graphics :id *probe-kitty-graphics-id*) stream)
+    (write-string (cl-tty-kit:ansi-request-mode 2026) stream)
     (write-string (cl-tty-kit:ansi-request-device-attributes) stream)
     (finish-output stream)
     (flet ((record-report (report)
-             (cond ((and (>= (length report) 5)
-                         (equalp (subseq report 0 5) #(27 93 49 49 59)))
-                    (multiple-value-bind (red green blue consumed)
-                        (cl-tty-kit:decode-color-report (map (quote string) (function code-char) report))
-                      (when (plusp consumed)
-                        (setf theme (if (>= (+ (* 0.2126 red) (* 0.7152 green) (* 0.0722 blue))
-                                            127.5)
-                                        :light :dark)))))
-                   ((and (>= (length report) 4)
-                         (= (aref report 1) 91)
-                         (= (aref report 2) 63)
-                         (= (aref report (1- (length report))) 99))
-                    (setf done t)))))
+             (%record-probe-report capabilities report)))
       (loop for remaining = (/ (- deadline (get-internal-real-time))
                                (float internal-time-units-per-second))
-            while (and (not done) (plusp remaining))
+            while (and (not (loom/feature/ui-report:capabilities-da1-replied-p capabilities))
+                       (plusp remaining))
             while (cl-tty-kit:fd-wait fd :input remaining)
             do (let ((count (cl-tty-kit:fd-read-octets fd buffer)))
                  (unless (and count (plusp count)) (return))
@@ -45,7 +89,17 @@
                      (setf *probe-buffered-input*
                            (concatenate (quote (vector (unsigned-byte 8)))
                                         *probe-buffered-input* input)))))))
-    (loom/feature/face:%configure-faces theme (%terminal-color-depth))))
+    (let ((background (loom/feature/ui-report:capabilities-background capabilities)))
+      (when background
+        (setf (loom/feature/ui-report:capabilities-theme capabilities)
+              (if (>= (+ (* 0.2126 (first background))
+                         (* 0.7152 (second background))
+                         (* 0.0722 (third background)))
+                      127.5)
+                  :light :dark))))
+    (loom/feature/ui-report:record-terminal-capabilities capabilities)
+    (loom/feature/face:%configure-faces
+     (loom/feature/ui-report:capabilities-theme capabilities) depth)))
 
 (defun %enable-concurrent-file-tree (state)
   (loom/feature/file-tree:enable-file-tree-runtime state))

@@ -877,6 +877,28 @@ Public symbols from =loom/feature/help=.
 
 =help-command=, =describe-key=, =describe-command=, =describe-bindings=, and =describe-mode= provide interactive help for keys, registered commands, bindings, and the active major mode.
 
+* UI report feature
+Public symbols from =loom/feature/ui-report=.
+
+At startup loom asks the terminal five questions in one write and waits at most =+probe-budget-milliseconds+= (100 ms) for the answer to the last one, DA1. The questions are the background colour (OSC 11), the width of =─= (a cursor position report taken after drawing it), kitty graphics support (an =a=q= query), synchronized output (DECRQM for mode 2026), and the device attributes. A terminal that answers none of them still gets its first screen within the 300 ms gate.
+
+Replies are never keys. OSC, APC, DCS, DECRPM, and DA1 replies are discarded wherever they arrive, including across two reads. A cursor position report has the same bytes as Shift-F3, so the filter discards only the first one that arrives after the width query, even when it is late; later ones are keys.
+
+=M-x loom-ui-report= (help order 62) shows the result in =*Loom-UI-Report*=. Each line names a layer and the reply that decided it:
+
+| Line                 | Decided by                                                                |
+|----------------------+---------------------------------------------------------------------------|
+| L0 ASCII             | always enabled                                                            |
+| L1 Unicode lines     | enabled only when the cursor report shows =─= took one column             |
+| L2 Icons, Powerline  | always enabled; never detected                                            |
+| L3 Images            | enabled when kitty graphics answered =OK= or the DA1 parameters include 4 |
+| Synchronized output  | supported when DECRQM 2026 answered set, reset, or permanently set        |
+| Color depth          | =COLORTERM=, then =TERM=, read once at startup                            |
+| Background           | OSC 11 luminance of 0.5 or more is light; no reply means dark             |
+| DA1                  | whether the reply arrived and its parameters                              |
+
+=l1-enabled-p=, =l3-enabled-p=, and =synchronized-output-p= take the =terminal-capabilities= that =*terminal-capabilities*= holds. Rendering does not use them yet.
+
 * Lifecycle feature
 Public symbols from =loom/feature/lifecycle=.
 

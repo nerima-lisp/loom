@@ -4,11 +4,32 @@
   (state :ground)
   (sequence (make-array 0 :element-type (quote (unsigned-byte 8))
                           :adjustable t :fill-pointer 0))
-  (paste-p nil))
+  (paste-p nil)
+  ;; True from the moment the L1 probe sends its cursor position request until
+  ;; the first CPR-shaped sequence arrives, however late. That reply has the
+  ;; same bytes as Shift-F3, so only this one is discarded.
+  (cpr-pending nil))
 
 (defvar *terminal-report-parser* (%make-terminal-report-parser))
 (defvar *probe-buffered-input* nil)
 (defvar *probe-replay-active* nil)
+
+(defun %mode-report-sequence-p (sequence)
+  "True for a DECRPM report `ESC [ ? Pm ; Ps $ y'."
+  (and (> (length sequence) 5)
+       (= (aref sequence 2) 63)
+       (= (aref sequence (- (length sequence) 2)) 36)
+       (= (aref sequence (1- (length sequence))) 121)))
+
+(defun %cursor-position-sequence-p (sequence)
+  "True for a cursor position report `ESC [ row ; column R'."
+  (and (> (length sequence) 5)
+       (= (aref sequence (1- (length sequence))) 82)
+       (let ((body (subseq sequence 2 (1- (length sequence)))))
+         (and (= 1 (count 59 body))
+              (every (lambda (byte) (or (= byte 59) (<= 48 byte 57))) body)
+              (not (= (aref body 0) 59))
+              (not (= (aref body (1- (length body))) 59))))))
 
 (defun %filter-terminal-reports (octets &optional report-function)
   (if (and (eq (%terminal-report-parser-state *terminal-report-parser*) :ground) (not (find 27 octets))) octets (let* ((parser *terminal-report-parser*)
@@ -47,6 +68,14 @@
                       ((and (not (%terminal-report-parser-paste-p parser))
                             (= byte 99) (> (length sequence) 2)
                             (= (aref sequence 2) 63))
+                       (finish-report))
+                      ((and (not (%terminal-report-parser-paste-p parser))
+                            (%mode-report-sequence-p sequence))
+                       (finish-report))
+                      ((and (not (%terminal-report-parser-paste-p parser))
+                            (%terminal-report-parser-cpr-pending parser)
+                            (%cursor-position-sequence-p sequence))
+                       (setf (%terminal-report-parser-cpr-pending parser) nil)
                        (finish-report))
                       (t
                        (when (equalp sequence #(27 91 50 48 48 126))
