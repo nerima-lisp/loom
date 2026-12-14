@@ -188,7 +188,7 @@ Only MAIN calls this, so tests that start editor state never touch the real HOME
                                                        height))
       (when startup-file
         (remember-recent-file startup-file))
-      (when restore-automatic-p (loom/core/editor-session:call-with-editor-session (editor-state-session *editor-state*) (lambda () (%install-loom-message-sink) (loom/feature/session:restore-automatic-session))))
+      (when restore-automatic-p (loom/core/editor-session:call-with-editor-session (editor-state-session *editor-state*) (lambda () (%install-loom-message-sink) (multiple-value-bind (result classification) (loom/feature/session:restore-automatic-session) (declare (ignore result)) (unless (eq classification :started) (loom/feature/startup-screen:startup-screen))))))
       (let ((session (editor-state-session *editor-state*)))
         (when startup-file
           (loom/core/editor-session:run-session-hooks
