@@ -13,8 +13,11 @@
     :components
     ((:file "package")
      (:file "domain-shell")
+     (:file "domain-shell-port")
      (:file "infrastructure-shell")
+     (:file "infrastructure-shell-port")
      (:file "application-commands-shell")
+     (:file "application-shell-region")
      (:file "command-specs-shell")))))
 
 (asdf:defsystem "loom-feature-shell/test"

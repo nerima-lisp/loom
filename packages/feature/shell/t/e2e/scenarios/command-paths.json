@@ -1,0 +1,602 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "v04_sh_shell_key",
+      "path_id": "r1:shell-command-on-region:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22%7C%22%2C%22modifiers%22%3A%5B%22alt%22%5D%7D%5D%7D",
+      "lane": "W3-11",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "shell-command-on-region"
+      ],
+      "command": "shell-command-on-region",
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-|"
+      ],
+      "initial_bytes": "b\na\n",
+      "pre_keys": [
+        {
+          "key": "C-space"
+        },
+        {
+          "key": "M->"
+        }
+      ],
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        0,
+        25
+      ],
+      "expected_cursor_region": "minibuffer",
+      "expected_minibuffer": "Shell command on region: ",
+      "cleanup_keys": [
+        "C-g"
+      ],
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_mx",
+      "path_id": "r1:shell-command-on-region:mx",
+      "lane": "W3-11",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "shell-command-on-region"
+      ],
+      "command": "shell-command-on-region",
+      "entry_mode": "mx",
+      "initial_bytes": "b\na\n",
+      "pre_keys": [
+        {
+          "key": "C-space"
+        },
+        {
+          "key": "M->"
+        }
+      ],
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        0,
+        25
+      ],
+      "expected_cursor_region": "minibuffer",
+      "expected_minibuffer": "Shell command on region: ",
+      "cleanup_keys": [
+        "C-g"
+      ],
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_region_absent",
+      "path_id": "r4:shell-command-on-region:region-absent",
+      "lane": "W3-11",
+      "rule": "r4",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "shell-command-on-region"
+      ],
+      "command": "shell-command-on-region",
+      "region_case": "region-absent",
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-|"
+      ],
+      "initial_bytes": "b\na\n",
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "No active region",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_prompt_accept",
+      "path_id": "r2:shell-command-on-region:prompt-1:free-string:accept",
+      "lane": "W3-11",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]};prompt:1:free-string",
+      "commands": [
+        "shell-command-on-region"
+      ],
+      "command": "shell-command-on-region",
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-|"
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "prompt_open": "Shell command on region: ",
+      "prompt_kind": "free-string",
+      "prompt_case": "accept",
+      "input_text": "sort",
+      "initial_bytes": "b\na\n",
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        },
+        {
+          "region": "body",
+          "index": 1,
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_prompt_cancel",
+      "path_id": "r2:shell-command-on-region:prompt-1:free-string:cancel",
+      "lane": "W3-11",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]};prompt:1:free-string",
+      "commands": [
+        "shell-command-on-region"
+      ],
+      "command": "shell-command-on-region",
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-|"
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "prompt_open": "Shell command on region: ",
+      "prompt_kind": "free-string",
+      "prompt_case": "cancel",
+      "input_text": "",
+      "initial_bytes": "b\na\n",
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_prompt_empty",
+      "path_id": "r2:shell-command-on-region:prompt-1:free-string:empty",
+      "lane": "W3-11",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]};prompt:1:free-string",
+      "commands": [
+        "shell-command-on-region"
+      ],
+      "command": "shell-command-on-region",
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-|"
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "prompt_open": "Shell command on region: ",
+      "prompt_kind": "free-string",
+      "prompt_case": "empty",
+      "input_text": "",
+      "initial_bytes": "b\na\n",
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_prompt_tab",
+      "path_id": "r2:shell-command-on-region:prompt-1:free-string:tab",
+      "lane": "W3-11",
+      "rule": "r2",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]};prompt:1:free-string",
+      "commands": [
+        "shell-command-on-region"
+      ],
+      "command": "shell-command-on-region",
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-|"
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "prompt_open": "Shell command on region: ",
+      "prompt_kind": "free-string",
+      "prompt_case": "tab",
+      "input_text": "sort",
+      "initial_bytes": "b\na\n",
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        },
+        {
+          "region": "body",
+          "index": 1,
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_mutation_effect",
+      "path_id": "r3:shell-command-on-region:effect",
+      "lane": "W3-11",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "shell-command-on-region",
+        "save-buffer"
+      ],
+      "command": "shell-command-on-region",
+      "mutation_case": "effect",
+      "initial_bytes": "b\na\n",
+      "effect_bytes": "a\nb\n",
+      "expected_bytes": "a\nb\n",
+      "expected_cursor": [
+        2,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-u",
+        "M-|"
+      ],
+      "prompt_labels": [
+        "Shell command on region: "
+      ],
+      "prompt_inputs": [
+        "sort"
+      ]
+    },
+    {
+      "name": "v04_sh_shell_mutation_undo",
+      "path_id": "r3:shell-command-on-region:undo",
+      "lane": "W3-11",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "shell-command-on-region",
+        "save-buffer",
+        "undo"
+      ],
+      "command": "shell-command-on-region",
+      "mutation_case": "undo",
+      "initial_bytes": "b\na\n",
+      "effect_bytes": "a\nb\n",
+      "expected_bytes": "b\na\n",
+      "expected_cursor": [
+        2,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "b"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-u",
+        "M-|"
+      ],
+      "prompt_labels": [
+        "Shell command on region: "
+      ],
+      "prompt_inputs": [
+        "sort"
+      ],
+      "expected_undo_cursor": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "v04_sh_shell_mutation_narrow",
+      "path_id": "r3:shell-command-on-region:narrow",
+      "lane": "W3-11",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "execute-extended-command",
+        "narrow-to-region",
+        "shell-command-on-region",
+        "save-buffer"
+      ],
+      "command": "shell-command-on-region",
+      "mutation_case": "narrow",
+      "initial_bytes": "b\na\nOUT\n",
+      "effect_bytes": "a\nb\nOUT\n",
+      "expected_bytes": "a\nb\nOUT\n",
+      "expected_cursor": [
+        2,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-u",
+        "M-|"
+      ],
+      "prompt_labels": [
+        "Shell command on region: "
+      ],
+      "prompt_inputs": [
+        "sort"
+      ],
+      "prepare_keys": [
+        "C-space",
+        "DOWN",
+        "DOWN"
+      ],
+      "prepare_commands": [
+        "narrow-to-region"
+      ],
+      "post_setup_keys": [
+        "C-x",
+        "h"
+      ]
+    },
+    {
+      "name": "v04_sh_shell_mutation_split_window",
+      "path_id": "r3:shell-command-on-region:split-window",
+      "lane": "W3-11",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "execute-extended-command",
+        "split-window-below",
+        "shell-command-on-region",
+        "save-buffer"
+      ],
+      "command": "shell-command-on-region",
+      "mutation_case": "split-window",
+      "initial_bytes": "b\na\n",
+      "effect_bytes": "a\nb\n",
+      "expected_bytes": "a\nb\n",
+      "expected_cursor": [
+        14,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 12,
+          "text": "a"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 12,
+          "text": "a"
+        }
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "entry_mode": "key",
+      "entry_keys": [
+        "C-u",
+        "M-|"
+      ],
+      "prompt_labels": [
+        "Shell command on region: "
+      ],
+      "prompt_inputs": [
+        "sort"
+      ],
+      "prepare_commands": [
+        "split-window-below"
+      ]
+    },
+    {
+      "name": "v04_sh_shell_mutation_macro_replay",
+      "path_id": "r3:shell-command-on-region:macro-replay",
+      "lane": "W3-11",
+      "rule": "r3",
+      "entry": "macro",
+      "commands": [
+        "execute-extended-command",
+        "start-kbd-macro",
+        "shell-command-on-region",
+        "end-kbd-macro",
+        "undo",
+        "call-last-kbd-macro",
+        "save-buffer"
+      ],
+      "command": "shell-command-on-region",
+      "mutation_case": "macro-replay",
+      "initial_bytes": "b\na\n",
+      "effect_bytes": "a\nb\n",
+      "expected_bytes": "a\nb\n",
+      "expected_cursor": [
+        2,
+        0
+      ],
+      "expected_minibuffer": "Keyboard macro defined",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "command_keys": [
+        "C-x",
+        "h",
+        "C-u",
+        "M-|",
+        "s",
+        "o",
+        "r",
+        "t",
+        "RET"
+      ],
+      "replay_prefix_keys": [
+        "M-<"
+      ],
+      "restore_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_shell_mutation_prefix_u4",
+      "path_id": "r3:shell-command-on-region:prefix-u4",
+      "lane": "W3-11",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"|\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "shell-command-on-region",
+        "save-buffer"
+      ],
+      "command": "shell-command-on-region",
+      "mutation_case": "prefix-u4",
+      "initial_bytes": "b\na\n",
+      "effect_bytes": "a\nb\n",
+      "expected_bytes": "a\nb\n",
+      "expected_cursor": [
+        2,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "a"
+        }
+      ],
+      "fixture_keys": [
+        "C-x",
+        "h"
+      ],
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-|"
+      ],
+      "prompt_labels": [
+        "Shell command on region: "
+      ],
+      "prompt_inputs": [
+        "sort"
+      ],
+      "prefix_keys": [
+        "C-u",
+        "4"
+      ]
+    }
+  ]
+}

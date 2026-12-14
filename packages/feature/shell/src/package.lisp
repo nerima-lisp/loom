@@ -13,7 +13,8 @@
                      #:shell-command-result-text
                      #:*shell-command-timeout-seconds*
                      #:run-shell-command
-                     #:pipe-command)
+                     #:pipe-command
+                     #:shell-command-on-region)
             (:import-from #:loom/feature/buffers
                           #:registered-buffers
                           #:register-buffer)
