@@ -27,7 +27,7 @@
     };
 
     cl-tty-kit = {
-      url = "github:nerima-lisp/cl-tty-kit/bba450e0d7c29bee89113e125a21292eb199992c";
+      url = "github:nerima-lisp/cl-tty-kit/v1.10.0";
       flake = false;
     };
     # cl-tty-kit requires these transitive libraries explicitly.

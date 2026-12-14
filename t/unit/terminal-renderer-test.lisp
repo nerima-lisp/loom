@@ -39,7 +39,7 @@
       (cl-tty-kit:screen-write-string (cl-tty-kit:renderer-screen renderer)
                                      0 1 "X")
       (expect (cl-tty-kit:renderer-render renderer)
-              :to-contain (format nil "  あ~%X   "))))
+              :to-contain (format nil "  あ~C~%X   " #\Return))))
 
   (it-each
       ((2 "あ") (-1 "あ  "))
