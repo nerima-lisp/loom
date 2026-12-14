@@ -30,3 +30,4 @@ from . import v03_p1_mode_line  # noqa: F401
 from . import v03_p3_completion  # noqa: F401
 from . import v03_p4_diagnostics  # noqa: F401
 from . import v03_f2_confirm  # noqa: F401
+from . import v03_sess_auto  # noqa: F401

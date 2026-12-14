@@ -15,6 +15,11 @@
      (:screen_text :external_state)
      :scenario
      "session restart restores saved state")
+(:id "r8:v03-sess:missing" :commands ("find-file" "split-window-below" "other-window" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "automatic session" :outcome "missing window becomes scratch" :observe (:screen_text :external_state) :scenario "v03_sess_missing_window")
+(:id "r8:v03-sess:all-missing" :commands ("find-file" "split-window-below" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "automatic session" :outcome "all missing files leave the startup view" :observe (:screen_text :external_state) :scenario "v03_sess_all_missing")
+(:id "r8:v03-sess:disk-discard" :commands ("find-file" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "automatic session" :outcome "disk contents replace discarded edits" :observe (:screen_text :external_state) :scenario "v03_sess_disk_and_discard")
+(:id "r8:v03-sess:arguments" :commands ("find-file" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "automatic session" :outcome "argument launch leaves the session untouched" :observe (:screen_text :external_state) :scenario "v03_sess_arguments_unchanged")
+(:id "r8:v03-sess:invalid" :commands ("switch-to-buffer" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "automatic session" :outcome "invalid session is reported and ignored" :observe (:screen_text :external_state) :scenario "v03_sess_invalid_reader")
 
 (:id "r8:split-windows"
      :commands
