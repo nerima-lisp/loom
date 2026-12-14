@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "command-path/r1/loom-ui-report/mx",
+      "path_id": "r1:loom-ui-report:mx",
+      "lane": "S5-PROBE",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": ["execute-extended-command", "loom-ui-report"],
+      "command": "loom-ui-report",
+      "entry_mode": "mx",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [0, 0],
+      "expected_minibuffer": "",
+      "expected_screen": [{"region": "body", "text": "Loom UI report", "match": "contains"}]
+    }
+  ]
+}

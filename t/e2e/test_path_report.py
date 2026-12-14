@@ -1331,7 +1331,10 @@ class PathReportTests(unittest.TestCase):
 
         summary = report["summary"]
         self.assertEqual(summary.count("By lane:"), 1)
-        lane_rows = [line for line in summary.splitlines() if line.startswith("  W3-")]
+        lane_rows = [
+            line for line in summary.splitlines()
+            if any(line.startswith(f"  {lane}:") for lane in lanes)
+        ]
         expected_rows = [
             f"  {lane}: pass={counts['pass']} excluded={counts['excluded']} "
             f"failures={counts['failures']} total={counts['total']}"

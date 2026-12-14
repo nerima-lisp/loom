@@ -172,9 +172,10 @@ class Session:
     def __init__(
         self, binary, arguments=None, columns=80, rows=24,
         profile=keys.DEFAULT_PROFILE, shell="/bin/sh",
-        supervise_job_control=False, auto_probe=True,
+        supervise_job_control=False, auto_probe=True, terminal=None,
     ):
         self.auto_probe = auto_probe
+        self.terminal = terminal
         self._probe_background_sent = False
         self._probe_da1_sent = False
         self._probe_output = bytearray()
@@ -425,6 +426,8 @@ class Session:
         self._probe_background_sent = False
         self._probe_da1_sent = False
         self._probe_output.clear()
+        if self.terminal is not None:
+            self.terminal.reset()
         self.started_at = time.monotonic()
         self.first_screen_at = None
 
@@ -563,6 +566,8 @@ class Session:
         data = self.process.poll(poll_timeout)
         read_at = time.monotonic()
         self.screen.feed(data)
+        if self.terminal is not None:
+            self.terminal.process(data, self.process.write, read_at)
         if self.auto_probe:
             self._probe_output.extend(data)
             output = self._probe_output

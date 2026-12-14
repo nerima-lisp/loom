@@ -15,6 +15,7 @@ LANE_REGISTRY = {
     "feature/minibuffer-ui": "W3-5",
     "feature/completion": "W3-5",
     "feature/help": "W3-5",
+    "feature/ui-report": "S5-PROBE",
     "feature/search": "W3-6",
     "feature/project": "W3-6",
     "feature/mode": "W3-7a",
