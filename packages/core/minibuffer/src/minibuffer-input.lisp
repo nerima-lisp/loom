@@ -252,8 +252,7 @@ cancels. Returns MINIBUFFER."
              (loop for character across allowed-characters collect character)))))
 (defun %minibuffer-char-guidance-prompt (prompt guidance)
   (concatenate 'string (if (stringp prompt) prompt "") guidance))
-(defun %minibuffer-handle-char-event (minibuffer key-event prompt
-                                       allowed-characters on-key)
+(defun %minibuffer-handle-char-event (minibuffer key-event prompt allowed-characters default-character on-key)
   "Handle one event for a :CHAR activation, with C-g taking priority."
   (let* ((type (cl-tty-kit:key-event-type key-event))
          (code (cl-tty-kit:key-event-code key-event))
@@ -264,20 +263,23 @@ cancels. Returns MINIBUFFER."
        (%minibuffer-cancel minibuffer)
        t)
       ((and on-key (funcall on-key key-event)) t)
+      ((and default-character (eq type :special) (eq code :enter) (null modifiers))
+       (setf (%minibuffer-input minibuffer) (string default-character)
+             (%minibuffer-point minibuffer) 1)
+       (minibuffer-message minibuffer nil)
+       (%minibuffer-confirm minibuffer)
+       t)
       ((and (eq type :character) (characterp code) (null modifiers))
-       (if (or (null allowed-characters)
-               (find code allowed-characters))
+       (if (or (null allowed-characters) (find code allowed-characters))
            (progn
              (setf (%minibuffer-input minibuffer) (string code)
                    (%minibuffer-point minibuffer) 1)
              (minibuffer-message minibuffer nil)
              (%minibuffer-confirm minibuffer))
            (let ((guidance (%minibuffer-char-guidance allowed-characters)))
-             (minibuffer-set-prompt
-              minibuffer (%minibuffer-char-guidance-prompt prompt guidance))))
+             (minibuffer-set-prompt minibuffer (%minibuffer-char-guidance-prompt prompt guidance))))
        t)
       (t
        (let ((guidance (%minibuffer-char-guidance allowed-characters)))
-         (minibuffer-set-prompt
-          minibuffer (%minibuffer-char-guidance-prompt prompt guidance)))
+         (minibuffer-set-prompt minibuffer (%minibuffer-char-guidance-prompt prompt guidance)))
        t))))

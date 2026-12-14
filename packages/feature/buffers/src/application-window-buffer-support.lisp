@@ -56,9 +56,7 @@
 
 (defun %kill-buffer-prompt-text (buffer)
   "Return the confirmation prompt for modified BUFFER."
-  (if (buffer-path buffer)
-      (format nil "Save ~A? (s/d/c): " (buffer-name buffer))
-      (format nil "Discard changes to ~A? (d/c): " (buffer-name buffer))))
+  (confirmation-spec :feature/buffers (if (buffer-path buffer) :save :discard) (buffer-name buffer)))
 
 (defun %kill-buffer-answer-action (answer has-path-p)
   "Classify ANSWER for a modified buffer confirmation."
@@ -89,23 +87,19 @@
   "Ask how to handle modified BUFFER before killing it.
 ON-KILLED runs after the kill; ON-CANCELLED runs after c, C-g, a skipped save, or a save error."
   (let ((has-path-p (not (null (buffer-path buffer)))))
-    (minibuffer-activate minibuffer
-                         (%kill-buffer-prompt-text buffer)
-                         :on-confirm
-                         (lambda (answer)
-                           (case (%kill-buffer-answer-action answer has-path-p)
-                             (:save
-                               (%save-buffer-before-kill
-                                buffer on-killed on-cancelled))
-                             (:discard
-                               (%kill-buffer-now buffer)
-                               (when on-killed (funcall on-killed)))
-                             (:cancel
-                               (when on-cancelled (funcall on-cancelled)))
-                             (:retry
-                               (%prompt-kill-buffer
-                                minibuffer buffer on-killed on-cancelled))))
-                         :on-cancel
-                         (lambda ()
-                           (minibuffer-message minibuffer "Quit")
-                           (when on-cancelled (funcall on-cancelled))))))
+    (multiple-value-bind (prompt tier keys) (%kill-buffer-prompt-text buffer)
+      (minibuffer-activate minibuffer prompt
+                           :input-kind (when (< tier 3) :char)
+                           :allowed-characters keys
+                           :default-character (when (= tier 1) (char keys 0))
+                           :on-confirm
+                           (lambda (answer)
+                             (case (%kill-buffer-answer-action answer has-path-p)
+                               (:save (%save-buffer-before-kill buffer on-killed on-cancelled))
+                               (:discard (%kill-buffer-now buffer) (when on-killed (funcall on-killed)))
+                               (:cancel (when on-cancelled (funcall on-cancelled)))
+                               (:retry (%prompt-kill-buffer minibuffer buffer on-killed on-cancelled))))
+                           :on-cancel
+                           (lambda ()
+                             (minibuffer-message minibuffer "Quit")
+                             (when on-cancelled (funcall on-cancelled)))))))

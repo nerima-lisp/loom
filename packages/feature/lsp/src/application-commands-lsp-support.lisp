@@ -101,9 +101,7 @@
                                         window))))
                        (funcall movement))
                      t))))
-        (loom/core/minibuffer:minibuffer-activate
-         minibuffer "Run discovered LSP command? Type yes: "
-         :on-key #'review-key
+        (loom/feature/buffers:activate-confirmation :feature/lsp minibuffer :lsp :on-key #'review-key
          :on-cancel
          (lambda ()
            (restore-buffer)

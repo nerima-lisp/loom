@@ -1,5 +1,5 @@
 (in-package #:loom/core/minibuffer)
-(declaim (ftype (function (t t t t t) t) %minibuffer-handle-char-event))
+(declaim (ftype (function (t t t t t t) t) %minibuffer-handle-char-event))
 (defvar *message-sinks* nil)
 (defun register-message-sink (owner function)
   "Register FUNCTION to receive minibuffer messages for OWNER.
@@ -43,10 +43,7 @@ registration order. Callback errors propagate and stop dispatch."
     (error "~A must be a function or NIL: ~S" name value))
   value)
 
-(defun minibuffer-activate (minibuffer prompt
-                            &key on-confirm on-cancel on-change on-key
-                              completion-function input-kind
-                              allowed-characters)
+(defun minibuffer-activate (minibuffer prompt &key on-confirm on-cancel on-change on-key completion-function input-kind allowed-characters default-character)
   "Begin an interactive input session in MINIBUFFER, displaying PROMPT and
 accepting keystrokes via MINIBUFFER-HANDLE-KEY. ON-CONFIRM is called with the
 confirmed input string, and ON-CANCEL is called with no arguments. ON-CHANGE
@@ -58,14 +55,14 @@ When INPUT-KIND is :CHAR, the first allowed unmodified character is confirmed
 immediately without RET. ALLOWED-CHARACTERS, when supplied, is a string of
 accepted characters; otherwise any unmodified character is accepted. Accepting
 a :CHAR prompt does not call ON-CHANGE. Invalid events leave the prompt active
-and show input guidance. Returns MINIBUFFER."
+and show input guidance. DEFAULT-CHARACTER, when supplied, is selected by RET.
+Returns MINIBUFFER without performing I/O."
   (%minibuffer-validate-function-option completion-function ":completion-function")
   (%minibuffer-validate-function-option on-change ":on-change")
   (%minibuffer-validate-function-option on-key ":on-key")
   (unless (or (null input-kind) (eq input-kind :char))
     (error "INPUT-KIND must be NIL or :CHAR: ~S" input-kind))
-  (unless (or (null allowed-characters) (stringp allowed-characters))
-    (error "ALLOWED-CHARACTERS must be a string or NIL: ~S" allowed-characters))
+  (progn (unless (or (null allowed-characters) (stringp allowed-characters)) (error "ALLOWED-CHARACTERS must be a string or NIL: ~S" allowed-characters)) (when default-character (unless (and (eq input-kind :char) (characterp default-character) (or (null allowed-characters) (find default-character allowed-characters))) (error "Invalid DEFAULT-CHARACTER: ~S" default-character))))
   (let ((history (%minibuffer-history minibuffer)))
     (when history
       (history-kit:history-reset-navigation history)))
@@ -80,8 +77,7 @@ and show input guidance. Returns MINIBUFFER."
         (%minibuffer-on-key minibuffer)
         (if (eq input-kind :char)
             (lambda (key-event)
-              (%minibuffer-handle-char-event
-               minibuffer key-event prompt allowed-characters on-key))
+              (%minibuffer-handle-char-event minibuffer key-event prompt allowed-characters default-character on-key))
             on-key)
         (%minibuffer-completion-function minibuffer) completion-function
         (%minibuffer-completion-candidates minibuffer) nil

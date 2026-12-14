@@ -11,7 +11,7 @@
                          :help "C-x C-c Exit"
                          :help-order 37
                          :mutates nil
-                         :prompts (quote (:free-string))
+                         :prompts (quote (:char))
                          :needs-region nil
                          :external (quote ())
                          :modes (quote (:all)))
@@ -25,7 +25,7 @@
                          :help "M-x kill-loom-abort Abort"
                          :help-order 38
                          :mutates nil
-                         :prompts (quote (:free-string))
+                         :prompts (quote (:char))
                          :needs-region nil
                          :external (quote ())
                          :modes (quote (:all)))

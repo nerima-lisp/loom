@@ -61,11 +61,12 @@ has released it since the file was opened."
     (values (eq status :other) pid)))
 
 (defun %recovery-prompt-text (candidate notice too-large-p)
-  (format nil "~:[~;Diff too large to display; ~]~@[~A; ~]Recover from ~(~A~) (~A newer)? (r, d, i, C-g) "
-          too-large-p
-          notice
-          (recovery-candidate-kind candidate)
-          (format-recovery-age (recovery-candidate-age candidate))))
+  (multiple-value-bind (prompt tier keys)
+      (loom/feature/buffers:confirmation-spec :feature/lifecycle :recover
+                                              (recovery-candidate-kind candidate)
+                                              (format-recovery-age (recovery-candidate-age candidate)))
+    (values (format nil "~:[~;Diff too large to display; ~]~@[~A; ~]~A" too-large-p notice prompt)
+            tier keys)))
 
 (defun %restore-recovery-candidate (buffer candidate)
   "Replace BUFFER's whole text with CANDIDATE's as one undo group. The buffer
@@ -102,22 +103,24 @@ large to display."
 
 (defun %prompt-recovery (buffer candidate notice &optional too-large-p)
   (let ((minibuffer (%lifecycle-minibuffer)))
-    (minibuffer-activate
-     minibuffer
+    (multiple-value-bind (prompt tier keys) (%recovery-prompt-text candidate notice too-large-p)
+      (minibuffer-activate
+       minibuffer
      ;; Activation clears the echo area, so the too-large notice is part of
      ;; the repeated prompt.
-     (%recovery-prompt-text candidate notice too-large-p)
-     :input-kind :char
-     :allowed-characters "rdi"
-     :on-confirm
-     (lambda (answer)
-       (cond
-         ((string= answer "r") (%restore-recovery-candidate buffer candidate))
-         ((string= answer "d")
-          (%prompt-recovery buffer candidate notice
-                            (not (%show-recovery-diff buffer candidate))))))
-     :on-cancel
-     (lambda () (minibuffer-message minibuffer "Quit")))))
+       prompt
+       :input-kind (when (< tier 3) :char)
+       :allowed-characters keys
+       :default-character (when (= tier 1) (char keys 0))
+       :on-confirm
+       (lambda (answer)
+         (cond
+           ((string= answer "r") (%restore-recovery-candidate buffer candidate))
+           ((string= answer "d")
+            (%prompt-recovery buffer candidate notice
+                              (not (%show-recovery-diff buffer candidate))))))
+       :on-cancel
+       (lambda () (minibuffer-message minibuffer "Quit"))))))
 
 (defun %recover-buffer (buffer)
   "Offer BUFFER's newest unsaved work, or report why there is nothing to offer."

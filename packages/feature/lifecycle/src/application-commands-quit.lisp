@@ -21,9 +21,8 @@ src/application/event-loop.lisp to exit cleanly."))
     "Return the action ANSWER selects for the quit prompt %CONTINUE-QUIT
 shows for one modified buffer: :SAVE-AND-CONTINUE, :DISCARD-AND-CONTINUE,
 :CANCEL, or :RETRY (an unrecognized answer). HAS-PATH-P is false for a
-buffer with no path, whose prompt (\"Discard changes... (d/c)\") never
-offers \"s\" in the first place, so an \"s\" answer there falls through to
-:RETRY exactly as a genuinely unrecognized answer would."
+buffer with no path, whose prompt offers only discard and cancel, so an
+s answer there falls through to :RETRY as an unrecognized answer."
     (or (cl-prolog-kit:with-prolog-query (?action)
             (*quit-answer-rulebase* `(quit-action ,answer ,has-path-p ?action))
           ?action)
@@ -31,9 +30,7 @@ offers \"s\" in the first place, so an \"s\" answer there falls through to
 
   (defun %quit-prompt-text (buffer)
     "Return the confirmation prompt for modified BUFFER."
-    (if (buffer-path buffer)
-        (format nil "Save ~A? (s/d/c): " (buffer-name buffer))
-        (format nil "Discard changes to ~A? (d/c): " (buffer-name buffer))))
+    (loom/feature/buffers:confirmation-spec :feature/lifecycle (if (buffer-path buffer) :save :discard) (buffer-name buffer)))
 
   (defun %continue-quit-prompt (buffers buffer next)
     "Activate the quit prompt for BUFFER and continue with NEXT.
@@ -41,21 +38,24 @@ NEXT receives the remaining buffer list after a save or discard, or the
 original list when the answer is invalid."
     (let* ((has-path-p (and (buffer-path buffer) t))
            (minibuffer (editor-state-minibuffer *editor-state*)))
-      (minibuffer-activate
-       minibuffer
-       (%quit-prompt-text buffer)
-       :on-confirm
-       (lambda (answer)
-         (ecase (%quit-answer-action answer has-path-p)
-           (:save-and-continue
-            (buffer-save buffer)
-            (funcall next (remove buffer buffers :count 1 :test (function eq))))
-           (:discard-and-continue
-            (funcall next (remove buffer buffers :count 1 :test (function eq))))
-           (:cancel nil)
-           (:retry (funcall next buffers))))
-       :on-cancel
-       (lambda () (minibuffer-message minibuffer "Quit")))))
+      (multiple-value-bind (prompt tier keys) (%quit-prompt-text buffer)
+        (minibuffer-activate
+         minibuffer prompt
+         :input-kind (when (< tier 3) :char)
+         :allowed-characters keys
+         :default-character (when (= tier 1) (char keys 0))
+         :on-confirm
+         (lambda (answer)
+           (ecase (%quit-answer-action answer has-path-p)
+             (:save-and-continue
+              (buffer-save buffer)
+              (funcall next (remove buffer buffers :count 1 :test (function eq))))
+             (:discard-and-continue
+              (funcall next (remove buffer buffers :count 1 :test (function eq))))
+             (:cancel nil)
+             (:retry (funcall next buffers))))
+         :on-cancel
+         (lambda () (minibuffer-message minibuffer "Quit"))))))
 
   (defun %continue-quit (buffers &optional (quit-condition (quote loom-quit)))
     "Prompt for the next modified buffer in BUFFERS, or signal QUIT-CONDITION."

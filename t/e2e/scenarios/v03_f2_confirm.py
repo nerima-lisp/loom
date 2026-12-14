@@ -130,7 +130,7 @@ def save_some(binary):
             prompt = f"Save file {path}? [y]es [n]o [!]all [q]uit"
             session.wait_for_region_text("minibuffer", prompt)
             session.key("RET")
-            session.wait_for_prompted_file(path, b"editoriginal\n", "Wrote ")
+            session.wait_for_region_text("minibuffer", "Saved 1 file(s)")
             session.assert_file_bytes(path, b"editoriginal\n")
             session.quit()
 
@@ -160,7 +160,7 @@ def reload_changed_file(binary):
             prompt = f"File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: {path}"
             session.wait_for_region_text("minibuffer", prompt)
             session.key("RET")
-            session.wait_for_region_text("minibuffer", prompt + "Allowed keys: r, k, c")
+            session.wait_for_region_text("minibuffer", prompt + " Allowed keys: r, k, c")
             session.assert_screen_text("second", match="contains", region="body")
             session.type("r")
             session.wait_for_region_text("body", "external")

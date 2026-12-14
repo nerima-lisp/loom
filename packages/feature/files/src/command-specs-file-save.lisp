@@ -8,7 +8,7 @@
                        :help "C-x C-s Save"
                        :help-order 14
                        :mutates t
-                       :prompts '(:free-string :yes-no)
+                       :prompts '(:free-string :char)
                        :needs-region nil
                        :external '("shell")
                        :modes '(:all))
@@ -30,7 +30,7 @@
                        :help "M-x revert-buffer"
                        :help-order 15
                        :mutates t
-                       :prompts '(:yes-no)
+                       :prompts '(:char)
                        :needs-region nil
                        :external 'nil
                        :modes '(:all)))

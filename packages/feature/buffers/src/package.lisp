@@ -22,7 +22,8 @@
                 #:window-set-buffer
                 #:window-tree-selected-window
                 #:window-tree-windows)
-  (:export #:register-buffer
+  (:export #:confirmation-spec #:activate-confirmation
+           #:register-buffer
            #:unregister-buffer
            #:registered-buffers
            #:find-buffer-by-name

@@ -4,4 +4,4 @@
   :mutates nil :prompts '(:completion) :needs-region nil :external '() :modes '(:all))
 (register-command-spec :feature/buffers "kill-buffer" "kill-buffer" #'loom/feature/buffers:kill-buffer
   :keys '(((:control #\x) #\k)) :keymap :global :group "windows and workspaces" :help nil :help-order nil
-  :mutates nil :prompts '(:completion :free-string) :needs-region nil :external '() :modes '(:all))
+  :mutates nil :prompts '(:completion :char) :needs-region nil :external '() :modes '(:all))

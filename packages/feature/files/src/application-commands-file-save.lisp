@@ -67,14 +67,10 @@ CONFIRMED-OVERWRITE is NIL or the (BUFFER . SNAPSHOT) the user approved."
   (defun %prompt-save-buffer-overwrite (buffer snapshot on-saved &optional on-outcome)
     (let* ((path (buffer-path buffer))
            (minibuffer (editor-state-minibuffer *editor-state*)))
-      (minibuffer-activate
-       minibuffer
-       (format nil "File changed on disk. Overwrite? (y/n): ~A"
-               (native-path-namestring path))
-       :on-confirm
+      (loom/feature/buffers:activate-confirmation :feature/files minibuffer :overwrite :on-confirm
        (lambda (answer)
          (cond
-           ((string-equal answer "y")
+           ((string-equal answer "o")
             (multiple-value-bind (current failed)
                 (%call-save-step on-outcome
                                  (lambda () (read-file-snapshot path)))
@@ -86,8 +82,6 @@ CONFIRMED-OVERWRITE is NIL or the (BUFFER . SNAPSHOT) the user approved."
                 (t
                  (%prompt-save-buffer-overwrite
                   buffer current on-saved on-outcome)))))
-           ((string-equal answer "n")
-            (%finish-save on-outcome :skipped "Save cancelled"))
            ((string-equal answer "c")
             (%finish-save on-outcome :cancelled "Save cancelled"))
            (t
@@ -99,14 +93,8 @@ CONFIRMED-OVERWRITE is NIL or the (BUFFER . SNAPSHOT) the user approved."
   (progn
   (defun %prompt-create-file-parent-directory (buffer on-saved &optional on-outcome)
     (let* ((path (buffer-path buffer))
-           (parent (%file-parent-directory path))
            (minibuffer (editor-state-minibuffer *editor-state*)))
-      (minibuffer-activate
-       minibuffer
-       (format nil
-               "Parent directory does not exist. Create it? (y/n): ~A"
-               (native-path-namestring parent))
-       :on-confirm
+      (loom/feature/buffers:activate-confirmation :feature/files minibuffer :parent :on-confirm
        (lambda (answer)
          (cond
            ((string-equal answer "y")
@@ -118,8 +106,6 @@ CONFIRMED-OVERWRITE is NIL or the (BUFFER . SNAPSHOT) the user approved."
               (%save-buffer-with-confirmation buffer on-saved on-outcome)))
            ((string-equal answer "n")
             (%finish-save on-outcome :skipped "Save cancelled"))
-           ((string-equal answer "c")
-            (%finish-save on-outcome :cancelled "Save cancelled"))
            (t
             (%prompt-create-file-parent-directory buffer on-saved on-outcome))))
        :on-cancel
@@ -290,14 +276,10 @@ buffer. Undo history is not transferred."
   (defun %prompt-revert-buffer (buffer snapshot)
     (let* ((path (buffer-path buffer))
            (minibuffer (editor-state-minibuffer *editor-state*)))
-      (minibuffer-activate
-       minibuffer
-       (format nil "Discard local changes and revert ~A? (y/n): "
-               (native-path-namestring path))
-       :on-confirm
+      (loom/feature/buffers:activate-confirmation :feature/files minibuffer :revert :arguments (list (native-path-namestring path)) :on-confirm
        (lambda (answer)
          (cond
-           ((string-equal answer "y")
+           ((string-equal answer "r")
             (let ((current (read-file-snapshot path)))
               (cond
                 ((null current)
@@ -308,8 +290,7 @@ buffer. Undo history is not transferred."
                 ((%file-snapshot-equal-p snapshot current)
                  (%show-reverted-buffer buffer current))
                 (t (%prompt-revert-buffer buffer current)))))
-           ((or (string-equal answer "n")
-                (string-equal answer "c"))
+           ((string-equal answer "c")
             (minibuffer-message minibuffer "Revert cancelled"))
            (t (%prompt-revert-buffer buffer snapshot))))
        :on-cancel
@@ -338,12 +319,7 @@ buffer. Undo history is not transferred."
   (defun %prompt-buffer-switch (buffer snapshot continuation)
     (let* ((path (buffer-path buffer))
            (minibuffer (editor-state-minibuffer *editor-state*)))
-      (minibuffer-activate
-       minibuffer
-       (format nil
-               "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A"
-               (native-path-namestring path))
-       :on-confirm
+      (loom/feature/buffers:activate-confirmation :feature/files minibuffer :reload :arguments (list (native-path-namestring path)) :on-confirm
        (lambda (answer)
          (cond
            ((string-equal answer "r")
@@ -427,14 +403,7 @@ buffer. Undo history is not transferred."
                        (if save-all-p
                            (confirm-and-continue
                             buffer remaining saved t)
-                           (minibuffer-activate
-                            minibuffer
-                            (format nil
-                                    "Save file ~A? (y, n, !, q, C-g)"
-                                    (buffer-path buffer))
-                            :input-kind :char
-                            :allowed-characters "yn!q"
-                            :on-confirm
+                           (loom/feature/buffers:activate-confirmation :feature/files minibuffer :save-some :arguments (list (buffer-path buffer)) :on-confirm
                             (lambda (answer)
                               (case (char answer 0)
                                 (#\y
