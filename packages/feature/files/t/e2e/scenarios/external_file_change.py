@@ -33,18 +33,16 @@ def external_file_change_revert(binary):
             _write(path, _EXTERNAL)
 
             session.send(keys.ctrl("x") + keys.ctrl("s"))
-            session.wait_for_region_text("minibuffer", "Overwrite? (y/n): ")
+            session.wait_for_region_text("minibuffer", "[o]verwrite [c]ancel ")
             session.assert_file_bytes(path, _EXTERNAL)
-            session.type("n")
-            session.key("RET")
+            session.type("c")
             session.wait_for_region_text("minibuffer", "Save cancelled")
 
             session.extended_command("revert-buffer")
             session.wait_for_region_text(
                 "minibuffer", "Discard local changes and revert "
             )
-            session.type("y")
-            session.key("RET")
+            session.type("r")
             session.wait_for_region_text("minibuffer", "Reverted ")
             session.wait_for_region_exact_text("body", "external", index=0)
             session.wait_for_region_exact_text(
@@ -86,7 +84,6 @@ def external_file_change_buffer_switch(binary):
             session.wait_for_region_text("minibuffer", "[r]eload (discard local edits)")
             session.assert_file_bytes(path, b"after\n")
             session.type("r")
-            session.key("RET")
             session.wait_for_region_exact_text("body", "after", index=0)
             session.assert_file_bytes(path, b"after\n")
             output, code = session.quit()

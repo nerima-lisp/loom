@@ -13,7 +13,7 @@ _CREATED = b"created"
 
 def _assert_parent_prompt(session, parent, path):
     session.wait_for_region_text(
-        "minibuffer", "Parent directory does not exist. Create it? (y/n):"
+        "minibuffer", "Parent directory does not exist. Create it? [y]es [n]o"
     )
     session.assert_external_state(
         "parent directory before confirmation", os.path.isdir(parent), False
@@ -48,7 +48,6 @@ def missing_parent_startup_save_confirmation(binary):
                 session, os.path.dirname(created_path), created_path
             )
             session.type("y")
-            session.key("RET")
             session.wait_for_prompted_file(created_path, _CREATED, "Wrote ")
             session.assert_file_bytes(created_path, _CREATED)
             session.assert_external_state(
@@ -64,7 +63,6 @@ def missing_parent_startup_save_confirmation(binary):
                 session, os.path.dirname(declined_path), declined_path
             )
             session.type("n")
-            session.key("RET")
             session.wait_for_region_text("minibuffer", "Save cancelled")
             session.assert_external_state(
                 "parent directory after negative answer",
@@ -112,7 +110,6 @@ def write_file_missing_parent_confirmation(binary):
             session.key("RET")
             _assert_parent_prompt(session, os.path.dirname(target), target)
             session.type("y")
-            session.key("RET")
             session.wait_for_prompted_file(target, _CREATED, "Wrote ")
             session.assert_file_bytes(target, _CREATED)
             session.assert_external_state(
