@@ -707,6 +707,7 @@
     },
     {
       "name": "command-path/r2/recover-file/prompt-1/invalid",
+      "columns": 120,
       "path_id": "r2:recover-file:prompt-1:char:invalid",
       "lane": "W3-2",
       "rule": "r2",

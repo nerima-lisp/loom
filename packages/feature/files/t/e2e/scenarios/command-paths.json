@@ -2600,7 +2600,7 @@
         0,
         1
       ],
-      "expected_minibuffer": "Save file $buffer_file? [y]es [n]o [!]all [q]uitAllowed keys: y, n, !, q",
+      "expected_minibuffer": "Save file $buffer_file? [y]es [n]o [!]all [q]uit Allowed keys: y, n, !, q",
       "expected_screen": [
         {
           "region": "body",
