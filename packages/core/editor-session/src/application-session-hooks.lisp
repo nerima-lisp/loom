@@ -45,6 +45,7 @@ not perform I/O or start processes."
                  :core/minibuffer
                  :core/editor-session
                  :feature/key-hint
+                 :feature/lsp
                  :feature/lifecycle
                  :feature/files
                  :feature/buffers
@@ -71,7 +72,6 @@ not perform I/O or start processes."
                  :feature/session
                  :feature/register
                  :feature/keyboard-macro
-                 :feature/lsp
                  :feature/terminal
                  :feature/shell
                  :feature/format
@@ -368,9 +368,7 @@ not perform I/O or start processes."
                #'<
                :key
                (lambda (hook)
-                 (if (and (eq kind :key-input) (eq (car hook) :feature/lsp))
-                     -1
-                     (%session-hook-owner-index (car hook))))))
+                 (%session-hook-owner-index (car hook)))))
 
 (defun %validate-session-hook-result (kind value)
   (case kind
