@@ -1,5 +1,5 @@
-(:id "r8:v03-sess:literal" :commands ("find-file" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "literal filename" :outcome "file contents restore" :observe (:screen_text :external_state) :scenario "v03_sess_literal_filename")
-(:id "r8:v03-sess:unreadable" :commands ("find-file" "split-window-below" "other-window" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "unreadable file" :outcome "other files and layout restore" :observe (:screen_text :external_state) :scenario "v03_sess_unreadable")
+(:id "r8:v03-sess:literal-slice" :commands ("find-file" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "literal filename" :outcome "file contents restore" :observe (:screen_text :external_state) :scenario "v03_sess_literal_filename")
+(:id "r8:v03-sess:unreadable-slice" :commands ("find-file" "split-window-below" "other-window" "save-buffers-kill-terminal") :rule :r8 :lane "S3-SESS" :entry "new-process" :state "unreadable file" :outcome "other files and layout restore" :observe (:screen_text :external_state) :scenario "v03_sess_unreadable")
 (:id "r8:session"
      :commands
      ("save-session" "load-session")
