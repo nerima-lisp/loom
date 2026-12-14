@@ -221,4 +221,36 @@
    :state "modified scratch buffer" :outcome "RET prompts again; C-g cancels; d discards"
    :observe (:screen_text) :scenario "v03_f2_quit_discard")
   (:id "v03-f2:recover" :commands (:recover-file :save-buffer) :rule :r2 :lane "W3-2" :entry "M-x recover-file" :state "newer auto-save" :outcome "RET recovers" :observe (:screen_text :file_bytes) :scenario "v03_f2_recover")
+
+  (:id "r2:save-buffers-kill-terminal:prompt-1:char:accept"
+   :commands ("save-buffers-kill-terminal") :rule :r2 :lane "W3-2"
+   :entry "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"c\",\"modifiers\":[\"control\"]}]};prompt:1:char"
+   :state "prompt:char" :outcome "accept"
+   :observe (:screen_text :cursor :file_bytes :external_state) :scenario "lifecycle/save-buffer-prompt-accept")
+  (:id "r2:save-buffers-kill-terminal:prompt-1:char:cancel"
+   :commands ("save-buffers-kill-terminal") :rule :r2 :lane "W3-2"
+   :entry "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"c\",\"modifiers\":[\"control\"]}]};prompt:1:char"
+   :state "prompt:char" :outcome "cancel"
+   :observe (:screen_text :cursor :file_bytes :external_state)
+   :scenario "lifecycle/save-buffer-prompt-cancel")
+  (:id "r2:save-buffers-kill-terminal:prompt-1:char:invalid"
+   :commands ("save-buffers-kill-terminal") :rule :r2 :lane "W3-2"
+   :entry "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"x\",\"modifiers\":[\"control\"]},{\"key\":\"c\",\"modifiers\":[\"control\"]}]};prompt:1:char"
+   :state "prompt:char" :outcome "tab"
+   :observe (:screen_text :cursor :file_bytes :external_state)
+   :scenario "lifecycle/save-buffer-prompt-tab")
+  (:id "r2:kill-loom-abort:prompt-1:char:accept"
+   :commands ("kill-loom-abort") :rule :r2 :lane "W3-2"
+   :entry "mx;prompt:1:char" :state "prompt:char" :outcome "accept"
+   :observe (:screen_text :cursor :file_bytes :external_state) :scenario "lifecycle/abort-prompt-accept")
+  (:id "r2:kill-loom-abort:prompt-1:char:cancel"
+   :commands ("kill-loom-abort") :rule :r2 :lane "W3-2"
+   :entry "mx;prompt:1:char" :state "prompt:char" :outcome "cancel"
+   :observe (:screen_text :cursor :file_bytes :external_state)
+   :scenario "lifecycle/abort-prompt-cancel")
+  (:id "r2:kill-loom-abort:prompt-1:char:invalid"
+   :commands ("kill-loom-abort") :rule :r2 :lane "W3-2"
+   :entry "mx;prompt:1:char" :state "prompt:char" :outcome "tab"
+   :observe (:screen_text :cursor :file_bytes :external_state)
+   :scenario "lifecycle/abort-prompt-tab")
 )

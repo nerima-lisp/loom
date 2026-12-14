@@ -193,7 +193,6 @@ def abort_exits_one(binary):
             session.extended_command("kill-loom-abort", timeout=1.0)
             _assert_path_state(session, path, case)
             session.type("d")
-            session.key("RET")
             _assert_terminal_flags(session, _TERMINAL_FLAGS)
             _output, exit_code = session.process.wait(timeout=1.5)
             session.observe_exit_code(exit_code, expected=1)
@@ -274,7 +273,6 @@ def _run_quit_prompt_case(binary, command, route, outcome, expected_exit):
 
             if outcome == "accept":
                 session.type("d")
-                session.key("RET")
                 _assert_terminal_flags(session, _TERMINAL_FLAGS, timeout=0.8)
                 _output, exit_code = session.process.wait(timeout=1.0)
                 session.assert_external_state(
@@ -285,7 +283,6 @@ def _run_quit_prompt_case(binary, command, route, outcome, expected_exit):
 
             if outcome == "cancel":
                 session.type("c")
-                session.key("RET")
             elif outcome == "empty":
                 session.key("RET")
             elif outcome == "tab":
@@ -307,11 +304,12 @@ def _run_quit_prompt_case(binary, command, route, outcome, expected_exit):
 
             if outcome == "cancel":
                 _invoke_quit_command(session, command, route)
-            _wait_lifecycle_prompt(session)
-            session.send(keys.ctrl("a"))
-            session.send(keys.ctrl("k"))
+                _wait_lifecycle_prompt(session)
+            else:
+                session.wait_for_region_text(
+                    "minibuffer", "Allowed keys: s, d, c", timeout=0.8
+                )
             session.type("d")
-            session.key("RET")
             _assert_terminal_flags(session, _TERMINAL_FLAGS, timeout=0.8)
             _output, exit_code = session.process.wait(timeout=1.0)
             session.assert_external_state(
@@ -335,7 +333,6 @@ def save_buffers_kill_terminal_key(binary):
             session.send(keys.ctrl("x") + keys.ctrl("c"))
             _assert_path_state(session, path, case)
             session.type("d")
-            session.key("RET")
             _assert_terminal_flags(session, _TERMINAL_FLAGS, timeout=0.8)
             _output, exit_code = session.process.wait(timeout=1.0)
             session.assert_external_state("key quit exit status", exit_code, 0)
@@ -358,7 +355,6 @@ def save_buffers_kill_terminal_mx(binary):
             session.extended_command("save-buffers-kill-terminal", timeout=0.8)
             _assert_path_state(session, path, case)
             session.type("d")
-            session.key("RET")
             _assert_terminal_flags(session, _TERMINAL_FLAGS, timeout=0.8)
             _output, exit_code = session.process.wait(timeout=1.0)
             session.assert_external_state("M-x quit exit status", exit_code, 0)
@@ -451,7 +447,7 @@ _META_TOKEN = re.compile(r'\s*(?:(\()|(\))|"((?:[^"\\]|\\.)*)"|([^\s()"]+))')
 
 
 def _recovery_prompt(kind):
-    return f"Recover from {kind} (<1 min newer)? (r, d, i, C-g)"
+    return f"Recover from {kind} (<1 min newer)? [r]ecover [d]iff [i]gnore"
 
 
 def _unsaved_notice(kind):
