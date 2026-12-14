@@ -407,6 +407,28 @@
         (list :normal 0))
        (expect event-loop-called :to-be-truthy)
        (expect message-texts :to-be nil))))))
+  (describe "automatic session EOF"
+  (it "saves after an input stream reaches EOF"
+    (host-kit:with-temporary-directory (directory)
+      (let ((input (merge-pathnames "input.bin" directory)) (saves 0))
+        (with-open-file (stream input :direction :output :element-type (quote (unsigned-byte 8))))
+        (let* ((*editor-state* (%fresh-full-editor-state ""))
+               (loom/core/editor-session:*editor-session* (editor-state-session *editor-state*))
+               (result
+                 (%with-stubbed-terminal-size (80 24)
+                   (with-open-file (stream input :direction :input :element-type (quote (unsigned-byte 8)))
+                     (multiple-value-list
+                      (loom::%run-event-loop (make-string-output-stream) stream nil
+                                             (lambda (output) (declare (ignore output)))))))))
+          (expect result :to-equal (list :normal 0))
+          (let ((loom/feature/lifecycle:*loom-state-directory* directory))
+            (with-replaced-function
+             (loom/feature/session:save-automatic-session (lambda () (incf saves)))
+             (expect (%call-with-test-run-loom-session
+                      (loom::%parse-startup-context (list "--no-init"))
+                      (lambda (&rest arguments) (declare (ignore arguments)) (values-list result)))
+                     :to-equal (list :normal 0))))
+          (expect saves :to-equal 1))))))
   (describe "Loom child signal handling"
             (it-each
              (("SIGTERM" 143 ("term")) ("SIGHUP" 129 ("hup"))

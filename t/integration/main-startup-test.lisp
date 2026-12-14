@@ -340,15 +340,7 @@
                                                                23))
              (with-replaced-function
               (loom::%call-with-started-editor-state
-               (lambda
-                   (path thunk
-                         &optional
-                         startup-request
-                         additional-file-requests)
-                 (declare (ignore path startup-request additional-file-requests))
-                 (setf *editor-state* state)
-                 (unwind-protect (funcall thunk state)
-                   (push :services-shutdown events))))
+               (lambda (path thunk &optional startup-request additional-file-requests restore-automatic-p) (declare (ignore path startup-request additional-file-requests restore-automatic-p)) (setf *editor-state* state) (unwind-protect (funcall thunk state) (push :services-shutdown events))))
               (with-replaced-function
                (loom::%run-loom-session
                 (lambda (context fd render-frame-function)

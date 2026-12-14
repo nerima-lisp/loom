@@ -452,3 +452,47 @@
                  (%test-registered-buffers *editor-state*)))
             (expect (mapcar #'buffer-name opened) :to-equal (list "two.txt"))
             (expect (find (first opened) value :test #'eq) :to-be-truthy)))))))
+(describe "automatic session storage"
+  (it "round-trips file positions, scratch layout and metadata without text"
+    (host-kit:with-temporary-directory (directory)
+      (let* ((path (merge-pathnames "session/last.sexp" directory))
+             (file (loom/feature/session::make-auto-session-file
+                    :path "/example/file.txt" :point-line 2 :point-column 3
+                    :mark-line 1 :mark-column 4))
+             (workspace (make-session-workspace-snapshot
+                         :name "main" :layout (quote (:split :vertical (:leaf :scratch 0) (:leaf 0 2)))
+                         :selected-window-index 1))
+             (snapshot (loom/feature/session::make-auto-session
+                        :files (list file) :workspaces (list workspace) :current-index 0
+                        :recent-files (list "/example/file.txt") :command-history (list "find-file")
+                        :file-tree (make-session-file-tree-snapshot
+                                    :root-path "/example/" :visible-p t
+                                    :expanded-paths nil :selected-path nil))))
+        (loom/feature/session::%auto-session-write path snapshot)
+        (let* ((loaded (loom/feature/session::%auto-session-read path))
+               (loaded-file (first (loom/feature/session::auto-session-files loaded))))
+          (expect (loom/feature/session::auto-session-file-path loaded-file) :to-equal "/example/file.txt")
+          (expect (loom/feature/session::auto-session-file-point-line loaded-file) :to-equal 2)
+          (expect (loom/feature/session::auto-session-file-point-column loaded-file) :to-equal 3)
+          (expect (loom/feature/session::auto-session-file-mark-line loaded-file) :to-equal 1)
+          (expect (loom/feature/session::auto-session-file-mark-column loaded-file) :to-equal 4)
+          (expect (session-workspace-snapshot-layout
+                   (first (loom/feature/session::auto-session-workspaces loaded)))
+                  :to-equal (quote (:split :vertical (:leaf :scratch 0) (:leaf 0 2))))
+          (expect (loom/feature/session::auto-session-recent-files loaded) :to-equal (list "/example/file.txt"))
+          (expect (loom/feature/session::auto-session-command-history loaded) :to-equal (list "find-file"))
+          (expect (session-file-tree-snapshot-visible-p
+                   (loom/feature/session::auto-session-file-tree loaded)) :to-be t))
+        (expect (search ":TEXT" (string-upcase (host-kit:read-file-string path))) :to-be nil))))
+  (it "rejects malformed layouts and reader evaluation"
+    (host-kit:with-temporary-directory (directory)
+      (let* ((path (merge-pathnames "last.sexp" directory))
+             (snapshot (loom/feature/session::make-auto-session
+                        :files nil :workspaces
+                        (list (make-session-workspace-snapshot
+                               :name "main" :layout (quote (:leaf 0 0)) :selected-window-index 0))
+                        :current-index 0 :recent-files nil :command-history nil)))
+        (signals error (loom/feature/session::validate-auto-session snapshot))
+        (with-open-file (stream path :direction :output)
+          (write-string "#.(error \"must not execute\")" stream))
+        (signals error (loom/feature/session::%auto-session-read path))))))
