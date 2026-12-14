@@ -732,7 +732,7 @@
         }
       ],
       "effect_minibuffer": "Reverted {file_path}",
-      "revert_prompt": "Discard local changes and revert {file_path}? (y/n): "
+      "revert_prompt": "Discard local changes and revert {file_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r3/revert-buffer/undo",
@@ -798,7 +798,7 @@
         }
       ],
       "effect_minibuffer": "Reverted {file_path}",
-      "revert_prompt": "Discard local changes and revert {file_path}? (y/n): "
+      "revert_prompt": "Discard local changes and revert {file_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r3/revert-buffer/read-only",
@@ -928,7 +928,7 @@
         }
       ],
       "effect_minibuffer": "Reverted {file_path}",
-      "revert_prompt": "Discard local changes and revert {file_path}? (y/n): "
+      "revert_prompt": "Discard local changes and revert {file_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r3/revert-buffer/split-window",
@@ -993,7 +993,7 @@
         }
       ],
       "effect_minibuffer": "Reverted {file_path}",
-      "revert_prompt": "Discard local changes and revert {file_path}? (y/n): "
+      "revert_prompt": "Discard local changes and revert {file_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r3/revert-buffer/macro-replay",
@@ -1064,7 +1064,7 @@
         }
       ],
       "effect_minibuffer": "Reverted {file_path}",
-      "revert_prompt": "Discard local changes and revert {file_path}? (y/n): "
+      "revert_prompt": "Discard local changes and revert {file_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r3/revert-buffer/prefix-u4",
@@ -1117,7 +1117,7 @@
         }
       ],
       "effect_minibuffer": "Reverted {file_path}",
-      "revert_prompt": "Discard local changes and revert {file_path}? (y/n): "
+      "revert_prompt": "Discard local changes and revert {file_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r2/find-file/prompt-1/free-string/accept",
@@ -2016,7 +2016,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "mx",
       "prompt_case": "accept",
-      "prompt_text": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_text": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "input_text": "y",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2037,7 +2037,7 @@
       "accepted_command": "revert-buffer",
       "external_bytes": "external\n",
       "save_after_effect": true,
-      "prompt_open": "Discard local changes and revert {source_path}? (y/n): "
+      "prompt_open": "Discard local changes and revert {source_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r2/revert-buffer/prompt-1/yes-no/cancel",
@@ -2055,7 +2055,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "mx",
       "prompt_case": "cancel",
-      "prompt_text": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_text": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "input_text": "y",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2075,7 +2075,7 @@
       "expected_file": "source",
       "external_bytes": "external\n",
       "save_after_effect": true,
-      "prompt_open": "Discard local changes and revert {source_path}? (y/n): "
+      "prompt_open": "Discard local changes and revert {source_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r2/revert-buffer/prompt-1/yes-no/empty",
@@ -2093,7 +2093,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "mx",
       "prompt_case": "empty",
-      "prompt_text": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_text": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "input_text": "",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2103,7 +2103,7 @@
       ],
       "expected_cursor_region": "body",
       "expected_minibuffer": "Quit",
-      "prompt_result_minibuffer": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_result_minibuffer": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "expected_screen": [
         {
           "region": "body",
@@ -2113,9 +2113,9 @@
       "expected_file": "source",
       "external_bytes": "external\n",
       "reprompt_after_response": true,
-      "reprompt_expected": "Discard local changes and revert {source_path}? (y/n): ",
+      "reprompt_expected": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "save_after_effect": true,
-      "prompt_open": "Discard local changes and revert {source_path}? (y/n): "
+      "prompt_open": "Discard local changes and revert {source_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r2/revert-buffer/prompt-1/yes-no/tab",
@@ -2133,7 +2133,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "mx",
       "prompt_case": "tab",
-      "prompt_text": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_text": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "input_text": "n",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2153,9 +2153,9 @@
       "expected_file": "source",
       "accepted_command": "revert-buffer",
       "external_bytes": "external\n",
-      "tab_expected": "Discard local changes and revert {source_path}? (y/n): n",
+      "tab_expected": "Discard local changes and revert {source_path}? [r]evert [c]ancel n",
       "save_after_effect": true,
-      "prompt_open": "Discard local changes and revert {source_path}? (y/n): "
+      "prompt_open": "Discard local changes and revert {source_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r2/revert-buffer/prompt-1/yes-no/history",
@@ -2173,7 +2173,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "mx",
       "prompt_case": "history",
-      "prompt_text": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_text": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "input_text": "",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2196,9 +2196,9 @@
       "history_seed_command": "revert-buffer",
       "history_seed_input": "n",
       "history_seed_result": "Revert cancelled",
-      "history_expected": "Discard local changes and revert {source_path}? (y/n): n",
+      "history_expected": "Discard local changes and revert {source_path}? [r]evert [c]ancel n",
       "save_after_effect": true,
-      "prompt_open": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_open": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "history_next_expected": ""
     },
     {
@@ -2217,7 +2217,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "mx",
       "prompt_case": "invalid",
-      "prompt_text": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_text": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "input_text": "x",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2227,7 +2227,7 @@
       ],
       "expected_cursor_region": "body",
       "expected_minibuffer": "Quit",
-      "prompt_result_minibuffer": "Discard local changes and revert {source_path}? (y/n): ",
+      "prompt_result_minibuffer": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "expected_screen": [
         {
           "region": "body",
@@ -2237,9 +2237,9 @@
       "expected_file": "source",
       "external_bytes": "external\n",
       "reprompt_after_response": true,
-      "reprompt_expected": "Discard local changes and revert {source_path}? (y/n): ",
+      "reprompt_expected": "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
       "save_after_effect": true,
-      "prompt_open": "Discard local changes and revert {source_path}? (y/n): "
+      "prompt_open": "Discard local changes and revert {source_path}? [r]evert [c]ancel "
     },
     {
       "name": "command-path/r2/save-buffer/prompt-2/yes-no/accept",
@@ -2256,7 +2256,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "key",
       "prompt_case": "accept",
-      "prompt_text": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_text": "File changed on disk. [o]verwrite [c]ancel ",
       "input_text": "y",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "!alpha beta\n",
@@ -2281,7 +2281,7 @@
       "accepted_command": "save-buffer",
       "external_bytes": "external\n",
       "save_after_effect": true,
-      "prompt_open": "File changed on disk. Overwrite? (y/n): {source_path}"
+      "prompt_open": "File changed on disk. [o]verwrite [c]ancel "
     },
     {
       "name": "command-path/r2/save-buffer/prompt-2/yes-no/cancel",
@@ -2298,7 +2298,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "key",
       "prompt_case": "cancel",
-      "prompt_text": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_text": "File changed on disk. [o]verwrite [c]ancel ",
       "input_text": "y",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2322,7 +2322,7 @@
       ],
       "external_bytes": "external\n",
       "save_after_effect": true,
-      "prompt_open": "File changed on disk. Overwrite? (y/n): {source_path}"
+      "prompt_open": "File changed on disk. [o]verwrite [c]ancel "
     },
     {
       "name": "command-path/r2/save-buffer/prompt-2/yes-no/empty",
@@ -2339,7 +2339,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "key",
       "prompt_case": "empty",
-      "prompt_text": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_text": "File changed on disk. [o]verwrite [c]ancel ",
       "input_text": "",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2349,7 +2349,7 @@
       ],
       "expected_cursor_region": "body",
       "expected_minibuffer": "Quit",
-      "prompt_result_minibuffer": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_result_minibuffer": "File changed on disk. [o]verwrite [c]ancel ",
       "expected_screen": [
         {
           "region": "body",
@@ -2363,9 +2363,9 @@
       ],
       "external_bytes": "external\n",
       "reprompt_after_response": true,
-      "reprompt_expected": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "reprompt_expected": "File changed on disk. [o]verwrite [c]ancel ",
       "save_after_effect": true,
-      "prompt_open": "File changed on disk. Overwrite? (y/n): {source_path}"
+      "prompt_open": "File changed on disk. [o]verwrite [c]ancel "
     },
     {
       "name": "command-path/r2/save-buffer/prompt-2/yes-no/tab",
@@ -2382,7 +2382,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "key",
       "prompt_case": "tab",
-      "prompt_text": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_text": "File changed on disk. [o]verwrite [c]ancel ",
       "input_text": "n",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2406,9 +2406,9 @@
       ],
       "accepted_command": "save-buffer",
       "external_bytes": "external\n",
-      "tab_expected": "File changed on disk. Overwrite? (y/n): {source_path}n",
+      "tab_expected": "File changed on disk. [o]verwrite [c]ancel n",
       "save_after_effect": true,
-      "prompt_open": "File changed on disk. Overwrite? (y/n): {source_path}"
+      "prompt_open": "File changed on disk. [o]verwrite [c]ancel "
     },
     {
       "name": "command-path/r2/save-buffer/prompt-2/yes-no/history",
@@ -2425,7 +2425,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "key",
       "prompt_case": "history",
-      "prompt_text": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_text": "File changed on disk. [o]verwrite [c]ancel ",
       "input_text": "",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2452,9 +2452,9 @@
       "history_seed_command": "save-buffer",
       "history_seed_input": "n",
       "history_seed_result": "Save cancelled",
-      "history_expected": "File changed on disk. Overwrite? (y/n): {source_path}n",
+      "history_expected": "File changed on disk. [o]verwrite [c]ancel n",
       "save_after_effect": true,
-      "prompt_open": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_open": "File changed on disk. [o]verwrite [c]ancel ",
       "history_next_expected": ""
     },
     {
@@ -2472,7 +2472,7 @@
       "prompt_kind": "yes-no",
       "entry_mode": "key",
       "prompt_case": "invalid",
-      "prompt_text": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_text": "File changed on disk. [o]verwrite [c]ancel ",
       "input_text": "x",
       "initial_bytes": "alpha beta\n",
       "expected_bytes": "external\n",
@@ -2482,7 +2482,7 @@
       ],
       "expected_cursor_region": "body",
       "expected_minibuffer": "Quit",
-      "prompt_result_minibuffer": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "prompt_result_minibuffer": "File changed on disk. [o]verwrite [c]ancel ",
       "expected_screen": [
         {
           "region": "body",
@@ -2496,9 +2496,9 @@
       ],
       "external_bytes": "external\n",
       "reprompt_after_response": true,
-      "reprompt_expected": "File changed on disk. Overwrite? (y/n): {source_path}",
+      "reprompt_expected": "File changed on disk. [o]verwrite [c]ancel ",
       "save_after_effect": true,
-      "prompt_open": "File changed on disk. Overwrite? (y/n): {source_path}"
+      "prompt_open": "File changed on disk. [o]verwrite [c]ancel "
     },
     {
       "name": "command-path/r2/save-some-buffers/prompt-1/char/accept",
@@ -2515,7 +2515,7 @@
         "C-x",
         "s"
       ],
-      "prompt_open": "Save file $buffer_file? (y, n, !, q, C-g)",
+      "prompt_open": "Save file $buffer_file? [y]es [n]o [!]all [q]uit",
       "prompt_kind": "char",
       "prompt_case": "accept",
       "input_text": "y",
@@ -2554,7 +2554,7 @@
         "C-x",
         "s"
       ],
-      "prompt_open": "Save file $buffer_file? (y, n, !, q, C-g)",
+      "prompt_open": "Save file $buffer_file? [y]es [n]o [!]all [q]uit",
       "prompt_kind": "char",
       "prompt_case": "cancel",
       "input_text": "",
@@ -2596,7 +2596,7 @@
         "C-x",
         "s"
       ],
-      "prompt_open": "Save file $buffer_file? (y, n, !, q, C-g)",
+      "prompt_open": "Save file $buffer_file? [y]es [n]o [!]all [q]uit",
       "prompt_kind": "char",
       "prompt_case": "invalid",
       "input_text": "x",
@@ -2606,7 +2606,7 @@
         0,
         1
       ],
-      "expected_minibuffer": "Save file $buffer_file? (y, n, !, q, C-g)Allowed keys: y, n, !, q",
+      "expected_minibuffer": "Save file $buffer_file? [y]es [n]o [!]all [q]uitAllowed keys: y, n, !, q",
       "expected_screen": [
         {
           "region": "body",

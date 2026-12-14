@@ -29,9 +29,9 @@ _ENTRY_KEYS = {
 _PROMPT_TEXT = {
     ("find-file", 1): "Find file: ",
     ("recent-file", 1): "Recent file: ",
-    ("revert-buffer", 1): "Discard local changes and revert {source_path}? (y/n): ",
+    ("revert-buffer", 1): "Discard local changes and revert {source_path}? [r]evert [c]ancel ",
     ("save-buffer", 1): "Save file: ",
-    ("save-buffer", 2): "File changed on disk. Overwrite? (y/n): {source_path}",
+    ("save-buffer", 2): "File changed on disk. [o]verwrite [c]ancel ",
     ("write-file", 1): "Write file: ",
 }
 _R2_CASES = {"accept", "cancel", "empty", "tab", "history", "invalid"}
@@ -364,7 +364,6 @@ def _quit_after_discarding_buffer(session, prompt_text, *additional_prompt_texts
     for expected_prompt in (prompt_text, *additional_prompt_texts):
         _wait_exact(session, "minibuffer", expected_prompt)
         session.type("d")
-        session.key("RET")
     output, code = session.process.wait(timeout=DEFAULT_TIMEOUT)
     session.observe_exit_code(code, expected=0)
     return output, code
@@ -394,7 +393,7 @@ def _run_files_prompt_scenario(binary, case):
             binary,
             arguments,
             rows=runtime_case.get("rows", 24),
-            columns=runtime_case.get("columns", 120),
+            columns=runtime_case.get("columns", 160 if target == "revert-buffer" else 120),
         ) as session, _deadline_stage(
             runtime_case["name"], "files prompt scenario", session=session
         ):
@@ -413,7 +412,31 @@ def _run_files_prompt_scenario(binary, case):
                 source_path.write_bytes(runtime_case["external_bytes"].encode("utf-8"))
                 session.assert_file_bytes(source_path, runtime_case["external_bytes"].encode("utf-8"))
 
-            if runtime_case["prompt_case"] == "history" and target == "save-buffer" and prompt_index == 1:
+            if target == "revert-buffer" or (target == "save-buffer" and prompt_index == 2):
+                _invoke_prompt_target(session, runtime_case)
+                outcome = runtime_case["prompt_case"]
+                allowed = "r, c" if target == "revert-buffer" else "o, c"
+                guidance = runtime_case["prompt_text"] + "Allowed keys: " + allowed
+                if outcome == "accept":
+                    session.type("r" if target == "revert-buffer" else "o")
+                elif outcome == "cancel":
+                    _send_key(session, "C-g")
+                else:
+                    if outcome == "empty":
+                        session.key("RET")
+                    elif outcome == "tab":
+                        _send_key(session, "TAB")
+                    elif outcome == "history":
+                        _send_key(session, "M-p")
+                    else:
+                        session.type("x")
+                    _wait_exact(session, "minibuffer", guidance)
+                    if outcome in {"tab", "history"}:
+                        session.type("c")
+                    else:
+                        runtime_case["prompt_result_minibuffer"] = guidance
+                        runtime_case["reprompt_expected"] = guidance
+            elif runtime_case["prompt_case"] == "history" and target == "save-buffer" and prompt_index == 1:
                 _seed_pathless_save_history(session, runtime_case)
                 _invoke_prompt_target(session, runtime_case)
                 _send_key(session, "M-p")
@@ -482,7 +505,7 @@ def _run_files_prompt_scenario(binary, case):
                 raise AssertionError(f"{runtime_case['name']} unexpectedly created {target_path}")
             if target == "save-buffer" and prompt_index == 1:
                 output, code = _quit_after_discarding_buffer(
-                    session, "Discard changes to *scratch*? (d/c): "
+                    session, "Discard changes to *scratch*? [d]iscard [c]ancel "
                 )
             elif (target == "revert-buffer" and runtime_case["prompt_case"] != "accept") or (
                 target == "save-buffer"
@@ -490,7 +513,7 @@ def _run_files_prompt_scenario(binary, case):
                 and runtime_case["prompt_case"] != "accept"
             ):
                 output, code = _quit_after_discarding_buffer(
-                    session, "Save buffer.txt? (s/d/c): "
+                    session, "Save buffer.txt? [s]ave [d]iscard [c]ancel "
                 )
             else:
                 output, code = session.quit()
@@ -937,7 +960,7 @@ def _run_files_mutation_scenario(binary, case):
                     and runtime_case["mutation_case"] == "read-only"
                 ):
                     output, code = _quit_after_discarding_buffer(
-                        session, f"Save {path.name}? (s/d/c): "
+                        session, f"Save {path.name}? [s]ave [d]iscard [c]ancel "
                     )
                 else:
                     output, code = session.quit()
@@ -955,7 +978,7 @@ class _FilesR2Session(Session):
     def quit(self, timeout=DEFAULT_TIMEOUT):
         if self.discard_modified_buffer:
             return _quit_after_discarding_buffer(
-                self, "Save buffer.txt? (s/d/c): "
+                self, "Save buffer.txt? [s]ave [d]iscard [c]ancel "
             )
         return super().quit(timeout=timeout)
 
@@ -1154,7 +1177,7 @@ def _wait_save_some_prompt(session, path):
     _wait_exact(
         session,
         "minibuffer",
-        f"Save file {_display_path(path)}? (y, n, !, q, C-g)",
+        f"Save file {_display_path(path)}? [y]es [n]o [!]all [q]uit",
     )
 
 
@@ -1171,7 +1194,7 @@ def save_some_buffers_n(binary):
             session.type("n")
             session.wait_for_region_exact_text("minibuffer", "Saved 0 file(s)")
             session.assert_file_bytes(path, _SAVE_SOME_FIRST)
-            _quit_after_discarding_buffer(session, "Save buffer.txt? (s/d/c): ")
+            _quit_after_discarding_buffer(session, "Save buffer.txt? [s]ave [d]iscard [c]ancel ")
 
 
 @scenario(
@@ -1221,7 +1244,7 @@ def save_some_buffers_q(binary):
                 first_path, b"!alpha\n", "Saved 1 file(s)"
             )
             session.assert_file_bytes(second_path, _SAVE_SOME_SECOND)
-            _quit_after_discarding_buffer(session, "Save second.txt? (s/d/c): ")
+            _quit_after_discarding_buffer(session, "Save second.txt? [s]ave [d]iscard [c]ancel ")
 
 
 @scenario(
@@ -1241,13 +1264,12 @@ def save_some_buffers_external_change(binary):
             _wait_save_some_prompt(session, path)
             session.type("y")
             session.wait_for_region_text(
-                "minibuffer", "File changed on disk. Overwrite? (y/n): "
+                "minibuffer", "File changed on disk. [o]verwrite [c]ancel "
             )
-            session.type("n")
-            session.key("RET")
-            session.wait_for_region_exact_text("minibuffer", "Saved 0 file(s)")
+            session.type("c")
+            session.wait_for_region_exact_text("minibuffer", "Save cancelled")
             session.assert_file_bytes(path, _SAVE_SOME_EXTERNAL)
-            _quit_after_discarding_buffer(session, "Save buffer.txt? (s/d/c): ")
+            _quit_after_discarding_buffer(session, "Save buffer.txt? [s]ave [d]iscard [c]ancel ")
 
 
 @scenario(
@@ -1269,10 +1291,9 @@ def save_some_buffers_bang_external_change_y(binary):
             _wait_save_some_prompt(session, first_path)
             session.type("!")
             session.wait_for_region_text(
-                "minibuffer", "File changed on disk. Overwrite? (y/n): "
+                "minibuffer", "File changed on disk. [o]verwrite [c]ancel "
             )
-            session.type("y")
-            session.key("RET")
+            session.type("o")
             session.wait_for_prompted_file(
                 second_path, b"!beta\n", "Saved 2 file(s)"
             )
@@ -1305,6 +1326,6 @@ def save_some_buffers_multi_cancel(binary):
             session.assert_file_bytes(second_path, _SAVE_SOME_SECOND)
             _quit_after_discarding_buffer(
                 session,
-                "Save second.txt? (s/d/c): ",
-                "Save first.txt? (s/d/c): ",
+                "Save second.txt? [s]ave [d]iscard [c]ancel ",
+                "Save first.txt? [s]ave [d]iscard [c]ancel ",
             )
