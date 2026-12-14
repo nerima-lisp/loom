@@ -679,7 +679,7 @@ bindings available while allowing a mode-local binding to take precedence.
 ```
 
 Create and return a new, inactive minibuffer. `history`, when supplied, is a
-`cl-history-kit` history object driving Up/Down recall while active.
+`cl-history-kit` history object driving M-p/M-n recall while active.
 
 ### `minibuffer-active-p`
 
@@ -736,11 +736,11 @@ ignore this.
 ### `minibuffer-complete`
 
 ```lisp
-(loom:minibuffer-complete minibuffer candidates)
+(loom:minibuffer-complete minibuffer)
 ```
 
-Complete the active minibuffer input against `candidates` and return
-`minibuffer`.
+Complete the active minibuffer input against the completion function supplied
+to `minibuffer-activate` and return `minibuffer`.
 
 ### `minibuffer-handle-key`
 

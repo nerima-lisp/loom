@@ -13,8 +13,8 @@
       (expect (minibuffer-history-entries minibuffer)
               :to-equal '("latest"))))
   (it
-  "replaces an annotation registered under the same prompt name"
-  (let ((loom/core/minibuffer::*completion-annotations* nil)
+    "replaces an annotation registered under the same prompt name"
+    (let ((loom/core/minibuffer::*completion-annotations* nil)
         (minibuffer (make-minibuffer)))
     (loom/core/minibuffer:register-completion-annotation
      :test/first "Prompt: " (lambda (candidate) (concatenate 'string "old " candidate)))
@@ -25,7 +25,17 @@
             :to-equal "new item")
     (minibuffer-activate minibuffer "Other: ")
     (expect (loom/core/minibuffer:minibuffer-completion-annotation minibuffer "item")
-            :to-be nil)))
+            :to-be nil)) (let ((loom/core/minibuffer::*completion-annotations* nil)
+          (minibuffer (make-minibuffer)))
+      (loom/core/minibuffer:register-completion-annotation
+       :test/empty "Empty: "
+       (lambda (candidate)
+         (declare (ignore candidate))
+         nil))
+      (minibuffer-activate minibuffer "Empty: ")
+      (expect (loom/core/minibuffer:minibuffer-completion-annotation
+               minibuffer "item")
+              :to-be nil)))
 
   (it
     "returns a snapshot that can be changed independently"

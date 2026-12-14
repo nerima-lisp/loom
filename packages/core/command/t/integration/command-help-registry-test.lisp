@@ -53,7 +53,40 @@
             :to-equal "C-x C-f  Open a file")))
   (it "returns no candidates for an unknown prefix"
     (expect (loom/core/command:command-completion-names "does-not-exist")
-            :to-equal nil)))
+            :to-equal nil)) (it
+    "formats every optional key and help combination"
+    (let ((loom/core/command::*registered-command-specs* nil))
+      (loom/core/command:register-command-spec
+       :test "test/key-help" "key-help" (function identity)
+       :keys (list (list (list :control (code-char 120))))
+       :keymap :global :help "Open file"
+       :mutates nil :prompts nil :needs-region nil :external nil :modes (list :all))
+      (loom/core/command:register-command-spec
+       :test "test/key-prefix" "key-prefix" (function identity)
+       :keys (list (list (list :control (code-char 98))))
+       :keymap :global :help "C-b buffer"
+       :mutates nil :prompts nil :needs-region nil :external nil :modes (list :all))
+      (loom/core/command:register-command-spec :test "test/key-only" "key-only" (function identity) :keys (list (list (list :control (code-char 107)))) :keymap :global :mutates nil :prompts nil :needs-region nil :external nil :modes (list :all))
+      (loom/core/command:register-command-spec
+       :test "test/help-only" "help-only" (function identity)
+       :help "Switch buffer"
+       :mutates nil :prompts nil :needs-region nil :external nil :modes (list :all))
+      (loom/core/command:register-command-spec
+       :test "test/neither" "neither" (function identity)
+       :mutates nil :prompts nil :needs-region nil :external nil :modes (list :all))
+      (expect (loom/core/command:command-spec-annotation
+               (loom/core/command:find-extended-command-spec "key-help"))
+              :to-equal "C-x  Open file")
+      (expect (loom/core/command:command-spec-annotation
+               (loom/core/command:find-extended-command-spec "key-prefix"))
+              :to-equal "C-b buffer")
+      (expect (loom/core/command:command-spec-annotation (loom/core/command:find-extended-command-spec "key-only")) :to-equal "C-k")
+      (expect (loom/core/command:command-spec-annotation
+               (loom/core/command:find-extended-command-spec "help-only"))
+              :to-equal "Switch buffer")
+      (expect (loom/core/command:command-spec-annotation
+               (loom/core/command:find-extended-command-spec "neither"))
+              :to-be nil))))
 
 (describe
   "help summary message"

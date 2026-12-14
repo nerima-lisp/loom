@@ -53,7 +53,7 @@ as a string. Returns an empty string when MINIBUFFER is not active."
 (progn
   (defvar *completion-annotations* nil)
   (defun register-completion-annotation (owner name renderer)
-    "Register OWNER's RENDERER for prompt NAME, replacing the same name."
+    "Register a renderer for prompt NAME, replacing the same name. RENDERER runs while candidates are drawn and must not perform I/O."
     (check-type owner keyword)
     (check-type name string)
     (check-type renderer function)

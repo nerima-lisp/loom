@@ -6,9 +6,7 @@
 ;; https://www.gnu.org/software/emacs/manual/html_node/emacs/Completion-Options.html
 ;; Icomplete documents vertical minibuffer candidate display.
 ;; https://www.gnu.org/software/emacs/manual/html_node/emacs/Icomplete.html
-(describe
- "minibuffer candidate renderer"
- (it
+(describe "minibuffer candidate renderer" (it
   "draws candidates vertically through the registered render hook without changing the buffer completion popup"
   (let* ((buffer (loom/core/buffer:make-buffer :initial-content ""))
          (window-tree (loom/core/window-tree:make-window-tree buffer 80 24))
@@ -290,4 +288,17 @@
           (expect (list x y visible-p) :to-equal '(8 1 t)))
         (multiple-value-bind (x y visible-p)
             (loom/core/editor-session:frame-snapshot-cursor snapshot)
-          (expect (list x y visible-p) :to-equal '(nil nil nil)))))))
+          (expect (list x y visible-p) :to-equal '(nil nil nil)))))) (it
+  "highlights repeated input characters at separate candidate positions"
+  (let ((minibuffer (loom/core/minibuffer:make-minibuffer)))
+    (loom/core/minibuffer:minibuffer-activate minibuffer "Input: ")
+    (loop for character across "ll"
+          do (loom/core/minibuffer:minibuffer-handle-key
+              minibuffer
+              (cl-tty-kit:make-key-event :type :character :code character)))
+    (let ((operations
+            (loom/feature/minibuffer-ui::%candidate-operations
+             minibuffer "balloon" t 10 3 20)))
+      (expect (mapcar (function loom/core/editor-session:render-operation-x)
+                      (cddr operations))
+              :to-equal (list 12 13))))))
