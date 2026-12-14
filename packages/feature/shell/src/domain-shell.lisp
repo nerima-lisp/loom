@@ -9,8 +9,7 @@
 
 COMMAND is the command string passed to the shell.  DIRECTORY is the
 canonical directory in which it ran.  OUTPUT contains captured stdout.
-ERROR-OUTPUT contains captured stderr unless the command timed out; on
-timeout, it contains a timeout diagnostic instead."
+ERROR-OUTPUT contains captured stderr and, on timeout, a diagnostic."
   command
   directory
   output

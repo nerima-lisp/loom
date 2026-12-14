@@ -26,8 +26,10 @@
      :output (or (process-kit:process-result-stdout process-result) "")
      :error-output
      (if timed-out-p
-         (format nil "Command timed out after ~,3F seconds.~%"
-                 timeout-seconds)
+         (concatenate 'string
+                      (or (process-kit:process-result-stderr process-result) "")
+                      (format nil "Command timed out after ~,3F seconds.~%"
+                              timeout-seconds))
          (or (process-kit:process-result-stderr process-result) ""))
      :exit-code
      (cond (timed-out-p 124)

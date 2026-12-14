@@ -12,7 +12,14 @@
   (it "rejects invalid command options"
     (signals type-error (run-shell-command 42))
     (signals type-error (run-shell-command "true" :timeout-seconds -1))
-    (signals type-error (run-shell-command "true" :input 42))))
+    (signals type-error (run-shell-command "true" :input 42)))
+  (it "retains both streams on timeout"
+    (let ((result (run-shell-command "printf before-out; printf before-err >&2; sleep 2"
+                                     :timeout-seconds 0.5)))
+      (expect (shell-command-result-exit-code result) :to-equal 124)
+      (expect (shell-command-result-output result) :to-contain "before-out")
+      (expect (shell-command-result-error-output result) :to-contain "before-err")
+      (expect (shell-command-result-error-output result) :to-contain "timed out"))))
 
 (describe
   "shell command results"
