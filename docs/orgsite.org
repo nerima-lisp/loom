@@ -1,0 +1,44 @@
+#+TITLE: loom
+#+DESCRIPTION: Terminal text editor with Emacs-like keybindings
+#+SITE_URL: https://nerima-lisp.github.io/loom/
+#+REPO_URL: https://github.com/nerima-lisp/loom
+
+- [[file:src/index.org][Home]]
+- [[file:src/getting-started.org][Getting Started]]
+- Guide
+  - [[file:src/guide/core-concepts.org][Core Concepts]]
+  - [[file:src/guide/release-archive-installation.org][Release Archive Installation]]
+- Reference
+  - [[file:src/reference/api.org][API]]
+  - [[file:src/reference/api/features.org][Feature APIs]]
+  - [[file:src/reference/architecture.org][Architecture]]
+- Project
+  - [[file:src/project/development.org][Development]]
+  - [[file:src/project/roadmap.org][Roadmap]]
+  - [[file:src/notes/daily-driver-checklist.org][Daily-driver Checklist]]
+- Notes
+  - [[file:src/notes/command-path-scenarios.org][Adding R1–R3 command-path E2E scenarios]]
+  - [[file:src/notes/coverage-exclusion-ledger.org][Coverage exclusion ledger]]
+  - [[file:src/notes/defect-causes.org][欠陥原因の調査]]
+  - [[file:src/notes/design-core-and-slices.org][W1/W2 core分割とslice-state設計]]
+  - [[file:src/notes/design/index.org][loom 機能デザイン（実装への引き継ぎ）]]
+  - [[file:src/notes/design/claude-code-prompts.org][Claude Code への依頼文]]
+  - [[file:src/notes/design/daily-driver-v0.2.org][v0.2「日常使い版」の合格基準と作業計画]]
+  - [[file:src/notes/design/decisions.org][決定と未決事項]]
+  - [[file:src/notes/design/roadmap-v0.3-v0.5.org][v0.3〜v0.5 の提案（設計メモ・未着手）]]
+  - WP
+    - [[file:src/notes/design/wp/wp0-manual-checks.org][WP0 手動チェック5行]]
+    - [[file:src/notes/design/wp/wp1-recover.org][WP1 退避からの復元]]
+    - [[file:src/notes/design/wp/wp2-eval-interrupt.org][WP2 評価の中断]]
+    - [[file:src/notes/design/wp/wp3-file-tree-scroll.org][WP3 file-tree のスクロール]]
+    - [[file:src/notes/design/wp/wp4-buffer-list-save-some.org][WP4 C-x C-b（list-buffers）と C-x s（save-some-buffers）]]
+    - [[file:src/notes/design/wp/wp5-basic-editing.org][WP5 Emacs 基本編集（WP5a 基本編集5種、WP5b M-z）]]
+    - [[file:src/notes/design/wp/wp6-cl-multiline-highlight.org][WP6 CL の複数行ハイライト]]
+    - [[file:src/notes/design/wp/wp7-lsp-server-requests.org][WP7 LSP サーバ要求への応答]]
+  - [[file:src/notes/release-v0.1.0.org][loom v0.1.0]]
+  - [[file:src/notes/release-v0.2.0.org][loom v0.2.0]]
+  - [[file:src/notes/requirements-daily-driver.org][要件定義: loom を日常使用に載せる]]
+  - [[file:src/notes/requirements-modern-editor.org][要件定義: loom を EDITOR=loom で日常使いできるモダンエディタにする]]
+  - [[file:src/notes/verification-ledger.org][検証台帳]]
+  - [[file:src/notes/verification-plan.org][検証計画: 端末操作、外部プロセス、手動確認]]
+  - [[file:src/notes/w2c-move-plan.org][W2c 移設計画]]

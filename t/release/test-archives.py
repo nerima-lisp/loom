@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "loom-v0.2.0-x86_64-linux"
 CONTENTS = {
-    "INSTALL.md": b"Fixture installation instructions\n",
+    "INSTALL.org": b"Fixture installation instructions\n",
     "LICENSE": b"Fixture license\n",
     "closure-paths": b"/nix/store/fixture-loom\n",
     "loom.closure": b"fixture closure\x00\xff",
@@ -222,8 +222,11 @@ class PackageTests(unittest.TestCase):
         executable = self.package / "bin/loom"
         executable.write_text("#!/usr/bin/env bash\nexit 0\n")
         executable.chmod(0o700)
-        for filename in ("INSTALL.md", "LICENSE"):
-            (self.root / filename).write_bytes(CONTENTS[filename])
+        (self.root / "docs/src/guide").mkdir(parents=True)
+        (self.root / "docs/src/guide/release-archive-installation.org").write_bytes(
+            CONTENTS["INSTALL.org"]
+        )
+        (self.root / "LICENSE").write_bytes(CONTENTS["LICENSE"])
         self.output = self.root / "dist"
         self.output.mkdir()
         stub_directory = self.root / "stub-bin"
@@ -301,7 +304,7 @@ class PackageTests(unittest.TestCase):
         self.assertIsNone(helper.unpack(archive, destination))
         directory = destination / NAME
         self.assertEqual({path.name for path in directory.iterdir()}, set(CONTENTS))
-        for filename in ("INSTALL.md", "LICENSE"):
+        for filename in ("INSTALL.org", "LICENSE"):
             self.assertEqual((directory / filename).read_bytes(), CONTENTS[filename])
         for filename in ("store-path", "closure-paths"):
             self.assertEqual((directory / filename).read_text(), f"{self.package}\n")

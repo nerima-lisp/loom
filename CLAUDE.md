@@ -6,9 +6,9 @@ loom は SBCL 上の Emacs 風ターミナルエディタ。作者が `EDITOR=lo
 
 ## まず読む
 
-- `docs/src/project/development.md`（ビルド・テスト・jj の作法。このファイルより優先）
-- `docs/src/reference/architecture.md`（core とスライスの境界）
-- `docs/src/notes/command-path-scenarios.md`（受け入れ導線の書き方）
+- `docs/src/project/development.org`（ビルド・テスト・jj の作法。このファイルより優先）
+- `docs/src/reference/architecture.org`（core とスライスの境界）
+- `docs/src/notes/command-path-scenarios.org`（受け入れ導線の書き方）
 
 ## 進め方
 
@@ -56,7 +56,7 @@ nix fmt -- --ci
 
 ## してはいけないこと
 
-- `docs/src/notes/daily-driver-checklist.md` の `Author result` 列を埋める（作者の実機観測だけが証拠）
+- `docs/src/notes/daily-driver-checklist.org` の `Author result` 列を埋める（作者の実機観測だけが証拠）
 - git でコミット・ブランチ操作をする（記録は jj、git は読み取りだけ）
 - `main` へ push する。依頼が明示した bookmark 以外に push する
 - 他のセッションの jj workspace を動かす・消す
@@ -64,7 +64,7 @@ nix fmt -- --ci
 
 ## v0.3〜v0.5 の作業中の規則
 
-- 各タスクの依頼文が指す仕様ファイルを基準とする。`docs/src/notes/design/decisions.md` の Q1〜Q9 は作者の決定済み。設定は一切追加せず、`init.lisp` の新しい変数、新しいオプション、環境変数による切り替えを追加しない。
+- 各タスクの依頼文が指す仕様ファイルを基準とする。`docs/src/notes/design/decisions.org` の Q1〜Q9 は作者の決定済み。設定は一切追加せず、`init.lisp` の新しい変数、新しいオプション、環境変数による切り替えを追加しない。
 - 無人実行の進行役は、担当が CI を緑にした `wp/<タスク ID>` を main に着地させてよい。担当は `wp/<タスク ID>` の bookmark だけを push し、`gh workflow run CI --ref wp/<タスク ID>` で CI を流す。担当は main に push しない。
 - 依存キットの PR の結合・タグ・リリース公開と、loom の v0.3.0・v0.4.0・v0.5.0 のタグ・リリース公開は、進行役が行う。
 - `:help-order` は 50〜62 を使う。ローカルコマンドは `:help nil`。

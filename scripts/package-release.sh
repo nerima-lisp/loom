@@ -31,7 +31,8 @@ done < "$directory/closure-paths"
 [[ ${#paths[@]} -gt 0 ]]
 # Export does not include references automatically; pass the entire closure.
 nix-store --export "${paths[@]}" > "$directory/loom.closure"
-cp INSTALL.md LICENSE "$directory/"
+cp docs/src/guide/release-archive-installation.org "$directory/INSTALL.org"
+cp LICENSE "$directory/"
 tar -czf - -C "$output" "$name" > "$output/$name.tar.gz"
 (
   cd "$output"

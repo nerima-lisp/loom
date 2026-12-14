@@ -19,7 +19,7 @@ SCENARIO_EXECUTION_TIMEOUT_SECONDS = (
 # the largest r9/daily elapsed_seconds over five full E2E runs on each OS.
 # elapsed_seconds excludes the cleanup reserve, so the doubled value bounds
 # execution and the usual reserve is added on top. The runs are recorded in
-# docs/src/notes/verification-ledger.md.
+# docs/src/notes/verification-ledger.org.
 R9_SCENARIO_EXECUTION_TIMEOUT_SECONDS = 33.892
 R9_SCENARIO_TIMEOUT_SECONDS = (
     R9_SCENARIO_EXECUTION_TIMEOUT_SECONDS + SCENARIO_CLEANUP_TIMEOUT_SECONDS

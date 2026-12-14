@@ -5,7 +5,13 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     cl-nix-forge = {
-      url = "github:nerima-lisp/cl-nix-forge/v0.6.1";
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -98,7 +104,6 @@
       inputs.cl-concurrent-kit.follows = "cl-concurrent-kit";
       inputs.cl-date-kit.follows = "cl-date-kit";
       inputs.cl-host-kit.follows = "cl-host-kit";
-      inputs.cl-nix-forge.follows = "cl-nix-forge";
       inputs.cl-parser-kit.follows = "cl-parser-kit";
       inputs.cl-regex-kit.follows = "cl-regex-kit";
       inputs.cl-weave.follows = "cl-weave";
@@ -117,6 +122,7 @@
       self,
       nixpkgs,
       cl-nix-forge,
+      orgsite,
       cl-weave,
       paredit-cli,
       cl-tty-kit,
@@ -156,6 +162,7 @@
               ".asd"
               ".lisp"
               ".md"
+              ".org"
               ".nix"
               ".patch"
               ".yml"
@@ -410,10 +417,7 @@
 
       docs = {
         root = ./docs;
-        fileset = lib.fileset.unions [
-          ./docs/mkdocs.yml
-          ./docs/src
-        ];
+        orgsite = orgsite;
       };
 
       treefmt.evalModule = treefmt-nix.lib.evalModule;
@@ -435,7 +439,6 @@
         [
           cl-weave.packages.${ctx.system}.default
           paredit-cli.packages.${ctx.system}.default
-          nixpkgs.legacyPackages.${ctx.system}.python3Packages.mkdocs-material
           (pkgs.python3.withPackages (ps: [ ps.pyte ]))
           loom-test
           loom-coverage

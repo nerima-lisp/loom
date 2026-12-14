@@ -19,7 +19,7 @@ def unpack(archive: Path, destination: Path) -> None:
         raise ValueError("Checksum must match this archive and its filename")
 
     name = archive.name.removesuffix(".tar.gz")
-    files = {"INSTALL.md", "LICENSE", "closure-paths", "loom.closure", "store-path"}
+    files = {"INSTALL.org", "LICENSE", "closure-paths", "loom.closure", "store-path"}
     expected = {name} | {f"{name}/{filename}" for filename in files}
     with tarfile.open(archive, "r:gz") as source:
         members = source.getmembers()
