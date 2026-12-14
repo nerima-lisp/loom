@@ -216,4 +216,8 @@
    :state "file name containing glob characters and a backslash" :outcome "file-tree opens the file"
    :observe (:screen_text)
    :scenario "lifecycle/recovery-special-name-file-tree")
+  (:id "v03-f2:quit-discard" :commands (:save-buffers-kill-terminal)
+   :rule :r2 :lane "W3-2" :entry "C-x C-c"
+   :state "modified scratch buffer" :outcome "RET prompts again; C-g cancels; d discards"
+   :observe (:screen_text) :scenario "v03_f2_quit_discard")
 )
