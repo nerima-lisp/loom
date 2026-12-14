@@ -80,6 +80,7 @@
     ("LOOM/FEATURE/SESSION" ("feature/session")
      (:domain :application :infrastructure)
      "packages/feature/session/src/package.lisp")
+    ("LOOM/FEATURE/STARTUP-SCREEN" ("feature/startup-screen") (:application :infrastructure) "packages/feature/startup-screen/src/package.lisp")
     ("LOOM/FEATURE/USER-INIT" ("feature/user-init") (:application :infrastructure)
      "packages/feature/user-init/src/package.lisp")
     ("LOOM/FEATURE/LSP" ("feature/lsp") (:domain :application :infrastructure)
@@ -1558,7 +1559,7 @@
               (lambda (record)
                 (search "/command-specs-" (boundary-record-path record)))
               records)))
-      (expect (length spec-records) :to-equal 40)
+      (expect (length spec-records) :to-equal 41)
       (expect (every
                (lambda (record)
                  (uiop:string-prefix-p "packages/"
