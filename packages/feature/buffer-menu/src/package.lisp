@@ -55,6 +55,7 @@
                 #:major-mode-keymap
                 #:major-mode-name)
   (:export #:list-buffers
+           #:buffer-menu-link-spans
            #:buffer-menu-next-line
            #:buffer-menu-previous-line
            #:buffer-menu-this-window

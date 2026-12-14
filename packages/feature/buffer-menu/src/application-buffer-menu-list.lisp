@@ -49,6 +49,21 @@
            (and path (if (pathnamep path) (namestring path) path))
            home))))
 
+(defun buffer-menu-link-spans (buffer line text)
+  "Return ((START END PATH)) when row LINE of the *Buffer List* BUFFER, whose
+text is TEXT, ends with the path of the file its buffer visits; otherwise NIL.
+START and END are character columns of the displayed path in TEXT."
+  (let* ((state (gethash buffer *buffer-menu-states*))
+         (entries (and state (buffer-menu-state-entries state)))
+         (listed (and entries (< -1 line (length entries)) (aref entries line)))
+         (path (and listed (buffer-path listed)))
+         (path (if (pathnamep path) (namestring path) path))
+         (shown (and path (buffer-menu-abbreviate-path path (%buffer-menu-home))))
+         (start (and shown (- (length text) (length shown)))))
+    (when (and start (plusp (length shown)) (<= 0 start)
+               (string= shown text :start2 start))
+      (list (list start (length text) path)))))
+
 (defun %replace-buffer-menu-text (list-buffer text)
   (buffer-set-read-only list-buffer nil)
   (unwind-protect
