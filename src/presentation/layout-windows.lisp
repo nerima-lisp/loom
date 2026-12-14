@@ -18,8 +18,5 @@
 (defparameter +layout-region-style+ (quote (:face :region))
   "Style marking the active region.")
 
-(defparameter +layout-diagnostic-style+ (quote (:face :diagnostic))
-  "Style marking text covered by an LSP diagnostic.")
-
 (defvar *layout-trace-last-entry* nil)
 (defvar *layout-trace-last-warning-entry* nil)

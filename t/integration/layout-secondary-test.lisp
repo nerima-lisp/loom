@@ -186,6 +186,25 @@
       (let ((span (loom::%layout-lsp-diagnostic-span buffer diagnostic)))
         (expect (list (buffer-span-start span) (buffer-span-end span))
                 :to-equal '(5 6)))))
+  (it
+    "clips the diagnostic summary at the window edge"
+    (let* ((state (%fresh-layout-state :width 14 :height 4 :renderer-width 20
+                                       :additional-slices (list :feature/lsp)))
+           (window (%layout-window state))
+           (buffer (make-buffer :name "main.nix" :path "/tmp/main.nix" :initial-content "alpha"))
+           (diagnostic (make-lsp-diagnostic
+                        (make-lsp-range (make-lsp-position 0 0) (make-lsp-position 0 5))
+                        "first error" :severity 1))
+           (session (%layout-install-diagnostics state buffer (list diagnostic))))
+      (unwind-protect
+           (progn
+             (window-set-buffer window buffer)
+             (let ((*editor-state* state))
+               (loom::%layout-draw-diagnostics (editor-state-renderer state) window 0))
+             (let ((row (cl-tty-kit:screen-row-string (%layout-screen state) 0)))
+               (expect (subseq row 7 14) :to-equal "first e")
+               (expect (subseq row 14 20) :to-equal "      ")))
+        (lsp-session-stop session))))
 
   (it
     "maps UTF-16 diagnostic positions after a supplementary character"

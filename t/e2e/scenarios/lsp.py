@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shlex
 import signal
 import shutil
@@ -101,7 +102,7 @@ def _warm_up_typescript_server(session, pid):
         minibuffer = session.region_contents("minibuffer")
         if _typescript_hover_visible(session):
             session.assert_external_state(
-                "TypeScript hover contains targetValue", _typescript_hover_visible(session),
+                "TypeScript hover declaration", "const targetValue: 1" in _typescript_hover_lines(session),
                 True, purpose="precondition",
             )
             _assert_typescript_server_running(
@@ -128,11 +129,23 @@ def _warm_up_typescript_server(session, pid):
     session.wait_for_region_cursor("body", 0, index=0)
 
 
+def _typescript_hover_lines(session):
+    rows = session.region_contents("body").splitlines()
+    for index, row in enumerate(rows):
+        for border in re.finditer(r"\+-+\+", row):
+            left, right = border.start(), border.end() - 1
+            contents = []
+            for inner in rows[index + 1:]:
+                if inner[left:right + 1] == border.group():
+                    return contents
+                if len(inner) <= right or inner[left] != "|" or inner[right] != "|":
+                    break
+                contents.append(inner[left + 1:right].rstrip())
+    return []
+
+
 def _typescript_hover_visible(session):
-    return any(
-        row.count("|") >= 2 and "targetValue" in row.split("|", 2)[1]
-        for row in session.region_contents("body").splitlines()
-    )
+    return any("targetValue" in line for line in _typescript_hover_lines(session))
 
 
 def _move_to_buffer_position(session, line, column):
@@ -1032,7 +1045,7 @@ def lsp_typescript_hover_completion_success(binary):
             session.wait_until(lambda _screen: _typescript_hover_visible(session),
                                what="TypeScript hover box")
             session.assert_external_state(
-                "TypeScript hover contains targetValue", _typescript_hover_visible(session), True
+                "TypeScript hover declaration", "const targetValue: 1" in _typescript_hover_lines(session), True
             )
             _assert_typescript_server_running(session, pid, "lsp-hover-at-point")
 

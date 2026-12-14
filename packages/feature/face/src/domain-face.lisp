@@ -21,7 +21,6 @@
           (:file-tree-selected :reverse)
           (:matching-paren :bold (:bg :purple) (:fg :background))
           (:region (:bg :selection) (:fg :foreground))
-          (:diagnostic (:bg :red) (:fg :background))
           (:completion (:bg :floating) (:fg :foreground))
           (:completion-selected :bold (:bg :selection) (:fg :foreground))
           (:isearch-match (:bg :yellow) (:fg :background))

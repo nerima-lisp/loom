@@ -368,7 +368,9 @@ not perform I/O or start processes."
                #'<
                :key
                (lambda (hook)
-                 (%session-hook-owner-index (car hook)))))
+                 (if (and (eq kind :key-input) (eq (car hook) :feature/lsp))
+                     -1
+                     (%session-hook-owner-index (car hook))))))
 
 (defun %validate-session-hook-result (kind value)
   (case kind

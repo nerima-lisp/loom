@@ -86,6 +86,33 @@
       (expect (minibuffer-message-string
                (editor-state-minibuffer *editor-state*))
               :to-equal "No hover information")))
+  (it
+    "keeps hover and completion exclusive when replies arrive"
+    (%with-lsp-navigation (transport session buffer)
+      (loom/feature/lsp:lsp-completion-at-point)
+      (let ((completion-id (%lsp-last-request-id transport)))
+        (loom/feature/lsp:lsp-hover-at-point)
+        (%fake-push-and-drain
+         transport session
+         (format nil "{\"jsonrpc\":\"2.0\",\"id\":~D,\"result\":{\"contents\":\"hover\"}}"
+                 (%lsp-last-request-id transport)))
+        (expect (loom/feature/lsp:lsp-hover-display (editor-state-session *editor-state*))
+                :to-be-truthy)
+        (%fake-push-and-drain
+         transport session
+         (format nil "{\"jsonrpc\":\"2.0\",\"id\":~D,\"result\":[{\"label\":\"foobar\"}]}"
+                 completion-id))
+        (expect (editor-state-completion *editor-state*) :to-be-truthy)
+        (expect (loom/feature/lsp:lsp-hover-display (editor-state-session *editor-state*))
+                :to-be nil)
+        (loom/feature/lsp:lsp-hover-at-point)
+        (%fake-push-and-drain
+         transport session
+         (format nil "{\"jsonrpc\":\"2.0\",\"id\":~D,\"result\":{\"contents\":\"again\"}}"
+                 (%lsp-last-request-id transport)))
+        (expect (fourth (loom/feature/lsp:lsp-hover-display (editor-state-session *editor-state*)))
+                :to-equal "again")
+        (expect (editor-state-completion *editor-state*) :to-be nil))))
 
   (it
     "reports a server error instead of leaving the request hanging"

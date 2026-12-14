@@ -864,7 +864,9 @@ the mode line or another footer in the remaining window rows."
                (visible-end (buffer-narrow-end-offset buffer))
                (clipped-start (max start-offset visible-start))
                (clipped-end (min end-offset visible-end)))
-          (when (< clipped-start clipped-end)
+          (when (or (< clipped-start clipped-end)
+                    (and (= start-offset end-offset)
+                         (<= visible-start start-offset visible-end)))
             (make-buffer-span clipped-start clipped-end)))
       (error () nil))))
 
@@ -892,7 +894,7 @@ the mode line or another footer in the remaining window rows."
             (loop for line from (max first (loom/core/window-tree:window-scroll-line window))
                   to (min last (+ (loom/core/window-tree:window-scroll-line window)
                                   (%layout-window-content-height window)))
-                  unless (and (= line last) (zerop last-column))
+                  unless (and (= line last) (zerop last-column) (/= first last))
                     do (setf (gethash line line-best) diagnostic))))))
     (maphash
      (lambda (line diagnostic)
