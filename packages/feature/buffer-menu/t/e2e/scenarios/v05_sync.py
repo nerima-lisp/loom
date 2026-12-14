@@ -105,3 +105,32 @@ def refused(binary):
         TerminalReplies.full(mode_2026=0),
         lambda session, _path, data: _assert_unwrapped(session, data),
     )
+
+
+@scenario("v05_sync_wrapped_path", commands=["list-buffers"])
+def wrapped_path(binary):
+    with tempfile.TemporaryDirectory(prefix="loom-sync-") as directory:
+        deep = os.path.join(os.path.realpath(directory), "d" * 70, "e" * 70, "f" * 70)
+        os.makedirs(deep)
+        path = os.path.join(deep, "wrapped.txt")
+        with open(path, "wb") as handle:
+            handle.write(b"alpha\n")
+        with Session(
+            binary, [path], auto_probe=False, terminal=TerminalReplies.full(), columns=40, rows=12
+        ) as session:
+            session.wait_ready()
+            settle(session)
+            offset = len(session.output_bytes)
+            session.extended_command("list-buffers")
+            session.wait_for_text("*Buffer List*")
+            session.key(keys.ctrl("x") + keys.text("o"))
+            session.extended_command("toggle-truncate-lines")
+            settle(session)
+            found = links(session.output_bytes[offset:])
+            session.assert_external_state("the wrapped path is linked", bool(found), True)
+            session.assert_external_state(
+                "every link covers only characters of the path",
+                all(text in path for _target, text, _uri in found),
+                True,
+            )
+            _quit(session)

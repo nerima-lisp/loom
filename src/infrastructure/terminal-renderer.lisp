@@ -21,12 +21,13 @@
     (presented-links nil :type list))
 
   (defstruct (%loom-renderer-link
-              (:constructor %make-loom-renderer-link (x y width uri))
+              (:constructor %make-loom-renderer-link (x y width uri text))
               (:copier nil))
     (x 0 :type fixnum :read-only t)
     (y 0 :type fixnum :read-only t)
     (width 1 :type fixnum :read-only t)
-    (uri "" :type string :read-only t))
+    (uri "" :type string :read-only t)
+    (text nil :type (or null string) :read-only t))
 
   (defun %loom-renderer-glyph-key (renderer x y)
     (+ x (* y (cl-tty-kit:renderer-width
@@ -292,6 +293,40 @@ with no change writes nothing. Returns RENDERER."
 (defun %loom-renderer-link-close ()
   (format nil "~C]8;;~C\\" (code-char 27) (code-char 27)))
 
+(defun %loom-renderer-cell-advance (renderer cell glyph)
+  "Return how many columns the screen CELL, or its GLYPH overlay, occupies.
+A wide character already covers its spacer cell."
+  (cond (glyph (%loom-renderer-glyph-width glyph))
+        ((= 2 (loom-renderer-string-width
+               renderer (string (cl-tty-kit:cell-char cell))))
+         2)
+        (t 1)))
+
+(defun %loom-renderer-link-intact-p (renderer link)
+  "True when the screen still shows the text LINK was recorded for, so a popup
+drawn over the linked cells does not inherit the link."
+  (let ((expected (%loom-renderer-link-text link)))
+    (or (null expected)
+        (let ((screen (cl-tty-kit:renderer-screen
+                       (%loom-renderer-cl-tty-renderer renderer)))
+              (glyphs (%loom-renderer-glyphs renderer))
+              (y (%loom-renderer-link-y link))
+              (index 0))
+          (loop with column = (%loom-renderer-link-x link)
+                with end = (+ column (%loom-renderer-link-width link))
+                while (< column end)
+                always (let* ((glyph (gethash
+                                      (%loom-renderer-glyph-key renderer column y)
+                                      glyphs))
+                              (cell (cl-tty-kit:screen-cell screen column y)))
+                         (prog1 (or glyph
+                                    (and (< index (length expected))
+                                         (char= (cl-tty-kit:cell-char cell)
+                                                (char expected index))))
+                           (incf index)
+                           (incf column (%loom-renderer-cell-advance
+                                         renderer cell glyph)))))))))
+
 (defun %loom-renderer-write-link-cells (renderer link stream)
   "Rewrite LINK's cells inside an OSC 8 hyperlink, leaving their text and
 style unchanged."
@@ -321,7 +356,7 @@ style unchanged."
                    (write-char (cl-tty-kit:cell-char cell) stream))
                (unless (zerop (length style))
                  (write-string (cl-tty-kit:ansi-reset-style) stream))
-               (incf column (if glyph (%loom-renderer-glyph-width glyph) 1))))
+               (incf column (%loom-renderer-cell-advance renderer cell glyph))))
     (write-string (%loom-renderer-link-close) stream)))
 
 (defun %loom-renderer-links-same-p (left right)
@@ -345,7 +380,8 @@ regions differs from the last frame's; an idle frame writes nothing."
       (when links
         (write-string (cl-tty-kit:ansi-save-cursor) stream)
         (dolist (link links)
-          (%loom-renderer-write-link-cells renderer link stream))
+          (when (%loom-renderer-link-intact-p renderer link)
+            (%loom-renderer-write-link-cells renderer link stream)))
         (write-string (cl-tty-kit:ansi-restore-cursor) stream)))
     (setf (%loom-renderer-presented-links renderer) links)))
 
@@ -354,14 +390,16 @@ regions differs from the last frame's; an idle frame writes nothing."
   (setf (%loom-renderer-links renderer) nil)
   renderer)
 
-(defun loom-renderer-add-link (renderer x y width uri)
+(defun loom-renderer-add-link (renderer x y width uri &optional text)
   "Record that the WIDTH cells starting at (X, Y) are a hyperlink to URI.
 The cells keep their text and style; PRESENT rewrites them inside an OSC 8
-sequence. Cells outside the screen are clipped. Returns RENDERER."
+sequence. Cells outside the screen are clipped. When TEXT is given, the
+link is written only while the screen still shows those characters, one per
+cell (a wide character's spacer has none). Returns RENDERER."
   (let ((width (min width (- (loom-renderer-width renderer) x))))
     (when (and (<= 0 x) (<= 0 y) (< y (loom-renderer-height renderer))
                (plusp width))
-      (push (%make-loom-renderer-link x y width uri)
+      (push (%make-loom-renderer-link x y width uri text)
             (%loom-renderer-links renderer))))
   renderer)
 

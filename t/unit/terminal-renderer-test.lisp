@@ -351,3 +351,41 @@ BUFFER-LINE, not point/mark/undo state."
       (expect (%present-output renderer) :to-equal "")
       (loom-renderer-clear-links renderer)
       (expect (search "]8;" (%present-output renderer)) :to-be-falsy))))
+
+(describe
+  "loom-renderer hyperlinks over wide characters"
+  (it-each
+      ((("あXY") 0 4 "あXY")
+       (("XあY") 1 3 "あY")
+       (("😀XY") 0 4 "😀XY"))
+      "rewrites ~S without a spacer after the wide character"
+      (text start width expected)
+    (let* ((renderer (make-loom-renderer 8 1))
+           (escape (string (code-char 27)))
+           (opening (format nil "~A]8;;file:///x~A\\" escape escape))
+           (closing (format nil "~A]8;;~A\\" escape escape)))
+      (loom-renderer-write-string renderer 0 0 (first text))
+      (loom-renderer-add-link renderer start 0 width "file:///x")
+      (let* ((frame (%present-output renderer))
+             (from (+ (search opening frame) (length opening)))
+             (inside (subseq frame from (search closing frame :start2 from))))
+        (expect (remove-if (lambda (character) (char= character (code-char 27)))
+                           inside)
+                :to-contain expected)
+        (expect (search (format nil "~A ~A" (subseq expected 0 1)
+                                (subseq expected 1 2))
+                        inside)
+                :to-be-falsy)))))
+
+(describe
+  "loom-renderer hyperlinks under overdrawn cells"
+  (it "links a region whose cells still show the recorded text"
+    (let ((renderer (make-loom-renderer 8 1)))
+      (loom-renderer-write-string renderer 0 0 "abcd")
+      (loom-renderer-add-link renderer 0 0 4 "file:///x" "abcd")
+      (expect (search "]8;;file:///x" (%present-output renderer)) :to-be-truthy)))
+  (it "drops a link whose cells another drawing replaced"
+    (let ((renderer (make-loom-renderer 8 1)))
+      (loom-renderer-write-string renderer 0 0 "ab+-")
+      (loom-renderer-add-link renderer 0 0 4 "file:///x" "abcd")
+      (expect (search "]8;" (%present-output renderer)) :to-be-falsy))))
