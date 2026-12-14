@@ -72,6 +72,39 @@ def failure_preserves_region(binary):
             session.quit()
 
 
+def _ignore_input_success(binary, replace):
+    with tempfile.TemporaryDirectory(prefix="v04-sh-") as directory:
+        source = os.path.join(directory, "buffer.txt")
+        with open(source, "wb") as handle:
+            handle.write(b"b\na\n")
+        with Session(binary, [source]) as session:
+            session.wait_ready()
+            session.send(keys.ctrl("x") + b"h")
+            if replace:
+                session.send(keys.ctrl("u"))
+            session.send(keys.meta("|"))
+            session.wait_for_region_text("minibuffer", "Shell command on region: ")
+            session.type("echo hi")
+            session.key("RET")
+            session.wait_for_region_exact_text("body", "hi", index=0, strip_right=True)
+            session.assert_screen_text("hi", region="body", index=0, strip_right=True)
+            name = "buffer.txt" if replace else "*Shell Command Output*"
+            session.assert_screen_text(name, match="contains", region="mode-line")
+            if replace:
+                session.save_buffer(source, b"hi\n")
+            session.quit()
+
+
+@scenario("v04_sh_shell_ignore_input_output", commands=["shell-command-on-region"])
+def ignore_input_output(binary):
+    _ignore_input_success(binary, False)
+
+
+@scenario("v04_sh_shell_ignore_input_replace", commands=["shell-command-on-region"])
+def ignore_input_replace(binary):
+    _ignore_input_success(binary, True)
+
+
 @scenario("v04_sh_shell_failure_output", commands=["shell-command-on-region"])
 def failure_output(binary):
     with tempfile.TemporaryDirectory(prefix="v04-sh-") as directory:

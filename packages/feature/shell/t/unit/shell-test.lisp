@@ -19,7 +19,35 @@
       (expect (shell-command-result-exit-code result) :to-equal 124)
       (expect (shell-command-result-output result) :to-contain "before-out")
       (expect (shell-command-result-error-output result) :to-contain "before-err")
-      (expect (shell-command-result-error-output result) :to-contain "timed out"))))
+      (expect (shell-command-result-error-output result) :to-contain "timed out")))
+  (it "returns output and exit status when the child closes stdin"
+    (let ((result (run-shell-command "printf stdout; printf stderr >&2; exit 23"
+                                     :input (make-string 1048576 :initial-element #\x))))
+      (expect (shell-command-result-exit-code result) :to-equal 23)
+      (expect (shell-command-result-output result) :to-equal "stdout")
+      (expect (shell-command-result-error-output result) :to-equal "stderr")))
+  (it "reports other input write errors"
+    (with-replaced-function
+        (loom/feature/shell::%write-shell-input-octets
+         (lambda (&rest arguments)
+           (declare (ignore arguments))
+           (error "synthetic input write failure")))
+      (signals process-kit:process-io-error
+        (run-shell-command "cat >/dev/null" :input "input"))))
+  (it "sends large multibyte input completely"
+    (let* ((input (concatenate 'string (make-string 100000 :initial-element #\x) "日本語"))
+           (result (run-shell-command "cat" :input input)))
+      (expect (shell-command-result-exit-code result) :to-equal 0)
+      (expect (shell-command-result-output result) :to-equal input)))
+  (it "stops a blocked feeder when the child times out"
+    (let ((result (run-shell-command "sleep 2"
+                                     :input (make-string 1048576 :initial-element #\x)
+                                     :timeout-seconds 0.2)))
+      (expect (shell-command-result-exit-code result) :to-equal 124)))
+  (it "inherits the environment with standard input"
+    (let ((result (run-shell-command "printf %s \"$PATH\"" :input "input")))
+      (expect (shell-command-result-exit-code result) :to-equal 0)
+      (expect (shell-command-result-output result) :to-equal (uiop:getenv "PATH")))))
 
 (describe
   "shell command results"

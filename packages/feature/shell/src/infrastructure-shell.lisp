@@ -36,15 +36,65 @@
            (signal (+ 128 signal))
            (t (process-kit:process-result-exit-code process-result))))))
 
-(defun %run-shell-process (command working-directory input-stream timeout-seconds)
-  (process-kit:run-shell
-   command
-   :directory working-directory
-   :input input-stream
-   :output :capture
-   :error :capture
-   :timeout timeout-seconds
-   :on-timeout :return))
+(defun %write-shell-input-octets (fd octets offset) (sb-posix:write
+                                                    fd
+                                                    (sb-sys:sap+ (sb-sys:vector-sap octets) offset)
+                                                    (- (length octets) offset)))
+
+(defun %run-shell-process (command working-directory input timeout-seconds)
+  (if (null input)
+      (process-kit:run-shell command :directory working-directory
+                             :output :capture :error :capture
+                             :timeout timeout-seconds :on-timeout :return)
+      (process-kit:with-process
+          (process (process-kit:spawn "/bin/sh" (list "-c" command)
+                                      :directory working-directory
+                                      :environment (copy-list (sb-ext:posix-environ))
+                                      :input :stream :output :stream :error :stream))
+        (let* ((octets (sb-ext:string-to-octets input :external-format :default))
+               (fd (sb-posix:dup (sb-sys:fd-stream-fd
+                                  (process-kit:process-stdin process))))
+               (stop-p nil)
+               (feeder nil))
+          (unwind-protect
+               (progn
+                 (sb-posix:fcntl fd sb-posix:f-setfl
+                                 (logior (sb-posix:fcntl fd sb-posix:f-getfl 0)
+                                         sb-posix:o-nonblock))
+                 (setf feeder
+                       (sb-thread:make-thread
+                        (lambda ()
+                          (unwind-protect
+                              (handler-case
+                              (sb-sys:with-pinned-objects (octets)
+                                (loop with offset = 0
+                                      while (and (< offset (length octets)) (not stop-p))
+                                      do (handler-case
+                                             (incf offset
+                                                   (%write-shell-input-octets fd octets offset))
+                                           (sb-posix:syscall-error (condition)
+                                             (cond
+                                               ((= (sb-posix:syscall-errno condition) sb-posix:epipe)
+                                                (return))
+                                               ((= (sb-posix:syscall-errno condition) sb-posix:eagain)
+                                                (sleep 0.01))
+                                               (t (error condition)))))))
+                            (error (condition) condition))
+                            (sb-posix:close fd)))))
+                 (let ((result (process-kit:communicate process
+                                                        :timeout timeout-seconds
+                                                        :on-timeout :return)))
+                   (setf stop-p t)
+                   (let ((failure (sb-thread:join-thread feeder)))
+                     (setf feeder nil fd nil)
+                     (when failure
+                       (error 'process-kit:process-io-error
+                              :stream :stdin :cause failure)))
+                   result))
+            (setf stop-p t)
+            (if feeder
+                (sb-thread:join-thread feeder)
+                (when fd (sb-posix:close fd))))))))
 
 (defun run-shell-command (command &key directory
                                          (input nil input-supplied-p)
@@ -72,6 +122,5 @@ is represented as exit code 124 so callers can handle it as data."
                 (%run-shell-process command working-directory input-stream
                                     timeout-seconds))))
       (if input-supplied-p
-          (with-input-from-string (input-stream input)
-            (execute input-stream))
+          (execute input)
           (execute nil)))))
