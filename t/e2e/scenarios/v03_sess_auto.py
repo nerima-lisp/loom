@@ -266,3 +266,49 @@ def replaced_by_directory(binary):
             session.assert_external_state("replaced window uses scratch", session.screen.dump().count("*scratch*"), 1)
             session.assert_screen_text("SECOND-LINE", match="not_contains", region="screen")
             _exit(session)
+
+
+@scenario("v03_sess_literal_filename", commands=["find-file", "save-buffers-kill-terminal"])
+def literal_filename(binary):
+    with tempfile.TemporaryDirectory(prefix="loom-sess-") as directory:
+        path = os.path.join(directory, "[id].txt")
+        with open(path, "w") as stream:
+            stream.write("WILD-CONTENT\n")
+        with Session(binary) as session:
+            session.wait_ready()
+            _open(session, path)
+            session.wait_for_region_text("body", "WILD-CONTENT")
+            _exit(session)
+            _saved(session)
+            session.restart()
+            session.wait_for_region_text("body", "WILD-CONTENT")
+            session.assert_screen_text("Skipped", match="not_contains", region="minibuffer")
+            _exit(session)
+
+
+@scenario("v03_sess_unreadable", commands=["find-file", "split-window-below", "other-window", "save-buffers-kill-terminal"])
+def unreadable(binary):
+    with tempfile.TemporaryDirectory(prefix="loom-sess-") as directory:
+        first = os.path.join(directory, "first.txt")
+        second = os.path.join(directory, "second.txt")
+        for path, content in ((first, "FIRST-LINE\n"), (second, "SECOND-LINE\n")):
+            with open(path, "w") as stream:
+                stream.write(content)
+        with Session(binary) as session:
+            session.wait_ready()
+            _open(session, first)
+            session.wait_for_region_text("body", "FIRST-LINE")
+            session.extended_command("split-window-below")
+            session.extended_command("other-window")
+            _open(session, second)
+            session.wait_for_region_text("body", "SECOND-LINE")
+            _exit(session)
+            os.chmod(first, 0)
+            try:
+                session.restart()
+                session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True)
+                session.assert_screen_text("SECOND-LINE", region="screen")
+                session.assert_external_state("unreadable window uses scratch", session.screen.dump().count("*scratch*"), 1)
+                _exit(session)
+            finally:
+                os.chmod(first, 0o600)
