@@ -27,4 +27,9 @@
    :core/command "M-x "
    (lambda (candidate)
      (let ((spec (loom/core/command:find-extended-command-spec candidate)))
-       (when spec (loom/core/command:command-spec-annotation spec))))))
+       (when spec
+         (loom/core/command:command-spec-annotation
+          spec
+          (loom/core/window-tree:window-buffer
+           (loom/core/window-tree:window-tree-selected-window
+            (editor-state-window-tree *editor-state*)))))))))

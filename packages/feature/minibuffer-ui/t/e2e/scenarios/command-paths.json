@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "v04_pl4_read_only",
+      "path_id": "r6:minibuffer-ui:mx-read-only",
+      "commands": ["execute-extended-command", "toggle-read-only"]
+    },
+    {
+      "name": "v04_pl4_no_region",
+      "path_id": "r6:minibuffer-ui:mx-no-region",
+      "commands": ["execute-extended-command", "set-mark-command"]
+    },
+    {
+      "name": "v04_pl4_wrong_mode",
+      "path_id": "r6:minibuffer-ui:mx-wrong-mode",
+      "commands": ["execute-extended-command", "list-buffers"]
+    }
+  ]
+}

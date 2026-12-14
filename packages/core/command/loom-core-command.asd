@@ -1,5 +1,5 @@
 (asdf:defsystem "loom-core-command"
-  :depends-on ("cl-json-kit" "cl-tty-kit"
+  :depends-on ("cl-json-kit" "cl-prolog-kit" "cl-tty-kit"
                "loom-core-package-bootstrap"
                "loom-core-buffer" "loom-core-window-tree"
                "loom-core-editor-session" "loom-core-minibuffer")
@@ -19,6 +19,7 @@
      (:file "domain-key-event-descriptor")
      (:file "command-registry-forms")
      (:file "command-registry-build")
+     (:file "command-facts")
      (:file "command-registry")
      (:file "command-registry-registration")
      (:file "command-repeat")
@@ -71,6 +72,7 @@
        (:file "keymap-state-test")
        (:file "prefix-argument-test")
        (:file "command-internal-registration-test")
+       (:file "command-availability-test")
        (:file "buffer-replacement-test")))
      (:module "integration"
       :serial t

@@ -71,6 +71,8 @@
    #:command-spec-name
    #:command-spec-description
    #:command-spec-annotation
+   #:command-spec-unavailable-reason
+   #:confirmation-fact
    #:command-spec-id
    #:command-spec
    #:command-spec-group

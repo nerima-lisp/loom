@@ -70,6 +70,21 @@ Resolve =id=, record =route=, call the registered command with =arguments=, and 
 ** =command-specs=, =find-command-spec=
 =command-specs= returns a copy of the registered spec list. =find-command-spec= looks up a spec by its stable ID. =find-extended-command-spec= looks up a spec by its interactive name.
 
+** =command-spec-unavailable-reason=, =command-spec-annotation=
+#+begin_src lisp
+(loom/core/command:command-spec-unavailable-reason spec buffer)
+(loom/core/command:command-spec-annotation spec &optional buffer)
+#+end_src
+
+=command-spec-unavailable-reason= returns ="wrong mode"=, ="read-only"=, ="no region"=, or =nil= for =spec= in =buffer=. Registration derives the gates from =:modes=, =:mutates=, and =:needs-region= with the command fact rulebase, so the function reads stored gates and the buffer's state and never queries the rulebase. =command-spec-annotation= prefixes that reason to the key binding and help text; M-x shows the result beside each candidate for the selected window's buffer.
+
+** =confirmation-fact=
+#+begin_src lisp
+(loom/core/command:confirmation-fact name)
+#+end_src
+
+Return =(values tier format-control keys)= for a confirmation prompt name such as =:save= or =:lsp=. The rulebase holds the tier assignment of each prompt; the function reads a table folded from it at load time and signals an error for an unknown name. =loom/feature/buffers:confirmation-spec= formats the control string.
+
 * Buffer
 ** =make-buffer=
 #+begin_src lisp

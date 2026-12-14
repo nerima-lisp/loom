@@ -1,1 +1,3 @@
-()
+((:id "r6:minibuffer-ui:mx-read-only" :commands ("execute-extended-command" "toggle-read-only") :rule :r6 :entry "M-x" :state "read-only buffer" :outcome "kill-line is annotated read-only and forward-char is not" :observe (:screen_text :external_state) :scenario "v04_pl4_read_only" :lane "S4-PL4")
+ (:id "r6:minibuffer-ui:mx-no-region" :commands ("execute-extended-command" "set-mark-command") :rule :r6 :entry "M-x" :state "buffer without an active region" :outcome "narrow-to-region is annotated no region until a region exists" :observe (:screen_text :external_state) :scenario "v04_pl4_no_region" :lane "S4-PL4")
+ (:id "r6:minibuffer-ui:mx-wrong-mode" :commands ("execute-extended-command" "list-buffers") :rule :r6 :entry "M-x" :state "buffer outside the command's mode" :outcome "buffer-menu-next-line is annotated wrong mode until the buffer list is current" :observe (:screen_text :external_state) :scenario "v04_pl4_wrong_mode" :lane "S4-PL4"))

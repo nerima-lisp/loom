@@ -18,7 +18,8 @@
                           external
                           modes
                           catalog-visible-p
-                          trace-visible-p))
+                          trace-visible-p
+                          availability))
      (:conc-name %command-spec-))
   owner
   id
@@ -36,7 +37,8 @@
   external
   modes
   catalog-visible-p
-  trace-visible-p)
+  trace-visible-p
+  availability)
 
 (defvar *registered-command-specs*
   nil)
@@ -59,7 +61,32 @@
   (copy-seq (or (%command-spec-help spec)
                 (documentation (%command-spec-command spec) (quote function))
                 "")))
-(defun command-spec-annotation (spec)
+(defun command-spec-unavailable-reason (spec buffer)
+  "Return why SPEC cannot run in BUFFER (\"wrong mode\", \"read-only\" or \"no region\"), or NIL.
+Reads only the gates stored at registration and BUFFER's state; the rulebase is not queried."
+  (let ((gates (%command-spec-availability spec)))
+    (cond
+      ((null gates) nil)
+      ((and (member :wrong-mode gates)
+            (not (member (loom/core/buffer:buffer-major-mode buffer)
+                         (%command-spec-modes spec))))
+       "wrong mode")
+      ((and (member :read-only gates) (loom/core/buffer:buffer-read-only-p buffer))
+       "read-only")
+      ((and (member :no-region gates)
+            (not (loom/core/buffer:buffer-active-region-span buffer)))
+       "no region"))))
+
+(defun command-spec-annotation (spec &optional buffer)
+  "Return SPEC's availability in BUFFER, first key binding and help text, or NIL."
+  (let ((reason (and buffer (command-spec-unavailable-reason spec buffer)))
+        (base (%command-spec-key-and-help spec)))
+    (cond
+      ((and reason base) (format nil "~A  ~A" reason base))
+      (reason reason)
+      (t base))))
+
+(defun %command-spec-key-and-help (spec)
   "Return SPEC's first key binding and help text, or NIL."
   (labels ((key-label (descriptor)
              (format nil "~{~A~}~A"
@@ -312,7 +339,7 @@
          (function (%command-function command))
          (normalized-keys (%normalize-command-keys keys))
          (candidate
-           (%make-command-spec-record owner command-id normalized-name (and (symbolp command) (%catalog-symbol-name command)) (and group (copy-seq group)) function normalized-keys keymap (and help (copy-seq help)) help-order mutates (copy-list prompts) needs-region (mapcar (function copy-seq) external) (copy-list modes) catalog-visible-p trace-visible-p))
+           (%make-command-spec-record owner command-id normalized-name (and (symbolp command) (%catalog-symbol-name command)) (and group (copy-seq group)) function normalized-keys keymap (and help (copy-seq help)) help-order mutates (copy-list prompts) needs-region (mapcar (function copy-seq) external) (copy-list modes) catalog-visible-p trace-visible-p (command-availability-gates command-id mutates needs-region modes)))
          (existing
            (find command-id *registered-command-specs*
                  :key (function %command-spec-id)

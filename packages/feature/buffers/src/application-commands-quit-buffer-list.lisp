@@ -1,24 +1,11 @@
 (in-package #:loom/feature/buffers)
 
 (progn
-  (defparameter *confirmation-specs*
-    (quote ((:save 2 "Save ~A? [s]ave [d]iscard [c]ancel " "sdc")
-            (:discard 2 "Discard changes to ~A? [d]iscard [c]ancel " "dc")
-            (:overwrite 2 "File changed on disk. [o]verwrite [c]ancel " "oc")
-            (:parent 1 "Parent directory does not exist. Create it? [y]es [n]o " "yn")
-            (:revert 2 "Discard local changes and revert ~A? [r]evert [c]ancel " "rc")
-            (:reload 2 "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A " "rkc")
-            (:save-some 1 "Save file ~A? [y]es [n]o [!]all [q]uit " "yn!q")
-            (:recover 1 "Recover from ~(~A~) (~A newer)? [r]ecover [d]iff [i]gnore " "rdi")
-            (:lsp 3 "Run discovered LSP command? Type yes: " nil)
-            (:git-discard 3 "Discard unstaged changes to ~A? Type yes: " nil))))
   (defun confirmation-spec (owner name &rest arguments)
     "Return prompt, tier and allowed keys for OWNER and NAME without I/O."
     (check-type owner keyword)
-    (let ((entry (assoc name *confirmation-specs*)))
-      (unless entry (error "Unknown confirmation: ~S" name))
-      (values (apply (function format) nil (third entry) arguments)
-              (second entry) (fourth entry))))
+    (multiple-value-bind (tier control keys) (loom/core/command:confirmation-fact name)
+      (values (apply (function format) nil control arguments) tier keys)))
   (defun activate-confirmation (owner minibuffer name &key arguments on-confirm on-cancel on-key)
     "Activate OWNER confirmation NAME in MINIBUFFER without performing I/O."
     (multiple-value-bind (prompt tier keys)
