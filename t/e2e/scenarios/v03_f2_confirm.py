@@ -63,6 +63,17 @@ def parent_directory(binary):
             session.wait_for_region_text(
                 "minibuffer", "Parent directory does not exist. Create it? [y]es [n]o"
             )
+            session.type("x")
+            session.wait_for_region_text(
+                "minibuffer", "Allowed keys: y, n"
+            )
+            session.type("n")
+            session.wait_for_region_text("minibuffer", "Save cancelled")
+            session.assert_external_state("parent remains absent", os.path.exists(os.path.dirname(path)), False)
+            session.send(keys.ctrl("x") + keys.ctrl("s"))
+            session.wait_for_region_text(
+                "minibuffer", "Parent directory does not exist. Create it? [y]es [n]o"
+            )
             session.key("RET")
             session.wait_for_prompted_file(path, b"created", "Wrote ")
             session.assert_file_bytes(path, b"created")
@@ -129,6 +140,8 @@ def save_some(binary):
             session.send(keys.ctrl("x") + b"s")
             prompt = f"Save file {path}? [y]es [n]o [!]all [q]uit"
             session.wait_for_region_text("minibuffer", prompt)
+            session.type("x")
+            session.wait_for_region_text("minibuffer", prompt + " Allowed keys: y, n, !, q")
             session.key("RET")
             session.wait_for_region_text("minibuffer", "Saved 1 file(s)")
             session.assert_file_bytes(path, b"editoriginal\n")
@@ -184,6 +197,8 @@ def recover(binary):
             session.extended_command("recover-file")
             prompt = "Recover from auto-save (<1 min newer)? [r]ecover [d]iff [i]gnore"
             session.wait_for_region_text("minibuffer", prompt)
+            session.type("x")
+            session.wait_for_region_text("minibuffer", prompt + " Allowed keys: r, d, i")
             session.key("RET")
             session.wait_for_region_text("body", "recovered")
             session.save_buffer(path, b"recovered\n")
