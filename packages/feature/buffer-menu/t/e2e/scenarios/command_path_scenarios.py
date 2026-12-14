@@ -23,9 +23,8 @@ _MODIFIED_AT_QUIT = {
 class _DiscardOnQuitSession(Session):
     def quit(self, timeout=DEFAULT_TIMEOUT):
         self.send(keys.ctrl("x") + keys.ctrl("c"))
-        self.wait_for_region_text("minibuffer", "Save buffer.txt? (s/d/c): ")
+        self.wait_for_region_text("minibuffer", "Save buffer.txt? [s]ave [d]iscard [c]ancel ")
         self.type("d")
-        self.key("RET")
         output, code = self.process.wait(timeout=timeout)
         self.observe_exit_code(code, expected=0)
         return output, code

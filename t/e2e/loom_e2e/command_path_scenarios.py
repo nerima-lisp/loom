@@ -1271,7 +1271,8 @@ def _run_r2(session, case, path):
         with stage("command prompts"):
             _run_r2_command_prompts(session, case, path)
         return
-    if prompt_case == "history":
+    menu_confirmation = case["command"] == "buffer-menu-execute"
+    if prompt_case == "history" and not menu_confirmation:
         if entry_mode == "open-mx":
             with stage("history seed command"):
                 _send_mx(session, case["history_seed_command"])
@@ -1294,7 +1295,27 @@ def _run_r2(session, case, path):
     trace_count = session.command_trace_count()
     with stage("target prompt open"):
         _open_r2_prompt(session, case)
-    if prompt_case == "history":
+    if menu_confirmation:
+        with stage("confirmation response"):
+            if prompt_case == "accept":
+                session.type("d")
+            elif prompt_case == "cancel":
+                _send_key(session, "C-g")
+            else:
+                if prompt_case == "empty":
+                    session.key("RET")
+                elif prompt_case == "tab":
+                    session.key("TAB")
+                else:
+                    session.send(keys.meta("p"))
+                session.wait_for_region_exact_text(
+                    "minibuffer", case["prompt_open"] + "Allowed keys: s, d, c", strip_right=True
+                )
+                if prompt_case == "tab":
+                    session.type("d")
+                elif prompt_case == "history":
+                    _send_key(session, "C-g")
+    elif prompt_case == "history":
         with stage("history target input"):
             session.type(case["input_text"])
             if case["input_text"]:
@@ -1371,7 +1392,7 @@ def _run_r2(session, case, path):
                             region="minibuffer",
                             strip_right=True,
                         )
-    if case.get("prompt_kind") != "char":
+    if case.get("prompt_kind") != "char" and not menu_confirmation:
         if prompt_case == "cancel" or (
             prompt_case == "history" and case.get("history_cancel", False)
         ):
