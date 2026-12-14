@@ -375,11 +375,17 @@ class Session:
             raise artifact_error
 
     def switch_to_scratch(self):
+        self.wait_for_region_text("mode-line", "*Loom*")
         self.send(b"\x18b")
         self.wait_for_region_text("minibuffer", "Switch to buffer:")
         self.type("*scratch*")
         self.key("RET")
         self.wait_for_region_text("mode-line", "*scratch*")
+        self.wait_until(
+            lambda screen: "*Loom*" not in screen.dump()
+            and "Switch to buffer:" not in self.region_text("minibuffer"),
+            what="the scratch buffer switch to finish rendering",
+        )
 
     def restart(self):
         """Replace the child while keeping this session's files and settings."""
