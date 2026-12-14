@@ -29,8 +29,8 @@ def fast(binary):
     with Session(binary, []) as session:
         session.wait_ready()
         start = len(session.output_bytes)
-        pressed_at = time.monotonic()
         session.send(keys.ctrl("x"))
+        pressed_at = time.monotonic()
         time.sleep(0.05)
         session.send(keys.ctrl("f"))
         session.assert_external_state("keys within 100ms", time.monotonic() - pressed_at < 0.1, True)

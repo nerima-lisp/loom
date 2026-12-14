@@ -47,11 +47,15 @@ unchanged when the terminal size could not be read or has not changed."
               *key-hint-sequence* (copy-tree sequence)
               *key-hint-keymap* *key-hint-active-keymap*
               *key-hint-serial* serial))))
+  (progn
+  (defun %key-hint-deadline-expired-p (deadline now)
+    (and deadline (>= now deadline)))
   (defun %expire-key-hint ()
-    (when (and *key-hint-deadline* (>= (get-internal-real-time) *key-hint-deadline*))
+    (when (%key-hint-deadline-expired-p
+           *key-hint-deadline* (get-internal-real-time))
       (setf *key-hint-deadline* nil)
       (loom/feature/key-hint:show-key-hint
-       (editor-state-session *editor-state*) *key-hint-keymap* *key-hint-sequence*))))
+       (editor-state-session *editor-state*) *key-hint-keymap* *key-hint-sequence*)))))
 (defparameter *event-loop-poll-interval*
   0.05
   "Input-wait timeout in seconds while file-tree, terminal, LSP, auto-save, or key-hint work is active.
