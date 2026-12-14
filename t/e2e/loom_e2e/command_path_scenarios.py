@@ -1164,7 +1164,8 @@ def _answer_command_prompt(session, case):
 
 def _run_r2_command_prompts(session, case, path):
     prompt_labels = case["prompt_labels"]
-    if case["prompt_case"] == "history":
+    confirmation = case["command"] == "kill-buffer" and case["prompt_index"] == 2
+    if case["prompt_case"] == "history" and not confirmation:
         _enter_command_prompt(session, case, prompt_labels[0])
         for index, value in enumerate(case["history_seed_inputs"]):
             if index:
@@ -1186,7 +1187,27 @@ def _run_r2_command_prompts(session, case, path):
         session.key("RET")
         session.wait_for_region_text("minibuffer", prompt_labels[index + 1])
 
-    if _answer_command_prompt(session, case):
+    if confirmation:
+        outcome = case["prompt_case"]
+        if outcome == "accept":
+            session.type("d")
+        elif outcome == "cancel":
+            _send_key(session, "C-g")
+        else:
+            if outcome == "empty":
+                session.key("RET")
+            elif outcome == "tab":
+                session.key("TAB")
+            else:
+                session.send(keys.meta("p"))
+            session.wait_for_region_exact_text(
+                "minibuffer", prompt_labels[1] + "Allowed keys: s, d, c", strip_right=True
+            )
+            if outcome == "tab":
+                session.type("d")
+            elif outcome == "history":
+                _send_key(session, "C-g")
+    elif _answer_command_prompt(session, case):
         for index, value in enumerate(case.get("continuation_inputs", [])):
             prompt_index = case["prompt_index"] + index
             session.wait_for_region_text("minibuffer", prompt_labels[prompt_index])

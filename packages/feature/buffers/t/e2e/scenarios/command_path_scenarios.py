@@ -24,25 +24,10 @@ class _BufferScenarioSession(Session):
         self,
         *args,
         cleanup_kind=None,
-        history_prompt_label=None,
-        history_intermediate_expected=None,
         **kwargs,
     ):
         self.cleanup_kind = cleanup_kind
-        self.history_prompt_label = history_prompt_label
-        self.history_intermediate_expected = history_intermediate_expected
         super().__init__(*args, **kwargs)
-
-    def send(self, data):
-        result = super().send(data)
-        if data == keys.meta("p") and self.history_intermediate_expected is not None:
-            self.wait_for_region_exact_text(
-                "minibuffer",
-                self.history_prompt_label + self.history_intermediate_expected,
-                strip_right=True,
-            )
-            self.history_intermediate_expected = None
-        return result
 
     def _discard_modified_buffer(self):
         if self.cleanup_kind == "empty":
@@ -53,9 +38,8 @@ class _BufferScenarioSession(Session):
         self.wait_for_region_text("minibuffer", "Kill buffer: ")
         self.type("buffer.txt")
         self.key("RET")
-        self.wait_for_region_text("minibuffer", "Save buffer.txt? (s/d/c): ")
+        self.wait_for_region_text("minibuffer", "Save buffer.txt? [s]ave [d]iscard [c]ancel ")
         self.type("d")
-        self.key("RET")
         self.wait_for_region_exact_text(
             "minibuffer", "Killed buffer.txt", strip_right=True
         )
@@ -77,10 +61,6 @@ def _scenario_function(case):
                 columns=columns,
                 rows=rows,
                 cleanup_kind=cleanup_kind,
-                history_prompt_label=case.get("prompt_label"),
-                history_intermediate_expected=case.get(
-                    "history_intermediate_expected"
-                ),
             )
 
         return run_command_path_scenario(

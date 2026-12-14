@@ -590,9 +590,9 @@
       ],
       "prompt_labels": [
         "Kill buffer: ",
-        "Save buffer.txt? (s/d/c): "
+        "Save buffer.txt? [s]ave [d]iscard [c]ancel "
       ],
-      "prompt_label": "Save buffer.txt? (s/d/c): ",
+      "prompt_label": "Save buffer.txt? [s]ave [d]iscard [c]ancel ",
       "prior_prompt_inputs": [
         "buffer.txt"
       ],
@@ -641,9 +641,9 @@
       ],
       "prompt_labels": [
         "Kill buffer: ",
-        "Save buffer.txt? (s/d/c): "
+        "Save buffer.txt? [s]ave [d]iscard [c]ancel "
       ],
-      "prompt_label": "Save buffer.txt? (s/d/c): ",
+      "prompt_label": "Save buffer.txt? [s]ave [d]iscard [c]ancel ",
       "prior_prompt_inputs": [
         "buffer.txt"
       ],
@@ -672,10 +672,10 @@
       "expected_bytes": "abc\n",
       "expected_cursor": [
         0,
-        26
+        64
       ],
       "expected_cursor_region": "minibuffer",
-      "expected_minibuffer": "Save buffer.txt? (s/d/c): ",
+      "expected_minibuffer": "Save buffer.txt? [s]ave [d]iscard [c]ancel Allowed keys: s, d, c",
       "expected_screen": [
         {
           "region": "body",
@@ -692,9 +692,9 @@
       ],
       "prompt_labels": [
         "Kill buffer: ",
-        "Save buffer.txt? (s/d/c): "
+        "Save buffer.txt? [s]ave [d]iscard [c]ancel "
       ],
-      "prompt_label": "Save buffer.txt? (s/d/c): ",
+      "prompt_label": "Save buffer.txt? [s]ave [d]iscard [c]ancel ",
       "prior_prompt_inputs": [
         "buffer.txt"
       ],
@@ -744,9 +744,9 @@
       ],
       "prompt_labels": [
         "Kill buffer: ",
-        "Save buffer.txt? (s/d/c): "
+        "Save buffer.txt? [s]ave [d]iscard [c]ancel "
       ],
-      "prompt_label": "Save buffer.txt? (s/d/c): ",
+      "prompt_label": "Save buffer.txt? [s]ave [d]iscard [c]ancel ",
       "prior_prompt_inputs": [
         "buffer.txt"
       ],
@@ -778,7 +778,7 @@
         1
       ],
       "expected_cursor_region": "body",
-      "expected_minibuffer": "",
+      "expected_minibuffer": "Quit",
       "expected_screen": [
         {
           "region": "body",
@@ -796,9 +796,9 @@
       ],
       "prompt_labels": [
         "Kill buffer: ",
-        "Save buffer.txt? (s/d/c): "
+        "Save buffer.txt? [s]ave [d]iscard [c]ancel "
       ],
-      "prompt_label": "Save buffer.txt? (s/d/c): ",
+      "prompt_label": "Save buffer.txt? [s]ave [d]iscard [c]ancel ",
       "prior_prompt_inputs": [
         "buffer.txt"
       ],
