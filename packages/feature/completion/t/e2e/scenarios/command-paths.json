@@ -1,0 +1,397 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "v04_sh_dabbrev_key",
+      "path_id": "r1:dabbrev-expand:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22%2F%22%2C%22modifiers%22%3A%5B%22alt%22%5D%7D%5D%7D",
+      "lane": "W3-5",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"/\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "dabbrev-expand"
+      ],
+      "command": "dabbrev-expand",
+      "entry_mode": "key",
+      "entry_keys": [
+        "M-/"
+      ],
+      "initial_bytes": "alpha alphabet al",
+      "pre_keys": [
+        {
+          "key": "M->"
+        }
+      ],
+      "expected_bytes": "alpha alphabet alphabet",
+      "save_after_effect": true,
+      "expected_cursor": [
+        0,
+        23
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "alpha alphabet alphabet"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_dabbrev_mx",
+      "path_id": "r1:dabbrev-expand:mx",
+      "lane": "W3-5",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "dabbrev-expand"
+      ],
+      "command": "dabbrev-expand",
+      "entry_mode": "mx",
+      "initial_bytes": "alpha alphabet al",
+      "pre_keys": [
+        {
+          "key": "M->"
+        }
+      ],
+      "expected_bytes": "alpha alphabet alphabet",
+      "save_after_effect": true,
+      "expected_cursor": [
+        0,
+        23
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "alpha alphabet alphabet"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_dabbrev_effect",
+      "path_id": "r3:dabbrev-expand:effect",
+      "lane": "W3-5",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"/\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "dabbrev-expand",
+        "save-buffer"
+      ],
+      "command": "dabbrev-expand",
+      "mutation_case": "effect",
+      "initial_bytes": "alpha alphabet al\n",
+      "effect_bytes": "alpha alphabet alphabet\n",
+      "expected_bytes": "alpha alphabet alphabet\n",
+      "expected_cursor": [
+        0,
+        23
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "pre_command_keys": [
+        "C-e"
+      ],
+      "command_keys": [
+        "M-/"
+      ]
+    },
+    {
+      "name": "v04_sh_dabbrev_undo",
+      "path_id": "r3:dabbrev-expand:undo",
+      "lane": "W3-5",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"/\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "dabbrev-expand",
+        "save-buffer",
+        "undo"
+      ],
+      "command": "dabbrev-expand",
+      "mutation_case": "undo",
+      "initial_bytes": "alpha alphabet al\n",
+      "effect_bytes": "alpha alphabet alphabet\n",
+      "expected_bytes": "alpha alphabet al\n",
+      "expected_cursor": [
+        0,
+        23
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet al"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "pre_command_keys": [
+        "C-e"
+      ],
+      "command_keys": [
+        "M-/"
+      ],
+      "expected_undo_cursor": [
+        0,
+        17
+      ]
+    },
+    {
+      "name": "v04_sh_dabbrev_read_only",
+      "path_id": "r3:dabbrev-expand:read-only",
+      "lane": "W3-5",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"/\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "execute-extended-command",
+        "toggle-read-only",
+        "dabbrev-expand"
+      ],
+      "command": "dabbrev-expand",
+      "mutation_case": "read-only",
+      "initial_bytes": "alpha alphabet al\n",
+      "effect_bytes": "alpha alphabet alphabet\n",
+      "expected_bytes": "alpha alphabet al\n",
+      "expected_cursor": [
+        0,
+        17
+      ],
+      "expected_minibuffer": "Buffer buffer.txt is read-only",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet al"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "pre_command_keys": [
+        "C-e"
+      ],
+      "command_keys": [
+        "M-/"
+      ],
+      "read_only_command": "toggle-read-only",
+      "expected_read_only_status": "Buffer is read-only"
+    },
+    {
+      "name": "v04_sh_dabbrev_narrow",
+      "path_id": "r3:dabbrev-expand:narrow",
+      "lane": "W3-5",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"/\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "execute-extended-command",
+        "narrow-to-region",
+        "dabbrev-expand",
+        "save-buffer"
+      ],
+      "command": "dabbrev-expand",
+      "mutation_case": "narrow",
+      "initial_bytes": "alpha alphabet al\nOUT\n",
+      "effect_bytes": "alpha alphabet alphabet\nOUT\n",
+      "expected_bytes": "alpha alphabet alphabet\nOUT\n",
+      "expected_cursor": [
+        0,
+        23
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "command_keys": [
+        "M-/"
+      ],
+      "prepare_keys": [
+        "C-space",
+        "C-e",
+        "C-f"
+      ],
+      "prepare_commands": [
+        "narrow-to-region"
+      ],
+      "post_setup_keys": [
+        "M-<",
+        "C-e"
+      ]
+    },
+    {
+      "name": "v04_sh_dabbrev_split_window",
+      "path_id": "r3:dabbrev-expand:split-window",
+      "lane": "W3-5",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"/\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "execute-extended-command",
+        "split-window-below",
+        "dabbrev-expand",
+        "save-buffer"
+      ],
+      "command": "dabbrev-expand",
+      "mutation_case": "split-window",
+      "initial_bytes": "alpha alphabet al\n",
+      "effect_bytes": "alpha alphabet alphabet\n",
+      "expected_bytes": "alpha alphabet alphabet\n",
+      "expected_cursor": [
+        12,
+        23
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 12,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 12,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "pre_command_keys": [
+        "C-e"
+      ],
+      "command_keys": [
+        "M-/"
+      ],
+      "prepare_commands": [
+        "split-window-below"
+      ]
+    },
+    {
+      "name": "v04_sh_dabbrev_macro_replay",
+      "path_id": "r3:dabbrev-expand:macro-replay",
+      "lane": "W3-5",
+      "rule": "r3",
+      "entry": "macro",
+      "commands": [
+        "execute-extended-command",
+        "start-kbd-macro",
+        "dabbrev-expand",
+        "end-kbd-macro",
+        "undo",
+        "call-last-kbd-macro",
+        "save-buffer"
+      ],
+      "command": "dabbrev-expand",
+      "mutation_case": "macro-replay",
+      "initial_bytes": "alpha alphabet al\n",
+      "effect_bytes": "alpha alphabet alphabet\n",
+      "expected_bytes": "alpha alphabet alphabet\n",
+      "expected_cursor": [
+        0,
+        23
+      ],
+      "expected_minibuffer": "Keyboard macro defined",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "command_keys": [
+        "C-e",
+        "M-/"
+      ],
+      "replay_prefix_keys": [
+        "C-e"
+      ],
+      "restore_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet al"
+        }
+      ]
+    },
+    {
+      "name": "v04_sh_dabbrev_prefix_u4",
+      "path_id": "r3:dabbrev-expand:prefix-u4",
+      "lane": "W3-5",
+      "rule": "r3",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"/\",\"modifiers\":[\"alt\"]}]}",
+      "commands": [
+        "dabbrev-expand",
+        "save-buffer"
+      ],
+      "command": "dabbrev-expand",
+      "mutation_case": "prefix-u4",
+      "initial_bytes": "alpha alphabet al\n",
+      "effect_bytes": "alpha alphabet alphabet\n",
+      "expected_bytes": "alpha alphabet alphabet\n",
+      "expected_cursor": [
+        0,
+        23
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "effect_screen": [
+        {
+          "region": "body",
+          "index": 0,
+          "text": "alpha alphabet alphabet"
+        }
+      ],
+      "pre_command_keys": [
+        "C-e"
+      ],
+      "command_keys": [
+        "C-u",
+        "4",
+        "M-/"
+      ]
+    }
+  ]
+}

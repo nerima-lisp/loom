@@ -2,7 +2,9 @@
   :depends-on ("loom-core-buffer"
                "loom-core-command"
                "loom-core-editor-session"
-               "loom-core-window-tree")
+               "loom-core-minibuffer"
+               "loom-core-window-tree"
+               "loom-feature-buffers")
   :serial t
   :components
   ((:module "src"
@@ -10,7 +12,8 @@
     :components
     ((:file "package")
      (:file "application-completion-popup")
-     (:file "application-completion-popup-input")))))
+     (:file "application-completion-popup-input")
+     (:file "application-dabbrev")))))
 
 (asdf:defsystem "loom-feature-completion/test"
   :depends-on ("loom-feature-completion" "loom/test-support" "cl-weave")

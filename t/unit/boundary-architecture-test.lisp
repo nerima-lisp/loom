@@ -11,7 +11,7 @@
 
 (defparameter *boundary-package-map*
   ;; LOOM is shared by root and core files; src/main.lisp adds the composition-root layer.
-  '(("LOOM/APPLICATION" ("root") (:application) "src/package-application.lisp")
+  '(("LOOM/APPLICATION" ("root") (:application) "src/package-application.lisp") ("LOOM/FEATURE/COMPLETION" ("feature/completion") (:application) "packages/feature/completion/src/package.lisp")
     ("LOOM" ("root" "core")
      (:domain :application :infrastructure :presentation :core :composition-root)
      "src/package.lisp")
