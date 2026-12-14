@@ -6,12 +6,57 @@
      (loom/core/window-tree:window-tree-selected-window
       (loom/core/editor-session:editor-state-window-tree
        loom/core/editor-session:*editor-state*))))
+  (progn
+  (defun apropos-command ()
+    "List commands matching a name or description."
+    (loom/core/minibuffer:with-prompts
+        (minibuffer (loom/core/editor-session:editor-state-minibuffer loom/core/editor-session:*editor-state*)
+                    :on-cancel (loom/core/minibuffer:minibuffer-message minibuffer "Quit"))
+        ((input "Apropos command: "))
+      (let* ((needle (string-downcase input))
+             (specs (remove-if-not #'loom/core/command:command-spec-name
+                                   (loom/core/command:command-specs)))
+             (matches (remove-if-not
+                       (lambda (spec)
+                         (or (search needle (string-downcase (loom/core/command:command-spec-name spec)))
+                             (search needle (string-downcase (loom/core/command:command-spec-description spec)))))
+                       specs)))
+        (setf matches
+              (stable-sort matches
+                           (lambda (left right)
+                             (let ((left-name (loom/core/command:command-spec-name left))
+                                   (right-name (loom/core/command:command-spec-name right)))
+                               (let ((left-match (search needle (string-downcase left-name)))
+                                     (right-match (search needle (string-downcase right-name))))
+                                 (if (eq (not (null left-match)) (not (null right-match)))
+                                     (string-lessp left-name right-name)
+                                     (not (null left-match))))))))
+        (%show-help
+         (with-output-to-string (out)
+           (dolist (spec matches)
+             (format out "~A  ~A~%" (loom/core/command:command-spec-name spec)
+                     (loom/core/command:command-spec-description spec))))
+         "*Apropos*"))))
+  (defun view-echo-area-messages ()
+    "Show the messages buffer in another window."
+    (let* ((state loom/core/editor-session:*editor-state*)
+           (session (loom/core/editor-session:editor-state-session state))
+           (tree (loom/core/editor-session:editor-state-window-tree state))
+           (origin (loom/core/window-tree:window-tree-selected-window tree))
+           (buffer (loom/feature/buffers:ensure-result-buffer session "*Messages*"))
+           (others (remove origin (loom/core/window-tree:window-tree-windows tree) :test #'eq))
+           (window (or (find buffer others :key #'loom/core/window-tree:window-buffer :test #'eq)
+                       (first others)
+                       (loom/core/window-tree:window-split tree origin :horizontal))))
+      (loom/core/window-tree:window-set-buffer window buffer)
+      (loom/core/window-tree:window-tree-select-index
+       tree (position origin (loom/core/window-tree:window-tree-windows tree))))))
 
-  (defun %show-help (text)
+  (defun %show-help (text &optional (name "*Help*"))
     (let* ((state loom/core/editor-session:*editor-state*)
            (session (loom/core/editor-session:editor-state-session state))
            (buffer
-             (loom/feature/buffers:ensure-result-buffer session "*Help*"))
+             (loom/feature/buffers:ensure-result-buffer session name))
            (window
              (loom/core/window-tree:window-tree-selected-window
               (loom/core/editor-session:editor-state-window-tree state))))

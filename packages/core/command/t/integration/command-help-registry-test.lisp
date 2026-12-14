@@ -87,6 +87,33 @@
       (expect (loom/core/command:command-spec-annotation
                (loom/core/command:find-extended-command-spec "neither"))
               :to-be nil))))
+(progn
+  (defun %test-described-command ()
+    "Fallback command description."
+    nil)
+  (defun %test-undescribed-command () nil)
+  (describe "command descriptions"
+    (it "prefers help, then documentation, then an empty string"
+      (let ((loom/core/command::*registered-command-specs* nil))
+        (loom/core/command:register-command-spec
+         :test "test/help" "helpful" #'%test-described-command
+         :help "Explicit help" :help-order 1
+         :mutates nil :prompts nil :needs-region nil :external nil :modes '(:all))
+        (loom/core/command:register-command-spec
+         :test "test/doc" "documented" #'%test-described-command
+         :mutates nil :prompts nil :needs-region nil :external nil :modes '(:all))
+        (loom/core/command:register-command-spec
+         :test "test/empty" "undocumented" #'%test-undescribed-command
+         :mutates nil :prompts nil :needs-region nil :external nil :modes '(:all))
+        (expect (loom/core/command:command-spec-description
+                 (loom/core/command:find-extended-command-spec "helpful"))
+                :to-equal "Explicit help")
+        (expect (loom/core/command:command-spec-description
+                 (loom/core/command:find-extended-command-spec "documented"))
+                :to-equal "Fallback command description.")
+        (expect (loom/core/command:command-spec-description
+                 (loom/core/command:find-extended-command-spec "undocumented"))
+                :to-equal "")))))
 
 (describe
   "help summary message"

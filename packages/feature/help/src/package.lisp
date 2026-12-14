@@ -4,4 +4,6 @@
            #:describe-key
            #:describe-command
            #:describe-bindings
-           #:describe-mode))
+           #:describe-mode
+           #:apropos-command
+           #:view-echo-area-messages))

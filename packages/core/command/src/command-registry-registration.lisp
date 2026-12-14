@@ -54,6 +54,11 @@
 (defun command-spec-name (spec)
   (let ((name (%command-spec-name spec)))
     (and name (copy-seq name))))
+(defun command-spec-description (spec)
+  "Return the registered help text, function documentation, or an empty string."
+  (copy-seq (or (%command-spec-help spec)
+                (documentation (%command-spec-command spec) (quote function))
+                "")))
 (defun command-spec-annotation (spec)
   "Return SPEC's first key binding and help text, or NIL."
   (labels ((key-label (descriptor)

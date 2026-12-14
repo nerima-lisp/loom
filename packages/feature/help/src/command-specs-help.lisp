@@ -59,4 +59,6 @@
    :prompts '()
    :needs-region nil
    :external '()
-   :modes '(:all)))
+   :modes '(:all))
+  (register-command-spec :feature/help "apropos-command" "apropos-command" #'loom/feature/help:apropos-command :keys '(((:control #\h) #\a)) :keymap :global :group "help" :help "Find commands by name or description (C-h a)." :help-order 60 :mutates nil :prompts '(:free-string) :needs-region nil :external '() :modes '(:all))
+  (register-command-spec :feature/help "view-echo-area-messages" "view-echo-area-messages" #'loom/feature/help:view-echo-area-messages :keys '(((:control #\h) #\e)) :keymap :global :group "help" :help "Show messages in another window (C-h e)." :help-order 61 :mutates nil :prompts '() :needs-region nil :external '() :modes '(:all)))

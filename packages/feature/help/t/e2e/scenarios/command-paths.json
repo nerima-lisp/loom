@@ -147,6 +147,122 @@
       "expected_cursor": [0, 0],
       "expected_minibuffer": "",
       "expected_screen": [{"region": "body", "text": "Mode: Text (TEXT)"}]
+    },
+    {
+      "name": "v04_help_apropos-command_key",
+      "path_id": "r1:apropos-command:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22h%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%22a%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-5",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"h\",\"modifiers\":[\"control\"]},{\"key\":\"a\",\"modifiers\":[]}]}",
+      "commands": [
+        "apropos-command"
+      ],
+      "command": "apropos-command",
+      "entry_mode": "key",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        17
+      ],
+      "expected_minibuffer": "Apropos command: ",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "entry_keys": [
+        "C-h",
+        "a"
+      ],
+      "expected_cursor_region": "minibuffer",
+      "cancel_prompt_after_assert": true
+    },
+    {
+      "name": "v04_help_apropos-command_mx",
+      "path_id": "r1:apropos-command:mx",
+      "lane": "W3-5",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "apropos-command"
+      ],
+      "command": "apropos-command",
+      "entry_mode": "mx",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        17
+      ],
+      "expected_minibuffer": "Apropos command: ",
+      "expected_screen": [
+        {
+          "region": "body",
+          "text": "abc"
+        }
+      ],
+      "expected_cursor_region": "minibuffer",
+      "cancel_prompt_after_assert": true
+    },
+    {
+      "name": "v04_help_view-echo-area-messages_key",
+      "path_id": "r1:view-echo-area-messages:key:%7B%22keymap%22%3A%22global%22%2C%22sequence%22%3A%5B%7B%22key%22%3A%22h%22%2C%22modifiers%22%3A%5B%22control%22%5D%7D%2C%7B%22key%22%3A%22e%22%2C%22modifiers%22%3A%5B%5D%7D%5D%7D",
+      "lane": "W3-5",
+      "rule": "r1",
+      "entry": "key:{\"keymap\":\"global\",\"sequence\":[{\"key\":\"h\",\"modifiers\":[\"control\"]},{\"key\":\"e\",\"modifiers\":[]}]}",
+      "commands": [
+        "view-echo-area-messages"
+      ],
+      "command": "view-echo-area-messages",
+      "entry_mode": "key",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "row": 22,
+          "text": "*Messages*",
+          "match": "contains"
+        }
+      ],
+      "entry_keys": [
+        "C-h",
+        "e"
+      ]
+    },
+    {
+      "name": "v04_help_view-echo-area-messages_mx",
+      "path_id": "r1:view-echo-area-messages:mx",
+      "lane": "W3-5",
+      "rule": "r1",
+      "entry": "mx",
+      "commands": [
+        "execute-extended-command",
+        "view-echo-area-messages"
+      ],
+      "command": "view-echo-area-messages",
+      "entry_mode": "mx",
+      "initial_bytes": "abc\n",
+      "expected_bytes": "abc\n",
+      "expected_cursor": [
+        0,
+        0
+      ],
+      "expected_minibuffer": "",
+      "expected_screen": [
+        {
+          "row": 22,
+          "text": "*Messages*",
+          "match": "contains"
+        }
+      ]
     }
   ]
 }
