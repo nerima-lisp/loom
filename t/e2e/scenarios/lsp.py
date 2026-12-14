@@ -88,7 +88,7 @@ def _warm_up_typescript_server(session, pid):
         def readiness_completed(_screen):
             minibuffer = session.region_contents("minibuffer")
             return (
-                "targetValue" in minibuffer
+                _typescript_hover_visible(session)
                 or "No LSP session for this buffer" in minibuffer
                 or "LSP error:" in minibuffer
                 or not _process_running(pid)
@@ -99,12 +99,10 @@ def _warm_up_typescript_server(session, pid):
             what="TypeScript hover response or initialization state",
         )
         minibuffer = session.region_contents("minibuffer")
-        if "targetValue" in minibuffer:
-            session.assert_screen_text(
-                "targetValue",
-                match="contains",
-                region="minibuffer",
-                purpose="precondition",
+        if _typescript_hover_visible(session):
+            session.assert_external_state(
+                "TypeScript hover contains targetValue", _typescript_hover_visible(session),
+                True, purpose="precondition",
             )
             _assert_typescript_server_running(
                 session,
@@ -128,6 +126,13 @@ def _warm_up_typescript_server(session, pid):
 
     session.send(keys.ctrl("p"))
     session.wait_for_region_cursor("body", 0, index=0)
+
+
+def _typescript_hover_visible(session):
+    return any(
+        row.count("|") >= 2 and "targetValue" in row.split("|", 2)[1]
+        for row in session.region_contents("body").splitlines()
+    )
 
 
 def _move_to_buffer_position(session, line, column):
@@ -1024,9 +1029,10 @@ def lsp_typescript_hover_completion_success(binary):
             session.send(keys.ctrl("n"))
             session.wait_for_region_cursor("body", 0, index=1)
             session.extended_command("lsp-hover-at-point")
-            session.wait_for_region_text("minibuffer", "targetValue")
-            session.assert_screen_text(
-                "targetValue", match="contains", region="minibuffer"
+            session.wait_until(lambda _screen: _typescript_hover_visible(session),
+                               what="TypeScript hover box")
+            session.assert_external_state(
+                "TypeScript hover contains targetValue", _typescript_hover_visible(session), True
             )
             _assert_typescript_server_running(session, pid, "lsp-hover-at-point")
 
