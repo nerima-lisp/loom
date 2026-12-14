@@ -33,12 +33,31 @@ domain arguments."
   "Stage PATH in DIRECTORY and return its captured process result."
   "add"
   (list "--" path))
+(defun run-git-structured-status (&key directory)
+  (resilience-kit:call-with-deadline
+   (lambda ()
+     (vcs-kit:vcs-status-structured
+      (vcs-kit:make-vcs-repository
+       directory :default-timeout *git-command-timeout-seconds*)
+      :untracked-files :all))
+   :timeout *git-command-timeout-seconds*
+   :operation "git-status"))
+  (setf *git-structured-status-reader* (function run-git-structured-status))
+  (define-git-operation run-git-discard (path &key directory)
+    "Discard unstaged changes to PATH in DIRECTORY."
+    "restore"
+    (list "--worktree" "--" path))
+  (define-git-operation run-git-path-diff (path &key directory staged)
+    "Return the diff for PATH in DIRECTORY."
+    "diff"
+    (append (when staged (list "--cached")) (list "--" path)))
 
 (define-git-operation run-git-unstage (path &key directory)
   "Remove PATH from the index in DIRECTORY and return its captured process
 result."
   "restore"
   (list "--staged" "--" path))
+(setf *git-file-operation-runners* (list (cons :stage (function run-git-stage)) (cons :unstage (function run-git-unstage)) (cons :discard (function run-git-discard)) (cons :diff (function run-git-path-diff))))
 
 (define-git-operation run-git-branch (&key directory)
   "Return the current symbolic branch in DIRECTORY."

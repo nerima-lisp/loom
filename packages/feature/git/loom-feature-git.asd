@@ -1,13 +1,5 @@
 (asdf:defsystem "loom-feature-git"
-  :depends-on ("cl-resilience-kit"
-               "cl-vcs-kit"
-               "loom-core-buffer"
-               "loom-core-command"
-               "loom-core-editor-session"
-               "loom-core-minibuffer"
-               "loom-core-window-tree"
-               "loom-feature-buffers"
-               "loom-feature-project")
+  :depends-on ("cl-resilience-kit" "cl-vcs-kit" "cl-tty-kit" "loom-core-buffer" "loom-core-command" "loom-core-editor-session" "loom-core-minibuffer" "loom-core-window-tree" "loom-feature-buffers" "loom-feature-files" "loom-feature-mode" "loom-feature-project")
   :serial t
   :components
   ((:module "src"
@@ -18,6 +10,7 @@
      (:file "infrastructure-git")
      (:file "application-commands-git-support")
      (:file "application-commands-git")
+     (:file "application-git-status")
      (:file "command-specs-git")))))
 
 (asdf:defsystem "loom-feature-git/test"

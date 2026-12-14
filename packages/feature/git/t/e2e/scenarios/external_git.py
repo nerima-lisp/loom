@@ -29,6 +29,114 @@ _LABELS = {
 }
 
 
+def v04_p5_sections(binary):
+    directory, path = _repo()
+    try:
+        with open(path, "ab") as handle:
+            handle.write(b"working change\n")
+        with Session(binary, [path]) as session:
+            session.wait_ready(timeout=_WAIT)
+            session.send(keys.ctrl("x") + keys.text("g"))
+            session.wait_for_region_contents("body", "Unstaged", timeout=_WAIT)
+            _assert_buffer(session, "Staged")
+            _assert_buffer(session, "Unstaged")
+            _assert_buffer(session, "Untracked")
+            _assert_buffer(session, "tracked.txt")
+            _assert_quit(session, "v04_p5_sections")
+    finally:
+        directory.cleanup()
+
+
+def v04_p5_keys(binary):
+    directory, path = _repo()
+    try:
+        _write(path, _SOURCE + b"working change\n")
+        with Session(binary, [path]) as session:
+            session.wait_ready(timeout=_WAIT)
+            session.send(keys.ctrl("x") + keys.text("g"))
+            session.wait_for_region_contents("body", "Unstaged", timeout=_WAIT)
+            session.key("DOWN")
+            session.key("DOWN")
+            after = session.command_trace_count()
+            session.type("s")
+            session.wait_for_command_completion("git-status-stage", after=after, timeout=_WAIT)
+            session.wait_until(
+                lambda screen: "Unstaged:" in session.region_contents("body") and "tracked.txt" in session.region_contents("body").split("Unstaged:")[0],
+                timeout=_WAIT, what="tracked file in Staged",
+            )
+            session.assert_external_state("staged paths", _cached_names(directory.name), "tracked.txt")
+            session.assert_screen_text("tracked.txt", match="contains", region="body", index=1)
+            session.key("UP")
+            after = session.command_trace_count()
+            session.type("u")
+            session.wait_for_command_completion("git-status-unstage", after=after, timeout=_WAIT)
+            session.wait_until(
+                lambda screen: "Unstaged:" in session.region_contents("body") and "tracked.txt" in session.region_contents("body").split("Unstaged:")[1],
+                timeout=_WAIT, what="tracked file in Unstaged",
+            )
+            session.assert_external_state("staged paths after u", _cached_names(directory.name), "")
+            session.assert_screen_text("tracked.txt", match="contains", region="body", index=2)
+            session.key("DOWN")
+            session.type("=")
+            session.wait_for_region_contents("body", "+working change", timeout=_WAIT)
+            _assert_buffer(session, "+working change")
+            session.assert_external_state("index after diff", _cached_names(directory.name), "")
+            session.send(keys.ctrl("x") + keys.text("g"))
+            session.wait_for_region_contents("body", "Unstaged", timeout=_WAIT)
+            session.key("RET")
+            session.wait_for_region_contents("body", "working change", timeout=_WAIT)
+            _assert_buffer(session, "working change")
+            session.send(keys.ctrl("x") + keys.text("g"))
+            session.wait_for_region_contents("body", "Unstaged", timeout=_WAIT)
+            _write(os.path.join(directory.name, "new.txt"), b"new\n")
+            session.type("g")
+            session.wait_for_region_contents("body", "new.txt", timeout=_WAIT)
+            session.assert_screen_text("new.txt", match="contains", region="body", index=4)
+            session.assert_external_state("new file exists", os.path.isfile(os.path.join(directory.name, "new.txt")), True)
+            session.type("q")
+            session.wait_for_region_contents("body", "working change", timeout=_WAIT)
+            _assert_buffer(session, "working change")
+            _assert_quit(session, "v04_p5_keys")
+    finally:
+        directory.cleanup()
+
+
+def v04_p5_discard(binary):
+    directory, path = _repo()
+    try:
+        changed = _SOURCE + b"working change\n"
+        _write(path, changed)
+        with Session(binary, [path]) as session:
+            session.wait_ready(timeout=_WAIT)
+            session.send(keys.ctrl("x") + keys.text("g"))
+            session.wait_for_region_contents("body", "Unstaged", timeout=_WAIT)
+            session.key("DOWN")
+            session.key("DOWN")
+            session.type("k")
+            session.wait_for_region_text("minibuffer", "Type yes", timeout=_WAIT)
+            session.type("no")
+            session.key("RET")
+            session.wait_for_region_contents("minibuffer", "Git discard cancelled", timeout=_WAIT)
+            session.assert_file_bytes(path, changed)
+            session.type("k")
+            session.wait_for_region_text("minibuffer", "Type yes", timeout=_WAIT)
+            session.send(keys.ctrl("g"))
+            session.wait_for_region_contents("minibuffer", "Quit", timeout=_WAIT)
+            session.assert_file_bytes(path, changed)
+            session.type("k")
+            session.wait_for_region_text("minibuffer", "Type yes", timeout=_WAIT)
+            session.type("yes")
+            session.key("RET")
+            session.wait_for_region_contents("minibuffer", "Git status refreshed", timeout=_WAIT)
+            session.wait_for_region_absent_text("body", "tracked.txt", timeout=_WAIT)
+            session.assert_file_bytes(path, _SOURCE)
+            _assert_buffer(session, "Unstaged:")
+            session.assert_external_state("index after discard", _cached_names(directory.name), "")
+            _assert_quit(session, "v04_p5_discard")
+    finally:
+        directory.cleanup()
+
+
 def _write(path, contents):
     with open(path, "wb") as handle:
         handle.write(contents)
@@ -85,6 +193,103 @@ def _cached_names(directory, git="git"):
         capture_output=True,
         text=True,
     ).stdout.strip()
+
+
+def v04_p5_failure(binary, case):
+    directory, path = _repo()
+    original_path = os.environ.get("PATH")
+    try:
+        changed = _SOURCE + b"working change\n"
+        _write(path, changed)
+        real_git = shutil.which("git")
+        if case["action"] == "unstage":
+            subprocess.run([real_git, "-C", directory.name, "add", "tracked.txt"], check=True)
+        expected_index = _cached_names(directory.name, real_git)
+        wrapper_dir = os.path.join(directory.name, ".git", "status-test-bin")
+        os.makedirs(wrapper_dir)
+        wrapper = os.path.join(wrapper_dir, "git")
+        marker = os.path.join(directory.name, ".git", "status-test-fail")
+        if case["outcome"] == "interrupted":
+            failure = "kill -TERM $$"
+        else:
+            failure = "echo forced-error >&2; exit 7"
+        _write(wrapper, ("#!/bin/sh\nif [ -f " + shlex.quote(marker) + " ]; then " +
+                         failure + "; fi\nexec " + shlex.quote(real_git) + " \"$@\"\n").encode())
+        os.chmod(wrapper, 0o755)
+        os.environ["PATH"] = wrapper_dir
+        with Session(binary, [path]) as session:
+            session.wait_ready(timeout=_WAIT)
+            session.send(keys.ctrl("x") + keys.text("g"))
+            session.wait_for_region_contents("body", "Unstaged:", timeout=_WAIT)
+            action = case["action"]
+            if action != "refresh":
+                session.key("DOWN")
+                if action != "unstage":
+                    session.key("DOWN")
+            if case["outcome"] == "missing":
+                os.rename(wrapper, wrapper + ".disabled")
+            else:
+                _write(marker, b"fail\n")
+            key = {"stage": "s", "unstage": "u", "diff": "=", "discard": "k", "refresh": "g"}[action]
+            session.type(key)
+            if action == "discard":
+                session.wait_for_region_text("minibuffer", "Type yes", timeout=_WAIT)
+                session.type("yes")
+                session.key("RET")
+            session.wait_until(
+                lambda screen: "Git " in session.region_contents("minibuffer") and
+                any(word in session.region_contents("minibuffer") for word in
+                    ("error", "exited", "terminated")),
+                timeout=_WAIT, what="Git failure",
+            )
+            session.assert_screen_text("Git ", match="contains", region="minibuffer")
+            session.assert_file_bytes(path, changed)
+            session.assert_external_state("index after failed operation",
+                                          _cached_names(directory.name, real_git), expected_index)
+            _assert_quit(session, case["name"])
+    finally:
+        if original_path is None:
+            os.environ.pop("PATH", None)
+        else:
+            os.environ["PATH"] = original_path
+        directory.cleanup()
+
+
+def v04_p5_prompt(binary, case):
+    directory, path = _repo()
+    try:
+        changed = _SOURCE + b"working change\n"
+        _write(path, changed)
+        with Session(binary, [path]) as session:
+            session.wait_ready(timeout=_WAIT)
+            session.send(keys.ctrl("x") + keys.text("g"))
+            session.wait_for_region_contents("body", "Unstaged:", timeout=_WAIT)
+            session.key("DOWN")
+            session.key("DOWN")
+            session.type("k")
+            session.wait_for_region_text("minibuffer", "Type yes", timeout=_WAIT)
+            if case["outcome"] == "history":
+                session.type("no")
+                session.key("RET")
+                session.wait_for_region_contents("minibuffer", "Git discard cancelled", timeout=_WAIT)
+                session.type("k")
+                session.wait_for_region_text("minibuffer", "Type yes", timeout=_WAIT)
+                session.send(keys.meta("p"))
+                session.wait_for_region_contents("minibuffer", "no", timeout=_WAIT)
+                session.assert_screen_text("no", match="contains", region="minibuffer")
+                session.send(keys.ctrl("g"))
+            elif case["outcome"] == "tab":
+                session.key("TAB")
+                session.assert_screen_text("Type yes", match="contains", region="minibuffer")
+                session.send(keys.ctrl("g"))
+            else:
+                session.key("RET")
+                session.wait_for_region_contents("minibuffer", "Git discard cancelled", timeout=_WAIT)
+                session.assert_screen_text("Git discard cancelled", match="contains", region="minibuffer")
+            session.assert_file_bytes(path, changed)
+            _assert_quit(session, case["name"])
+    finally:
+        directory.cleanup()
 
 
 def _wait_message(session, message):

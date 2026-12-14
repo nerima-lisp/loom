@@ -7,3 +7,4 @@
     (if (and stdout (string/= stdout ""))
         stdout
         (or stderr ""))))
+(progn (defvar *git-structured-status-reader* nil) (defvar *git-file-operation-runners* nil))

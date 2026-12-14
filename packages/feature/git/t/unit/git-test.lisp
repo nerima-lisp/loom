@@ -113,75 +113,54 @@
 (describe
     "git status"
   (it "displays captured status in a read-only result buffer"
-    (%with-minibuffer-state (minibuffer "")
-      (let ((result
-              (make-test-git-result
-               :stdout (format nil "## main~% M README.md~%")
-               :stderr ""
-               :status 0)))
-        (with-replaced-function
-            (loom/feature/git:run-git-status
-             (lambda (&key directory)
-               (declare (ignore directory))
-               result))
-          (expect (git-status) :to-be result))
-        (let ((buffer (%selected-test-buffer)))
-          (expect (buffer-name buffer) :to-equal "*Loom-Git-Status*")
-          (expect (buffer-text buffer) :to-contain "## main")
-          (expect (buffer-text buffer) :to-contain "README.md")
-          (expect (buffer-read-only-p buffer) :to-be-truthy)
-          (expect (minibuffer-message-string minibuffer)
-                  :to-equal
-                  "Git status refreshed"))))))
+  (%with-minibuffer-state (minibuffer "")
+    (let* ((entry (vcs-kit::%make-vcs-status-entry
+                   :kind :ordinary :index-status "." :worktree-status "M" :path "README.md"))
+           (result (vcs-kit::%make-vcs-status-snapshot :branch-head "main" :entries (list entry)))
+           (loom/feature/git::*git-structured-status-reader*
+             (lambda (&key directory) (declare (ignore directory)) result)))
+      (expect (git-status) :to-be result)
+      (let ((buffer (%selected-test-buffer)))
+        (expect (buffer-name buffer) :to-equal "*Loom-Git-Status*")
+        (expect (buffer-text buffer) :to-contain "## main")
+        (expect (buffer-text buffer) :to-contain "README.md")
+        (expect (buffer-read-only-p buffer) :to-be-truthy)
+        (expect (minibuffer-message-string minibuffer) :to-equal "Git status refreshed"))))))
   (it "reports failed and interrupted status commands"
-    (%with-minibuffer-state (minibuffer "")
-      (let* ((failed-result
-               (make-test-git-result :stderr "not a repository" :status 128))
-             (interrupted-result
-               (make-test-git-result :status nil))
-             (results (list failed-result interrupted-result)))
-        (with-replaced-function
-            (loom/feature/git:run-git-status
+  (%with-minibuffer-state (minibuffer "")
+    (let* ((failed-result (make-test-git-result :stderr "not a repository" :status 128))
+           (interrupted-result (make-test-git-result :status nil))
+           (results (list failed-result interrupted-result))
+           (loom/feature/git::*git-structured-status-reader*
              (lambda (&key directory)
                (declare (ignore directory))
-               (pop results)))
-          (expect (git-status) :to-be failed-result)
-          (expect (minibuffer-message-string minibuffer)
-                  :to-equal "Git status exited with status 128")
-          (expect (git-status) :to-be interrupted-result)
-          (expect (minibuffer-message-string minibuffer)
-                  :to-equal "Git status terminated without an exit code")))))
+               (error (quote vcs-kit:vcs-command-error) :result (pop results)))))
+      (expect (git-status) :to-be failed-result)
+      (expect (minibuffer-message-string minibuffer) :to-equal "Git status exited with status 128")
+      (expect (git-status) :to-be interrupted-result)
+      (expect (minibuffer-message-string minibuffer) :to-equal "Git status terminated without an exit code"))))
   (it "reuses the existing status result buffer"
-    (%with-minibuffer-state (minibuffer "")
-      (let ((first-result (make-test-git-result
-                           :stdout (format nil "first~%")
-                           :stderr ""
-                           :status 0))
-            (second-result (make-test-git-result
-                            :stdout (format nil "second~%")
-                            :stderr ""
-                            :status 0)))
-        (with-replaced-function
-            (loom/feature/git:run-git-status
-             (let ((results (list first-result second-result)))
-               (lambda (&key directory)
-                 (declare (ignore directory))
-                 (pop results))))
+  (%with-minibuffer-state (minibuffer "")
+    (flet ((snapshot (path)
+             (vcs-kit::%make-vcs-status-snapshot
+              :entries (list (vcs-kit::%make-vcs-status-entry
+                              :kind :untracked :path path)))))
+      (let* ((results (list (snapshot "first") (snapshot "second")))
+             (loom/feature/git::*git-structured-status-reader*
+               (lambda (&key directory) (declare (ignore directory)) (pop results))))
+        (git-status)
+        (let ((buffer (%selected-test-buffer)))
           (git-status)
-          (let ((buffer (%selected-test-buffer)))
-            (git-status)
-            (expect (%selected-test-buffer) :to-be buffer)
-            (expect (buffer-text buffer) :to-contain "second"))))))
+          (expect (%selected-test-buffer) :to-be buffer)
+          (expect (buffer-text buffer) :to-contain "second"))))))
   (it "reports status errors without leaving the command active"
-    (%with-minibuffer-state (minibuffer "")
-      (with-replaced-function
-          (loom/feature/git:run-git-status
-           (lambda (&key directory)
-             (declare (ignore directory))
-             (error "status unavailable")))
-        (expect (git-status) :to-be nil)
-        (expect (minibuffer-message-string minibuffer)
-                :to-contain "Git status error: status unavailable"))))
+  (%with-minibuffer-state (minibuffer "")
+    (let ((loom/feature/git::*git-structured-status-reader*
+            (lambda (&key directory)
+              (declare (ignore directory))
+              (error "status unavailable"))))
+      (expect (git-status) :to-be nil)
+      (expect (minibuffer-message-string minibuffer) :to-contain "Git status error: status unavailable"))))
 
 (describe
     "git diff"

@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "v04_p5_sections",
+      "path_id": "r1:git-status:sections-v04",
+      "commands": [
+        "git-status"
+      ]
+    },
+    {
+      "name": "v04_p5_keys",
+      "path_id": "r1:git-status:keys-v04",
+      "commands": [
+        "git-status",
+        "git-status-stage",
+        "git-status-unstage",
+        "git-status-diff",
+        "git-status-open",
+        "git-status-refresh",
+        "git-status-quit"
+      ]
+    },
+    {
+      "name": "v04_p5_discard",
+      "path_id": "r1:git-status:discard-v04",
+      "commands": [
+        "git-status",
+        "git-status-discard"
+      ]
+    },
+    {
+      "name": "v04_p5_failure_stage_missing",
+      "path_id": "r5:git-status-stage:git:missing",
+      "commands": [
+        "git-status",
+        "git-status-stage"
+      ],
+      "kind": "failure",
+      "action": "stage",
+      "outcome": "missing"
+    },
+    {
+      "name": "v04_p5_failure_stage_nonzero",
+      "path_id": "r5:git-status-stage:git:nonzero",
+      "commands": [
+        "git-status",
+        "git-status-stage"
+      ],
+      "kind": "failure",
+      "action": "stage",
+      "outcome": "nonzero"
+    },
+    {
+      "name": "v04_p5_failure_stage_interrupted",
+      "path_id": "r5:git-status-stage:git:interrupted",
+      "commands": [
+        "git-status",
+        "git-status-stage"
+      ],
+      "kind": "failure",
+      "action": "stage",
+      "outcome": "interrupted"
+    },
+    {
+      "name": "v04_p5_failure_unstage_missing",
+      "path_id": "r5:git-status-unstage:git:missing",
+      "commands": [
+        "git-status",
+        "git-status-unstage"
+      ],
+      "kind": "failure",
+      "action": "unstage",
+      "outcome": "missing"
+    },
+    {
+      "name": "v04_p5_failure_unstage_nonzero",
+      "path_id": "r5:git-status-unstage:git:nonzero",
+      "commands": [
+        "git-status",
+        "git-status-unstage"
+      ],
+      "kind": "failure",
+      "action": "unstage",
+      "outcome": "nonzero"
+    },
+    {
+      "name": "v04_p5_failure_unstage_interrupted",
+      "path_id": "r5:git-status-unstage:git:interrupted",
+      "commands": [
+        "git-status",
+        "git-status-unstage"
+      ],
+      "kind": "failure",
+      "action": "unstage",
+      "outcome": "interrupted"
+    },
+    {
+      "name": "v04_p5_failure_diff_missing",
+      "path_id": "r5:git-status-diff:git:missing",
+      "commands": [
+        "git-status",
+        "git-status-diff"
+      ],
+      "kind": "failure",
+      "action": "diff",
+      "outcome": "missing"
+    },
+    {
+      "name": "v04_p5_failure_diff_nonzero",
+      "path_id": "r5:git-status-diff:git:nonzero",
+      "commands": [
+        "git-status",
+        "git-status-diff"
+      ],
+      "kind": "failure",
+      "action": "diff",
+      "outcome": "nonzero"
+    },
+    {
+      "name": "v04_p5_failure_diff_interrupted",
+      "path_id": "r5:git-status-diff:git:interrupted",
+      "commands": [
+        "git-status",
+        "git-status-diff"
+      ],
+      "kind": "failure",
+      "action": "diff",
+      "outcome": "interrupted"
+    },
+    {
+      "name": "v04_p5_failure_discard_missing",
+      "path_id": "r5:git-status-discard:git:missing",
+      "commands": [
+        "git-status",
+        "git-status-discard"
+      ],
+      "kind": "failure",
+      "action": "discard",
+      "outcome": "missing"
+    },
+    {
+      "name": "v04_p5_failure_discard_nonzero",
+      "path_id": "r5:git-status-discard:git:nonzero",
+      "commands": [
+        "git-status",
+        "git-status-discard"
+      ],
+      "kind": "failure",
+      "action": "discard",
+      "outcome": "nonzero"
+    },
+    {
+      "name": "v04_p5_failure_discard_interrupted",
+      "path_id": "r5:git-status-discard:git:interrupted",
+      "commands": [
+        "git-status",
+        "git-status-discard"
+      ],
+      "kind": "failure",
+      "action": "discard",
+      "outcome": "interrupted"
+    },
+    {
+      "name": "v04_p5_failure_refresh_missing",
+      "path_id": "r5:git-status-refresh:git:missing",
+      "commands": [
+        "git-status",
+        "git-status-refresh"
+      ],
+      "kind": "failure",
+      "action": "refresh",
+      "outcome": "missing"
+    },
+    {
+      "name": "v04_p5_failure_refresh_nonzero",
+      "path_id": "r5:git-status-refresh:git:nonzero",
+      "commands": [
+        "git-status",
+        "git-status-refresh"
+      ],
+      "kind": "failure",
+      "action": "refresh",
+      "outcome": "nonzero"
+    },
+    {
+      "name": "v04_p5_failure_refresh_interrupted",
+      "path_id": "r5:git-status-refresh:git:interrupted",
+      "commands": [
+        "git-status",
+        "git-status-refresh"
+      ],
+      "kind": "failure",
+      "action": "refresh",
+      "outcome": "interrupted"
+    },
+    {
+      "name": "v04_p5_prompt_empty",
+      "path_id": "r2:git-status-discard:prompt-1:free-string:empty",
+      "commands": [
+        "git-status",
+        "git-status-discard"
+      ],
+      "kind": "prompt",
+      "outcome": "empty"
+    },
+    {
+      "name": "v04_p5_prompt_tab",
+      "path_id": "r2:git-status-discard:prompt-1:free-string:tab",
+      "commands": [
+        "git-status",
+        "git-status-discard"
+      ],
+      "kind": "prompt",
+      "outcome": "tab"
+    },
+    {
+      "name": "v04_p5_prompt_history",
+      "path_id": "r2:git-status-discard:prompt-1:free-string:history",
+      "commands": [
+        "git-status",
+        "git-status-discard"
+      ],
+      "kind": "prompt",
+      "outcome": "history"
+    }
+  ]
+}

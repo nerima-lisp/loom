@@ -1,12 +1,6 @@
 (in-package #:loom/feature/git)
 
-(defun git-status ()
-  "Display concise Git status for the current project."
-  (%display-git-result
-   *git-status-buffer-name*
-   (lambda () (run-git-status :directory (%git-status-directory)))
-   "Git status refreshed"
-   "status"))
+(defun git-status () "Display structured Git status for the current project." (git-status-view))
 
 (defun %display-git-diff (staged)
   "Display the working-tree or staged diff in a read-only result buffer."

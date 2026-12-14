@@ -10,7 +10,8 @@
             (:reload 2 "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A " "rkc")
             (:save-some 1 "Save file ~A? [y]es [n]o [!]all [q]uit " "yn!q")
             (:recover 1 "Recover from ~(~A~) (~A newer)? [r]ecover [d]iff [i]gnore " "rdi")
-            (:lsp 3 "Run discovered LSP command? Type yes: " nil))))
+            (:lsp 3 "Run discovered LSP command? Type yes: " nil)
+            (:git-discard 3 "Discard unstaged changes to ~A? Type yes: " nil))))
   (defun confirmation-spec (owner name &rest arguments)
     "Return prompt, tier and allowed keys for OWNER and NAME without I/O."
     (check-type owner keyword)

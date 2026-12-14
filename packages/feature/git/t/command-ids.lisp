@@ -1,7 +1,1 @@
-(
-  "git-diff"
-  "git-diff-staged"
-  "git-stage-file"
-  "git-status"
-  "git-unstage-file"
-)
+("git-diff" "git-diff-staged" "git-stage-file" "git-status" "git-unstage-file" "git-status-stage" "git-status-unstage" "git-status-diff" "git-status-open" "git-status-discard" "git-status-refresh" "git-status-quit")
