@@ -16,7 +16,17 @@
     "A loom renderer backed by a single CL-TTY-KIT renderer object."
     cl-tty-renderer
     (glyphs (make-hash-table :test #'eql) :type hash-table)
-    (presented-glyphs (make-hash-table :test #'eql) :type hash-table))
+    (presented-glyphs (make-hash-table :test #'eql) :type hash-table)
+    (links nil :type list)
+    (presented-links nil :type list))
+
+  (defstruct (%loom-renderer-link
+              (:constructor %make-loom-renderer-link (x y width uri))
+              (:copier nil))
+    (x 0 :type fixnum :read-only t)
+    (y 0 :type fixnum :read-only t)
+    (width 1 :type fixnum :read-only t)
+    (uri "" :type string :read-only t))
 
   (defun %loom-renderer-glyph-key (renderer x y)
     (+ x (* y (cl-tty-kit:renderer-width
@@ -246,20 +256,127 @@ to a terminal -- see LOOM-RENDERER-PRESENT. Returns RENDERER."
       (maphash (lambda (key glyph)
                  (setf (gethash key presented) glyph))
                (%loom-renderer-glyphs renderer)))
-    renderer) (defun loom-renderer-present (renderer &key stream cursor)
+    renderer) (defun loom-renderer-present (renderer &key stream cursor synchronized)
     "Flush RENDERER's pending screen diff to STREAM and position the terminal
-cursor at CURSOR when supplied. Returns RENDERER."
-    (let ((output-stream (or stream *standard-output*)))
-      (%loom-renderer-clear-presented-glyphs renderer output-stream)
-      (write-string
-       (cl-tty-kit:renderer-render
-        (%loom-renderer-cl-tty-renderer renderer)
-        :cursor cursor)
-       output-stream)
-      (%loom-renderer-overlay-glyphs renderer output-stream)
+cursor at CURSOR when supplied. When SYNCHRONIZED is true, a frame that writes
+anything is enclosed in DEC private mode 2026 begin and end sequences; a frame
+with no change writes nothing. Returns RENDERER."
+    (let* ((output-stream (or stream *standard-output*))
+           (head (with-output-to-string (frame)
+                   (%loom-renderer-clear-presented-glyphs renderer frame)
+                   (write-string
+                    (cl-tty-kit:renderer-render
+                     (%loom-renderer-cl-tty-renderer renderer)
+                     :cursor cursor)
+                    frame)
+                   (%loom-renderer-overlay-glyphs renderer frame)))
+           (tail (with-output-to-string (frame)
+                   (%loom-renderer-overlay-links
+                    renderer frame (plusp (length head))))))
       (%loom-renderer-snapshot-glyphs renderer)
+      (when (plusp (+ (length head) (length tail)))
+        (when synchronized
+          (write-string (cl-tty-kit:ansi-begin-synchronized-update)
+                        output-stream))
+        (write-string head output-stream)
+        (write-string tail output-stream)
+        (when synchronized
+          (write-string (cl-tty-kit:ansi-end-synchronized-update)
+                        output-stream)))
       (finish-output output-stream))
     renderer)
+
+(defun %loom-renderer-link-open (uri)
+  (format nil "~C]8;;~A~C\\" (code-char 27) uri (code-char 27)))
+
+(defun %loom-renderer-link-close ()
+  (format nil "~C]8;;~C\\" (code-char 27) (code-char 27)))
+
+(defun %loom-renderer-write-link-cells (renderer link stream)
+  "Rewrite LINK's cells inside an OSC 8 hyperlink, leaving their text and
+style unchanged."
+  (let ((screen (cl-tty-kit:renderer-screen
+                 (%loom-renderer-cl-tty-renderer renderer)))
+        (glyphs (%loom-renderer-glyphs renderer))
+        (y (%loom-renderer-link-y link)))
+    (write-string
+     (cl-tty-kit:ansi-move-cursor
+      (1+ y) (1+ (%loom-renderer-link-x link)))
+     stream)
+    (write-string (%loom-renderer-link-open (%loom-renderer-link-uri link))
+                  stream)
+    (loop with column = (%loom-renderer-link-x link)
+          with end = (+ column (%loom-renderer-link-width link))
+          while (< column end)
+          do (let* ((glyph (gethash (%loom-renderer-glyph-key renderer column y)
+                                    glyphs))
+                    (cell (cl-tty-kit:screen-cell screen column y))
+                    (style (if glyph
+                               (%loom-renderer-glyph-style glyph)
+                               (apply #'cl-tty-kit:style-ansi
+                                      (cl-tty-kit:cell-style cell)))))
+               (write-string style stream)
+               (if glyph
+                   (write-string (%loom-renderer-glyph-text glyph) stream)
+                   (write-char (cl-tty-kit:cell-char cell) stream))
+               (unless (zerop (length style))
+                 (write-string (cl-tty-kit:ansi-reset-style) stream))
+               (incf column (if glyph (%loom-renderer-glyph-width glyph) 1))))
+    (write-string (%loom-renderer-link-close) stream)))
+
+(defun %loom-renderer-links-same-p (left right)
+  (and (= (length left) (length right))
+       (every (lambda (a b)
+                (and (= (%loom-renderer-link-x a) (%loom-renderer-link-x b))
+                     (= (%loom-renderer-link-y a) (%loom-renderer-link-y b))
+                     (= (%loom-renderer-link-width a)
+                        (%loom-renderer-link-width b))
+                     (string= (%loom-renderer-link-uri a)
+                              (%loom-renderer-link-uri b))))
+              left right)))
+
+(defun %loom-renderer-overlay-links (renderer stream screen-changed-p)
+  "Rewrite every link region when the screen changed under them or the set of
+regions differs from the last frame's; an idle frame writes nothing."
+  (let ((links (%loom-renderer-links renderer))
+        (presented (%loom-renderer-presented-links renderer)))
+    (when (or screen-changed-p
+              (not (%loom-renderer-links-same-p links presented)))
+      (when links
+        (write-string (cl-tty-kit:ansi-save-cursor) stream)
+        (dolist (link links)
+          (%loom-renderer-write-link-cells renderer link stream))
+        (write-string (cl-tty-kit:ansi-restore-cursor) stream)))
+    (setf (%loom-renderer-presented-links renderer) links)))
+
+(defun loom-renderer-clear-links (renderer)
+  "Forget every hyperlink region recorded on RENDERER. Returns RENDERER."
+  (setf (%loom-renderer-links renderer) nil)
+  renderer)
+
+(defun loom-renderer-add-link (renderer x y width uri)
+  "Record that the WIDTH cells starting at (X, Y) are a hyperlink to URI.
+The cells keep their text and style; PRESENT rewrites them inside an OSC 8
+sequence. Cells outside the screen are clipped. Returns RENDERER."
+  (let ((width (min width (- (loom-renderer-width renderer) x))))
+    (when (and (<= 0 x) (<= 0 y) (< y (loom-renderer-height renderer))
+               (plusp width))
+      (push (%make-loom-renderer-link x y width uri)
+            (%loom-renderer-links renderer))))
+  renderer)
+
+(defun loom-renderer-file-uri (path)
+  "Return the file:// URI for the absolute filesystem PATH, with every byte
+outside the unreserved set and / percent-encoded and no host name."
+  (with-output-to-string (output)
+    (write-string "file://" output)
+    (loop for octet across (sb-ext:string-to-octets path :external-format :utf-8)
+          for character = (code-char octet)
+          do (if (or (char<= #\a character #\z) (char<= #\A character #\Z)
+                     (char<= #\0 character #\9)
+                     (find character "-._~/"))
+                 (write-char character output)
+                 (format output "%~2,'0X" octet)))))
 
 (defun %loom-renderer-frame-cells (renderer)
   (let* ((width (loom-renderer-width renderer))

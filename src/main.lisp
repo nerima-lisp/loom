@@ -106,7 +106,8 @@
                (cl-tty-kit:make-cursor :x cursor-x :y cursor-y
                                        :visible cursor-visible-p))))
         (loom-renderer-load-frame-cells renderer width height cells)
-        (loom-renderer-present renderer :stream stream :cursor cursor)))))
+        (loom-renderer-present renderer :stream stream :cursor cursor
+                                 :synchronized (%terminal-synchronized-output-p))))))
 
 (defun %main-exit-code (&optional (argv (uiop:raw-command-line-arguments)))
   "Return the CLI exit code for ARGV without terminating the current process."
@@ -285,6 +286,7 @@
                             window-area-width)
           (%layout-compute-regions width height file-tree-visible)
         (loom-renderer-clear renderer)
+        (loom-renderer-clear-links renderer)
         (%layout-draw-frame-content renderer file-tree file-tree-visible
                                     file-tree-width window-area-width content-height
                                     window-tree buffer-cell-function workspace-name)
@@ -827,6 +829,66 @@ the mode line or another footer in the remaining window rows."
      (loom/core/window-tree:window-width leaf)))
   renderer)
 
+(defun %terminal-synchronized-output-p ()
+  "Return true when the startup probe found DEC private mode 2026 supported.
+
+The same evidence gates OSC 8 file links: a terminal that answers the probe's
+mode query is recent enough to take both sequences, and a silent one gets
+neither."
+  (let ((capabilities loom/feature/ui-report:*terminal-capabilities*))
+    (and capabilities
+         (loom/feature/ui-report:synchronized-output-p capabilities))))
+
+(defun %layout-link-spans (buffer line text)
+  "Return the (START END PATH) file-path spans of LINE of BUFFER, whose text is
+TEXT, from whichever list feature owns BUFFER."
+  (append (loom/feature/buffer-menu:buffer-menu-link-spans buffer line text)
+          (loom/feature/git:git-status-link-spans buffer line text)
+          (loom/feature/lsp:lsp-diagnostics-link-spans buffer line text)))
+
+(defun %layout-add-span-links (renderer window x-offset buffer line text span)
+  "Record SPAN of LINE as hyperlinks on the screen cells where WINDOW draws it.
+
+A span that wraps onto another row becomes one link per row; characters that
+scroll out of the window or off its right edge are left unlinked."
+  (destructuring-bind (start end path) span
+    (let* ((uri (loom-renderer-file-uri path))
+           (left (+ x-offset (loom/core/window-tree:window-x window)))
+           (right (+ left (loom/core/window-tree:window-width window)))
+           (top (loom/core/window-tree:window-y window))
+           (rows (%layout-window-content-height window))
+           (run-x nil) (run-y nil) (run-end nil))
+      (flet ((flush ()
+               (when run-x
+                 (loom-renderer-add-link renderer run-x run-y (- run-end run-x) uri)
+                 (setf run-x nil))))
+        (loop for column from start below end
+              do (multiple-value-bind (cell-column row gutter)
+                     (%layout-buffer-cell renderer window buffer line column)
+                   (let* ((x (+ left gutter cell-column))
+                          (width (loom-renderer-string-width
+                                  renderer (string (char text column))))
+                          (y (+ top row)))
+                     (when (and (plusp width) (<= left x) (<= (+ x width) right)
+                                (< -1 row rows))
+                       (if (and run-x (= y run-y) (= x run-end))
+                           (setf run-end (+ x width))
+                           (progn (flush)
+                                  (setf run-x x run-y y run-end (+ x width))))))))
+        (flush)))))
+
+(defun %layout-draw-window-links (renderer window x-offset)
+  "Record a file hyperlink for each path the list buffer in WINDOW shows."
+  (let* ((buffer (loom/core/window-tree:window-buffer window))
+         (first-line (loom/core/window-tree:window-scroll-line window))
+         (end-line (min (%layout-buffer-visible-line-count buffer)
+                        (+ first-line (%layout-window-content-height window)))))
+    (loop for line from first-line below end-line
+          for text = (buffer-visible-line buffer line)
+          do (dolist (span (%layout-link-spans buffer line text))
+               (%layout-add-span-links renderer window x-offset buffer line
+                                       text span)))))
+
 (defun %layout-draw-windows (renderer window-tree x-offset
                              buffer-cell-function &optional workspace-name)
   "Draw every leaf window and the separators in WINDOW-TREE."
@@ -834,7 +896,9 @@ the mode line or another footer in the remaining window rows."
         (selected (loom/core/window-tree:window-tree-selected-window window-tree)))
     (dolist (leaf leaves)
       (%layout-draw-window-overlays renderer leaf x-offset
-                                    (eq leaf selected) buffer-cell-function))
+                                    (eq leaf selected) buffer-cell-function)
+      (when (%terminal-synchronized-output-p)
+        (%layout-draw-window-links renderer leaf x-offset)))
     (dolist (leaf leaves)
       (%layout-draw-window-separator renderer leaf x-offset))
     (dolist (leaf leaves)

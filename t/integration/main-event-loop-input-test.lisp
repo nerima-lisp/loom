@@ -67,8 +67,8 @@
                          (make-array 1920 :initial-element (list " " nil))))))
                    (with-replaced-function
                     (loom:loom-renderer-present
-                     (lambda (renderer &key stream cursor)
-                       (declare (ignore stream cursor))
+                     (lambda (renderer &key stream cursor synchronized)
+                       (declare (ignore stream cursor synchronized))
                        (expect renderer
                                :to-be
                                (editor-state-renderer *editor-state*))
@@ -99,8 +99,8 @@
               (make-array 1920 :initial-element (list " " nil))))))
         (with-replaced-function
          (loom:loom-renderer-present
-          (lambda (renderer &key stream cursor)
-            (declare (ignore renderer stream cursor))
+          (lambda (renderer &key stream cursor synchronized)
+            (declare (ignore renderer stream cursor synchronized))
             (setf presented t)))
          (loom::%render-event-loop-frame (make-string-output-stream) #'loom::%render-root-frame))))
       (expect composed :to-be-truthy)
@@ -690,8 +690,8 @@
      (lambda (state) (declare (ignore state))))
     (with-replaced-function
      (loom:loom-renderer-present
-      (lambda (renderer &key stream cursor)
-        (declare (ignore renderer stream))
+      (lambda (renderer &key stream cursor synchronized)
+        (declare (ignore renderer stream synchronized))
         (setf presented-cursor cursor
               presented-row
               (cl-tty-kit:screen-row-string

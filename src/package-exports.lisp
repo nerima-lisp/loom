@@ -71,6 +71,9 @@
                   loom-renderer-clear
                   loom-renderer-draw-buffer
                   loom-renderer-present
+                  loom-renderer-add-link
+                  loom-renderer-clear-links
+                  loom-renderer-file-uri
                   loom-renderer-resize
                   make-keymap
                   keymap-define-key

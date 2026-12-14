@@ -300,3 +300,54 @@ BUFFER-LINE, not point/mark/undo state."
          :to-be renderer)
         (expect (> (length (get-output-stream-string output)) 0)
                 :to-be-truthy)))))
+
+(defun %present-output (renderer &rest options)
+  (let ((output (make-string-output-stream)))
+    (apply #'loom-renderer-present renderer :stream output options)
+    (get-output-stream-string output)))
+
+(describe
+  "loom-renderer-present synchronized output"
+  (it
+    "encloses a frame that writes in DEC 2026 and leaves an idle frame silent"
+    (let ((renderer (make-loom-renderer 4 1))
+          (begin (cl-tty-kit:ansi-begin-synchronized-update))
+          (end (cl-tty-kit:ansi-end-synchronized-update)))
+      (loom-renderer-write-string renderer 0 0 "hi")
+      (let ((frame (%present-output renderer :synchronized t)))
+        (expect (search begin frame) :to-equal 0)
+        (expect (search end frame :from-end t)
+                :to-equal (- (length frame) (length end))))
+      (expect (%present-output renderer :synchronized t) :to-equal "")))
+  (it
+    "writes no DEC 2026 sequence unless asked"
+    (let ((renderer (make-loom-renderer 4 1)))
+      (loom-renderer-write-string renderer 0 0 "hi")
+      (expect (search "?2026" (%present-output renderer)) :to-be-falsy))))
+
+(describe
+  "loom-renderer hyperlinks"
+  (it
+    "percent-encodes a path and names no host"
+    (expect (loom-renderer-file-uri "/a b/é.txt")
+            :to-equal "file:///a%20b/%C3%A9.txt"))
+  (it
+    "rewrites linked cells inside OSC 8 without changing them, once per change"
+    (let* ((renderer (make-loom-renderer 8 1))
+           (escape (string (code-char 27)))
+           (opening (format nil "~A]8;;file:///x~A\\" escape escape))
+           (closing (format nil "~A]8;;~A\\" escape escape)))
+      (loom-renderer-write-string renderer 0 0 "abcdef")
+      (loom-renderer-add-link renderer 1 0 3 "file:///x")
+      (let* ((frame (%present-output renderer))
+             (start (search opening frame))
+             (stop (search closing frame)))
+        (expect start :to-be-truthy)
+        (expect (remove-if (lambda (character) (char= character (code-char 27)))
+                           (subseq frame (+ start (length opening)) stop))
+                :to-contain "bcd"))
+      (loom-renderer-clear-links renderer)
+      (loom-renderer-add-link renderer 1 0 3 "file:///x")
+      (expect (%present-output renderer) :to-equal "")
+      (loom-renderer-clear-links renderer)
+      (expect (search "]8;" (%present-output renderer)) :to-be-falsy))))
