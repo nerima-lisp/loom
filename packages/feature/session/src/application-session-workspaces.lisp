@@ -10,10 +10,11 @@
                 (second layout)))
        (list :leaf index (third layout))))
     (:split
-     (list :split
-           (second layout)
-           (%session-indexed-layout (third layout) buffers)
-           (%session-indexed-layout (fourth layout) buffers)))
+     (list* :split
+            (second layout)
+            (%session-indexed-layout (third layout) buffers)
+            (%session-indexed-layout (fourth layout) buffers)
+            (nthcdr 4 layout)))
     (otherwise
      (error "session snapshot: unknown window layout node ~S" layout))))
 (defun %session-layout-with-points (layout windows)
@@ -22,9 +23,10 @@
                (case (first node)
                  (:leaf (append node (list (loom/core/window-tree:window-point-offset
                                             (pop remaining)))))
-                 (:split (list :split (second node)
-                               (add-points (third node))
-                               (add-points (fourth node)))))))
+                 (:split (list* :split (second node)
+                                (add-points (third node))
+                                (add-points (fourth node))
+                                (nthcdr 4 node))))))
       (add-points layout))))
 (defun %session-restore-window-points (tree layout)
   (loom/core/window-tree:window-tree-deactivate tree)
@@ -45,10 +47,11 @@
     (:leaf
      (list :leaf (nth (second layout) buffers) (third layout)))
     (:split
-     (list :split
-           (second layout)
-           (%restore-session-layout (third layout) buffers)
-           (%restore-session-layout (fourth layout) buffers)))
+     (list* :split
+            (second layout)
+            (%restore-session-layout (third layout) buffers)
+            (%restore-session-layout (fourth layout) buffers)
+            (nthcdr 4 layout)))
     (otherwise
      (error "session restore: unknown window layout node ~S" layout))))
 

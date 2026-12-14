@@ -15,3 +15,9 @@
   (or (not (or line column))
       (and (%session-nonnegative-integer-p line)
            (%session-nonnegative-integer-p column))))
+
+(defun %session-split-ratio-valid-p (node)
+  "True when split NODE carries no ratio or a rational strictly between 0 and 1."
+  (or (= (length node) 4)
+      (let ((ratio (fifth node)))
+        (and (= (length node) 5) (typep ratio 'rational) (< 0 ratio 1)))))

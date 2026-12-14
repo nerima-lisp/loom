@@ -10,7 +10,8 @@
   1)
 
 (defun %validate-session-layout-split (node buffer-count seen-nodes)
-  (unless (and (= (length node) 4)
+  (unless (and (member (length node) '(4 5))
+               (%session-split-ratio-valid-p node)
                (member (second node) '(:horizontal :vertical)))
     (%session-error "validate-session-snapshot: malformed split ~S" node))
   (+ (%validate-session-layout-node (third node) buffer-count seen-nodes)

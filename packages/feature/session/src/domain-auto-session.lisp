@@ -8,7 +8,7 @@
     (let ((ancestors (cons node ancestors)))
       (case (first node)
         (:leaf (unless (and (= (length node) 3) (or (eq (second node) :scratch) (and (%session-nonnegative-integer-p (second node)) (< (second node) count))) (%session-nonnegative-integer-p (third node))) (error "Malformed automatic session leaf")) 1)
-        (:split (unless (and (= (length node) 4) (member (second node) (list :horizontal :vertical))) (error "Malformed automatic session split")) (+ (%validate-auto-layout (third node) count ancestors) (%validate-auto-layout (fourth node) count ancestors)))
+        (:split (unless (and (member (length node) (quote (4 5))) (%session-split-ratio-valid-p node) (member (second node) (list :horizontal :vertical))) (error "Malformed automatic session split")) (+ (%validate-auto-layout (third node) count ancestors) (%validate-auto-layout (fourth node) count ancestors)))
         (otherwise (error "Malformed automatic session node")))))
   (defun validate-auto-session (snapshot)
     "Validate the file-only automatic session SNAPSHOT."
