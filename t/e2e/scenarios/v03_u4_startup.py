@@ -153,6 +153,8 @@ def recent_projects(binary):
                     stream.write("FILE\n")
                 recent.append(path)
         recent = [recent[i] for i in (0, 1, 2, 3, 4, 6, 8, 10, 12)] + [os.path.join(directory, "orphan.txt")] + [recent[i] for i in (5, 7, 9, 11, 13)]
+        with open(os.path.join(directory, "p1", "project-choice.txt"), "w") as stream:
+            stream.write("PROJECT-ONE-CHOICE\n")
         with Session(binary) as session:
             session.wait_for_text("*Loom*")
             session.quit()
@@ -169,6 +171,75 @@ def recent_projects(binary):
                 session.assert_external_state(f"project {index} occurs once", sum(f"/p{index}/" in line for line in project_rows), 1)
             session.assert_screen_text("f2_1.txt", match="not_contains", region="body", index=None)
             session.assert_external_state("sixth project omitted", sum("/p5/" in line for line in project_rows), 0)
-            session.send(b"\x1b<" + b"\x0e" * 11)
+            session.send(b"\x1b<" + b"\x0e" * 12)
             session.key("RET")
             session.wait_for_region_text("minibuffer", "Project file:")
+            session.type("project-choice.txt")
+            session.key("RET")
+            session.wait_for_region_text("body", "PROJECT-ONE-CHOICE")
+            session.assert_screen_text("PROJECT-ONE-CHOICE", match="contains", region="body")
+
+
+@scenario("v03_u4_visit_recent_file", commands=["startup-screen", "startup-screen-visit"])
+def visit_recent_file(binary):
+    with tempfile.TemporaryDirectory(prefix="loom-u4-recent-") as directory:
+        active = os.path.join(directory, "active.txt")
+        target = os.path.join(directory, "target.txt")
+        for path, contents in ((active, "ACTIVE-FILE\n"), (target, "RECENT-FILE-OPENED\n")):
+            with open(path, "w") as stream:
+                stream.write(contents)
+        with Session(binary) as session:
+            session.wait_for_text("*Loom*")
+            session.quit()
+            _session_fixture(session, [active], [target])
+            session.restart()
+            session.wait_for_region_text("body", "ACTIVE-FILE")
+            session.extended_command("startup-screen")
+            session.wait_for_region_contents("body", "File:")
+            session.send(b"\x1b<" + b"\x0e")
+            session.key("RET")
+            session.wait_for_region_text("body", "RECENT-FILE-OPENED")
+            session.assert_screen_text("RECENT-FILE-OPENED", match="contains", region="body")
+
+
+@scenario("v03_u4_unreadable_recovery", commands=[])
+def unreadable_recovery(binary):
+    with Session(binary) as session:
+        session.wait_for_text("*Loom*")
+        session.quit()
+        os.unlink(os.path.join(session.home_dir, ".loom", "session", "last.sexp"))
+        recovery_dir = os.path.join(session.home_dir, ".loom", "recovery")
+        os.makedirs(recovery_dir, exist_ok=True)
+        os.chmod(recovery_dir, 0)
+        try:
+            session.restart()
+            session.wait_for_text("*Loom*")
+            session.assert_screen_text("recoverable", match="not_contains", region="body", index=None)
+        finally:
+            os.chmod(recovery_dir, 0o700)
+
+
+@scenario("v03_u4_restore_scratch", commands=["startup-screen", "startup-screen-visit"])
+def restore_scratch(binary):
+    import json
+
+    with tempfile.TemporaryDirectory(prefix="loom-u4-restore-") as directory:
+        path = os.path.join(directory, "active.txt")
+        with open(path, "w") as stream:
+            stream.write("RESTORED-FILE\n")
+        with Session(binary) as session:
+            session.wait_for_text("*Loom*")
+            session.quit()
+            saved = os.path.join(session.home_dir, ".loom", "session", "last.sexp")
+            with open(saved, "w") as stream:
+                stream.write(f'( :loom-auto-session-1 (({json.dumps(path)} 0 0 nil nil)) (("main" (:split :vertical (:leaf 0 0) (:leaf :scratch 0)) 0)) 0 nil nil nil)')
+            session.restart()
+            session.wait_for_region_text("body", "RESTORED-FILE")
+            session.extended_command("startup-screen")
+            session.wait_for_region_contents("body", "Previous session")
+            session.send(b"\x1b<" + b"\x0e")
+            session.key("RET")
+            session.wait_for_region_contents("body", "RESTORED-FILE")
+            session.assert_screen_text("RESTORED-FILE", match="contains", region="screen")
+            session.assert_external_state("one scratch window", session.screen.dump().count("*scratch*"), 1)
+            session.assert_screen_text("*Loom*", match="not_contains", region="screen")

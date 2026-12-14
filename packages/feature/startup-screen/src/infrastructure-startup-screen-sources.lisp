@@ -8,7 +8,7 @@
           (push root projects))))
     (let ((roots (nreverse projects)))
       (values (subseq roots 0 (min 5 (length roots)))
-              (funcall recovery-counter)
+              (or (ignore-errors (funcall recovery-counter)) 0)
               (not
                (null
                 (probe-file
