@@ -51,15 +51,13 @@ place. A different owner is rejected."
   "Apply a completion response to the editor state or report its failure."
   (cond
     (error-message
-     (%lsp-navigation-message
-      (format nil "Completion failed: ~A" error-message)))
+     (%lsp-navigation-message (format nil "Completion failed: ~A" error-message)))
     ((null items)
      (%lsp-navigation-message "No completions"))
     (t
-     (setf (editor-state-completion *editor-state*)
-           (%make-completion-popup
-            buffer line anchor
-            (%lsp-completion-popup-items items))))))
+     (setf (lsp-session-registry-state-hover (%lsp-session-registry (%lsp-current-editor-session))) nil
+           (editor-state-completion *editor-state*)
+           (%make-completion-popup buffer line anchor (%lsp-completion-popup-items items))))))
 
 (defun lsp-completion-at-point ()
   "Ask the language server what can follow point and show the candidates (C-M-i).

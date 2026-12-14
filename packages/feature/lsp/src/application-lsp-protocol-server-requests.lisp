@@ -18,6 +18,13 @@
                (code-char #xfffd)
                character)))
        text))
+(defun %lsp-display-multiline-text (text)
+  (map (quote string)
+       (lambda (character)
+         (if (char= character #\Newline)
+             character
+             (char (%lsp-display-text (string character)) 0)))
+       text))
 
 (defun %lsp-server-request-terminal-p (request)
   (member (lsp-server-request-state request)

@@ -165,12 +165,12 @@
              (let ((*editor-state* state))
                (loom::compose-frame state))
              (let ((screen (%layout-screen state)))
-               (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-                       :to-equal '((:fg 255) (:bg 239)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
                        :to-equal '((:fg 255) (:bg 239)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 2 0))
-                       :to-equal '((:fg 236) (:bg 203))))))
+                       :to-equal '((:fg 255) (:bg 239)))
+               (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 3 0))
+                       :to-equal '(:underline)))))
         (lsp-session-stop session)))
 
   (it
@@ -226,9 +226,9 @@
                (loom::compose-frame state))
              (let ((screen (%layout-screen state)))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 2 0))
-                       :to-equal '((:fg 236) (:bg 203)))
+                       :to-equal '(:underline))
                (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 3 0))
-                       :to-equal '((:fg 236) (:bg 203))))))
+                       :to-equal '(:underline)))))
         (lsp-session-stop session)))
 
   (it

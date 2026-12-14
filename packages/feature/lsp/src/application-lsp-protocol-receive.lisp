@@ -5,7 +5,7 @@
       (%lsp-publish-diagnostics-payload message)
     (dolist (diagnostic diagnostics)
       (setf (lsp-diagnostic-message diagnostic)
-            (%lsp-display-text (lsp-diagnostic-message diagnostic)))
+            (%lsp-display-multiline-text (lsp-diagnostic-message diagnostic)))
       (when (lsp-diagnostic-source diagnostic)
         (setf (lsp-diagnostic-source diagnostic)
               (%lsp-display-text (lsp-diagnostic-source diagnostic))))

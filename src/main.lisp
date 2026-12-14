@@ -298,8 +298,28 @@
                  (cl-tty-kit:cursor-visible-p cursor))))))))
 
 (defun %layout-draw-frame-footer (renderer editor-state width minibuffer-row)
-  (%layout-draw-minibuffer renderer (editor-state-minibuffer editor-state)
-                            width minibuffer-row))
+  (let* ((minibuffer (editor-state-minibuffer editor-state))
+         (window (loom/core/window-tree:window-tree-selected-window
+                  (editor-state-window-tree editor-state)))
+         (buffer (and window (loom/core/window-tree:window-buffer window))))
+    (if (or (minibuffer-active-p minibuffer) (minibuffer-message-string minibuffer)
+            (null buffer))
+        (%layout-draw-minibuffer renderer minibuffer width minibuffer-row)
+        (let ((diagnostic
+                (find-if (lambda (item)
+                           (let ((span (%layout-lsp-diagnostic-span buffer item))
+                                 (point (buffer-point-offset buffer)))
+                             (and span (<= (buffer-span-start span) point)
+                                  (< point (buffer-span-end span)))))
+                         (stable-sort (copy-list (%layout-buffer-diagnostics buffer)) (function <)
+                                      :key (lambda (item)
+                                             (%layout-diagnostic-severity item))))))
+          (if diagnostic
+              (let* ((message (loom/feature/lsp:lsp-diagnostic-message diagnostic))
+                     (first-line (subseq message 0 (position #\Newline message))))
+                (loom-renderer-write-string renderer 0 minibuffer-row
+                  (loom-renderer-truncate-string renderer first-line width)))
+              (%layout-draw-minibuffer renderer minibuffer width minibuffer-row))))))
 
 (defun %layout-draw-frame-content (renderer file-tree file-tree-visible
                                     file-tree-width window-area-width
@@ -428,6 +448,27 @@ the walk is therefore bounded by the window height."
                    line index
                    (%layout-window-content-height window))
                   0)))))
+(defun %layout-visible-buffer-cell (renderer window buffer line column)
+  (let* ((window-width (loom/core/window-tree:window-width window))
+         (gutter (%layout-window-gutter-width buffer window-width))
+         (width (- window-width gutter))
+         (height (%layout-window-content-height window)))
+    (when (and (plusp width) (plusp height))
+      (if (loom/core/editor-session:buffer-truncate-lines-p *editor-state* buffer)
+          (multiple-value-bind (x y) (%truncated-cell renderer window buffer line column)
+            (when (and (<= 0 y) (< y height))
+              (values x y gutter)))
+          (multiple-value-bind (text mapping) (%layout-buffer-line-display buffer line)
+            (let* ((display-column (aref mapping (min (max column 0) (1- (length mapping)))))
+                   (segments (loom-renderer-wrap-segments renderer text width))
+                   (index (%loom-segment-index segments display-column))
+                   (row (%layout-rows-between renderer buffer width
+                                              (loom/core/window-tree:window-scroll-line window)
+                                              (loom/core/window-tree:window-scroll-sub-row window)
+                                              line index (1- height))))
+              (when row
+                (values (loom-renderer-segment-cells renderer text (nth index segments) display-column)
+                        row gutter))))))))
 
 (defun %layout-completion-labels (renderer items first visible)
   (loop for offset below visible
@@ -534,15 +575,12 @@ nonnegative, and vertical placement fits; otherwise return NIL."
        (or buffer-cell-function *layout-buffer-cell-function*)))))
 
 (defun %layout-buffer-diagnostics (buffer)
-  (let* ((editor-session
-          (and *editor-state*
-               (loom/core/editor-session:editor-state-session *editor-state*)))
-         (session
-          (and editor-session
-               (loom/feature/lsp:lsp-session-for-buffer
-                editor-session buffer))))
-    (when session
-      (loom/feature/lsp:lsp-session-diagnostics session buffer))))
+  (when *editor-state*
+    (loom/feature/lsp:lsp-buffer-diagnostics
+     (loom/core/editor-session:editor-state-session *editor-state*) buffer)))
+(defun %layout-diagnostic-severity (diagnostic)
+  (let ((severity (loom/feature/lsp:lsp-diagnostic-severity diagnostic)))
+    (case severity ((1 2 3 4) severity) (otherwise 3))))
 
 (defvar *mode-line-renderer* nil)
 
@@ -640,10 +678,13 @@ the mode line or another footer in the remaining window rows."
            (body-x (%layout-window-body-x (+ x gutter-width) selected-p))
            (body-width (- width gutter-width)))
       (labels ((draw-number (line row)
-                 (%layout-write-window-string
-                  renderer x (+ y row)
-                  (format nil "~vD " (1- gutter-width) (1+ line))
-                  :style (loom/feature/face:%face-style :line-number)))
+                 (let* ((diagnostic-width (nth-value 1 (%layout-window-gutter-width buffer width line-count)))
+                        (number-width (- gutter-width diagnostic-width)))
+                   (when (plusp number-width)
+                     (%layout-write-window-string
+                      renderer (+ x diagnostic-width) (+ y row)
+                      (format nil "~vD " (1- number-width) (1+ line))
+                      :style (loom/feature/face:%face-style :line-number)))))
                (draw-gutter ()
                  (when (plusp gutter-width)
                    (if truncate-p
@@ -712,7 +753,43 @@ the mode line or another footer in the remaining window rows."
     (%layout-draw-region renderer leaf x-offset)
     (%layout-draw-matching-paren renderer leaf x-offset)
     (%layout-draw-isearch renderer leaf x-offset)
-    (%layout-draw-completion renderer leaf x-offset buffer-cell-function)))
+    (progn
+      (%layout-draw-completion renderer leaf x-offset buffer-cell-function)
+      (when selected-p (%layout-draw-hover renderer leaf x-offset)))))
+(defun %layout-draw-hover (renderer window x-offset)
+  (let* ((hover (loom/feature/lsp:lsp-hover-display
+                 (editor-state-session *editor-state*)))
+         (buffer (loom/core/window-tree:window-buffer window)))
+    (when (and hover (eq buffer (first hover)))
+      (destructuring-bind (hover-buffer line character content) hover
+        (declare (ignore hover-buffer))
+        (multiple-value-bind (column row gutter)
+            (%layout-buffer-cell renderer window buffer line character)
+          (let* ((window-width (loom/core/window-tree:window-width window))
+                 (height (%layout-window-content-height window))
+                 (all-lines (uiop:split-string content :separator (string #\Newline)))
+                 (lines (subseq all-lines 0 (min 10 (length all-lines))))
+                 (box-width (min window-width (+ 2 (loop for text in lines
+                                                         maximize (loom-renderer-string-width renderer text)))))
+                 (count (min (length lines) (max 0 (- height 2))))
+                 (box-height (+ count 2))
+                 (left (min (+ gutter column) (max 0 (- window-width box-width))))
+                 (top (if (<= (+ row 1 box-height) height)
+                          (1+ row) (max 0 (- row box-height))))
+                 (x (+ x-offset (loom/core/window-tree:window-x window) left))
+                 (y (+ (loom/core/window-tree:window-y window) top))
+                 (style (loom/feature/face:%face-style :hover)))
+            (when (and (>= box-width 3) (>= height 3) (plusp count))
+              (let ((edge (concatenate (quote string) "+" (make-string (- box-width 2) :initial-element #\-) "+")))
+                (%layout-write-window-string renderer x y edge :style style)
+                (loop for text in lines for index below count
+                      for visible = (loom-renderer-truncate-string renderer text (- box-width 2))
+                      for padding = (- box-width 2 (loom-renderer-string-width renderer visible))
+                      do (%layout-write-window-string renderer x (+ y index 1)
+                           (concatenate (quote string) "|" visible
+                                        (make-string padding :initial-element #\Space) "|")
+                           :style style))
+                (%layout-write-window-string renderer x (+ y count 1) edge :style style)))))))))
 
 (defun %layout-draw-window-mode-line (renderer window x-offset selected-p
                                       &optional workspace-name)
@@ -793,12 +870,59 @@ the mode line or another footer in the remaining window rows."
 
 (defun %layout-draw-diagnostics (renderer window x-offset)
   (let* ((buffer (loom/core/window-tree:window-buffer window))
-         (diagnostics (%layout-buffer-diagnostics buffer)))
-    (dolist (diagnostic diagnostics)
-      (let ((span (%layout-lsp-diagnostic-span buffer diagnostic)))
+         (diagnostics (%layout-buffer-diagnostics buffer))
+         (ordered (stable-sort (copy-list diagnostics) (function >)
+                               :key (lambda (diagnostic)
+                                      (%layout-diagnostic-severity diagnostic))))
+         (line-best (make-hash-table)))
+    (dolist (diagnostic ordered)
+      (let* ((severity (%layout-diagnostic-severity diagnostic))
+             (face (case severity (1 :gutter-diagnostic) (2 :syntax-number)
+                                  (4 :syntax-comment) (otherwise :syntax-delimiter)))
+             (color (cdr (assoc :fg (loom/feature/face:%face-style face))))
+             (style (if (= (length color) 3)
+                        (list :curly-underline (cons :underline-color color))
+                        (list :underline)))
+             (span (%layout-lsp-diagnostic-span buffer diagnostic)))
         (when span
-          (%layout-draw-span renderer window x-offset span
-                             +layout-diagnostic-style+))))))
+          (%layout-draw-span renderer window x-offset span style)
+          (multiple-value-bind (first first-column last last-column)
+              (%layout-span-line-bounds buffer span)
+            (declare (ignore first-column))
+            (loop for line from (max first (loom/core/window-tree:window-scroll-line window))
+                  to (min last (+ (loom/core/window-tree:window-scroll-line window)
+                                  (%layout-window-content-height window)))
+                  unless (and (= line last) (zerop last-column))
+                    do (setf (gethash line line-best) diagnostic))))))
+    (maphash
+     (lambda (line diagnostic)
+       (let* ((width (loom/core/window-tree:window-width window))
+              (x (+ x-offset (loom/core/window-tree:window-x window)))
+              (window-y (loom/core/window-tree:window-y window))
+              (severity (%layout-diagnostic-severity diagnostic))
+              (face (case severity (1 :gutter-diagnostic) (2 :syntax-number)
+                                   (4 :syntax-comment) (otherwise :syntax-delimiter)))
+              (diagnostic-width (nth-value 1 (%layout-window-gutter-width buffer width))))
+         (when (plusp diagnostic-width)
+           (multiple-value-bind (column row gutter)
+               (%layout-visible-buffer-cell renderer window buffer line 0)
+             (declare (ignore column gutter))
+             (when row
+               (%layout-write-window-string renderer x (+ window-y row)
+                 (string (case severity (1 #\E) (2 #\W) (4 #\H) (otherwise #\I)))
+                 :style (loom/feature/face:%face-style face)))))
+         (multiple-value-bind (column row gutter)
+             (%layout-visible-buffer-cell renderer window buffer line
+                                          (length (%layout-visible-line buffer line)))
+           (when (and row (<= 0 column))
+             (let* ((message (loom/feature/lsp:lsp-diagnostic-message diagnostic))
+                    (first-line (subseq message 0 (position #\Newline message)))
+                    (available (- width gutter column 1)))
+               (when (plusp available)
+                 (%layout-write-window-string renderer (+ x gutter column 1) (+ window-y row)
+                   (loom-renderer-truncate-string renderer first-line available)
+                   :style (loom/feature/face:%face-style :syntax-comment))))))))
+     line-best)))
 
 (defun %layout-draw-region (renderer window x-offset)
   (let ((span (buffer-active-region-span

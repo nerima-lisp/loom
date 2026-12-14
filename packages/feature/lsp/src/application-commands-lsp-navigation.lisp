@@ -71,7 +71,7 @@ back even when the jump crossed into another file."
            buffer line character locations error-message)))
        nil))))
 (defun lsp-hover-at-point ()
-  "Show the language server's hover information at point."
+  "Show hover information from the language server at point."
   (multiple-value-bind (session buffer uri line character)
       (%lsp-navigation-context)
     (cond
@@ -81,18 +81,22 @@ back even when the jump crossed into another file."
        (%lsp-navigation-message "Server does not provide hover"))
       (t
        (lsp-session-sync-buffer session buffer)
-       (lsp-request-hover
-        session uri line
-        (lsp-column-to-character (buffer-line buffer line) character)
-        (lambda (content error-message)
-          (cond
-            (error-message
-             (%lsp-navigation-message
-              (format nil "Hover failed: ~A" error-message)))
-            ((or (null content) (equal content ""))
-             (%lsp-navigation-message "No hover information"))
-            (t
-             (%lsp-navigation-message content)))))
+       (let* ((registry (%lsp-session-registry (%lsp-current-editor-session)))
+              (serial (lsp-session-registry-state-input-serial registry)))
+         (lsp-request-hover
+          session uri line
+          (lsp-column-to-character (buffer-line buffer line) character)
+          (lambda (content error-message)
+            (when (= serial (lsp-session-registry-state-input-serial registry))
+              (cond
+                (error-message
+                 (%lsp-navigation-message (format nil "Hover failed: ~A" error-message)))
+                ((or (null content) (equal content ""))
+                 (%lsp-navigation-message "No hover information"))
+                (t
+                 (setf (editor-state-completion *editor-state*) nil
+                       (lsp-session-registry-state-hover registry)
+                       (list buffer line character (%lsp-display-multiline-text content)))))))))
        nil))))
 
 (defun lsp-pop-definition ()

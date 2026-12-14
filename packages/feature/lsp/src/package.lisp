@@ -36,6 +36,8 @@
                      #:lsp-refresh-editor-state
                      #:lsp-session-sync-buffer
                      #:lsp-session-diagnostics
+                     #:lsp-buffer-diagnostics
+                     #:lsp-hover-display
                      #:lsp-session-for-buffer
                      #:lsp-editor-session-background-work-p
                      #:lsp-session-stop

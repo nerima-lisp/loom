@@ -60,8 +60,7 @@
        (format nil
                "{\"jsonrpc\":\"2.0\",\"id\":~D,\"result\":{\"contents\":{\"kind\":\"markdown\",\"value\":\"**foo**\\nmore\"}}}"
                (%lsp-last-request-id transport)))
-      (expect (minibuffer-message-string
-               (editor-state-minibuffer *editor-state*))
+      (expect (fourth (loom/feature/lsp:lsp-hover-display (editor-state-session *editor-state*)))
               :to-equal (format nil "**foo**~%more"))))
 
   (it
@@ -73,8 +72,7 @@
        (format nil
                "{\"jsonrpc\":\"2.0\",\"id\":~D,\"result\":{\"contents\":[\"plain\",{\"language\":\"lisp\",\"value\":\"(defun foo () 1)\"}]}}"
                (%lsp-last-request-id transport)))
-      (expect (minibuffer-message-string
-               (editor-state-minibuffer *editor-state*))
+      (expect (fourth (loom/feature/lsp:lsp-hover-display (editor-state-session *editor-state*)))
               :to-equal (format nil "plain~%(defun foo () 1)"))))
 
   (it

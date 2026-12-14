@@ -13,6 +13,41 @@
           (dolist (entry counts)
             (when (plusp (cdr entry))
               (format output " ~A~D" (char (string-upcase (car entry)) 0) (cdr entry)))))))))
+(defun lsp-buffer-diagnostics (editor-session buffer)
+  "Return diagnostics associated with BUFFER without filesystem access."
+  (when (and editor-session
+             (member :feature/lsp (loom/core/editor-session:editor-session-slice-names editor-session)))
+    (let ((sessions (lsp-session-registry-state-sessions (%lsp-session-registry editor-session)))
+          (uri (%lsp-buffer-uri buffer))
+          (fallback nil))
+      (when uri
+        (loop for session being the hash-values of sessions
+              unless (lsp-session-closed-p session)
+                do (let ((document (gethash uri (lsp-session-documents session)))
+                         (diagnostics (gethash uri (lsp-session-diagnostic-table session))))
+                     (when (and document (member buffer (lsp-document-buffers document) :test (function eq)))
+                       (return-from lsp-buffer-diagnostics (copy-list diagnostics)))
+                     (when (and (null document) diagnostics
+                                (equal (lsp-session-language-id session)
+                                       (%lsp-language-id (loom/core/buffer:buffer-major-mode buffer))))
+                       (setf fallback diagnostics))))
+        (copy-list fallback)))))
+(progn
+  (defun lsp-hover-display (editor-session)
+    "Return the active hover display for EDITOR-SESSION."
+    (when (and editor-session
+               (member :feature/lsp (loom/core/editor-session:editor-session-slice-names editor-session)))
+      (lsp-session-registry-state-hover (%lsp-session-registry editor-session))))
+  (defun %lsp-dismiss-hover-on-key (editor-session event kind)
+    (declare (ignore event kind))
+    (when (member :feature/lsp (loom/core/editor-session:editor-session-slice-names editor-session))
+      (let ((registry (%lsp-session-registry editor-session)))
+        (incf (lsp-session-registry-state-input-serial registry))
+        (setf (lsp-session-registry-state-hover registry) nil)))
+    :pass)
+  (eval-when (:load-toplevel :execute)
+    (loom/core/editor-session:register-session-hook
+     :key-input :feature/lsp (function %lsp-dismiss-hover-on-key))))
 
 (eval-when (:load-toplevel :execute)
   (loom/core/editor-session:register-mode-line-segment :feature/lsp :diagnostics 60 (function %mode-line-diagnostics)))

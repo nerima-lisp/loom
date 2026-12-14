@@ -55,14 +55,15 @@ a measurable string rather than a bounds check of their own."
   "Return the rows available for WINDOW's buffer above its mode line."
   (max 0 (1- (loom/core/window-tree:window-height window))))
 (defun %layout-window-gutter-width (buffer width &optional line-count)
-  "Return the reserved line-number gutter width for BUFFER in WIDTH cells."
-  (let* ((line-count (max 1 (or line-count
-                                (%layout-buffer-visible-line-count buffer))))
+  "Return the reserved gutter width for BUFFER in WIDTH cells."
+  (let* ((line-count (max 1 (or line-count (%layout-buffer-visible-line-count buffer))))
          (number-width (length (write-to-string line-count)))
-         (gutter-width (1+ number-width)))
-    (if (or (member (%layout-buffer-major-mode buffer)
-                    '(:buffer-menu :fundamental :markdown :org :text)
-                    :test #'eq)
-            (< width (1+ gutter-width)))
-        0
-        gutter-width)))
+         (number-gutter (1+ number-width))
+         (line-numbers-p (not (member (%layout-buffer-major-mode buffer)
+                                      (quote (:buffer-menu :fundamental :markdown :org :text))
+                                      :test (function eq))))
+         (base (if (and line-numbers-p (>= width (1+ number-gutter))) number-gutter 0))
+         (diagnostic-width (if (%layout-buffer-diagnostics buffer) 1 0)))
+    (if (< (+ base diagnostic-width) width)
+        (values (+ base diagnostic-width) diagnostic-width)
+        (values base 0))))
