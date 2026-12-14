@@ -14,8 +14,11 @@ def delayed(binary):
     with Session(binary, []) as session:
         session.wait_ready()
         session.send(keys.ctrl("x"))
-        time.sleep(0.7)
-        session.pump(0)
+        session.wait_until(
+            lambda screen: screen.find("C-f") is not None and screen.find("find-file") is not None,
+            timeout=1.5,
+            what="the delayed key hint to appear",
+        )
         session.assert_screen_text("C-f", match="contains", region="screen")
         session.assert_screen_text("find-file", match="contains", region="screen")
         session.send(keys.ctrl("f"))
