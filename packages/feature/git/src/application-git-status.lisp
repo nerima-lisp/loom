@@ -21,6 +21,23 @@
                         (not (member (vcs-kit:vcs-status-entry-worktree-status entry)
                                      (list nil ".") :test (function equal))))))))
 
+  (defun git-status-link-spans (buffer line text)
+    "Return ((START END PATH)) when row LINE of the *Loom-Git-Status* BUFFER,
+whose text is TEXT, lists a file; otherwise NIL. PATH is absolute."
+    (when (and *git-view-state*
+               (string= (loom/core/buffer:buffer-name buffer) *git-status-buffer-name*))
+      (let* ((rows (git-view-state-rows *git-view-state*))
+             (entry (and (< -1 line (length rows)) (cdr (aref rows line))))
+             (file (and entry (vcs-kit:vcs-status-entry-path entry)))
+             (directory (git-view-state-directory *git-view-state*)))
+        (when (and file directory (> (length text) 2)
+                   (string= "  " text :end2 2)
+                   (string= file text :start2 2))
+          (list (list 2 (length text)
+                      (concatenate 'string
+                                   (string-right-trim "/" (namestring directory))
+                                   "/" file)))))))
+
   (defun %git-render-status (buffer state snapshot)
     (let ((rows nil)
           (old-line (loom/core/buffer:buffer-point-line buffer)))

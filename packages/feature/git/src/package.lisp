@@ -4,7 +4,7 @@
             (:shadow #:git-status
                      #:git-diff)
             (:use #:cl #:vcs-kit)
-            (:export #:run-git-status #:git-status #:run-git-diff #:git-diff #:git-diff-staged #:run-git-stage #:git-stage-file #:run-git-unstage #:git-unstage-file #:*git-command-timeout-seconds* #:git-status-stage #:git-status-unstage #:git-status-diff #:git-status-open #:git-status-discard #:git-status-refresh #:git-status-quit)
+            (:export #:git-status-link-spans #:run-git-status #:git-status #:run-git-diff #:git-diff #:git-diff-staged #:run-git-stage #:git-stage-file #:run-git-unstage #:git-unstage-file #:*git-command-timeout-seconds* #:git-status-stage #:git-status-unstage #:git-status-diff #:git-status-open #:git-status-discard #:git-status-refresh #:git-status-quit)
             (:import-from #:loom/feature/buffers
                           #:registered-buffers
                           #:register-buffer)
