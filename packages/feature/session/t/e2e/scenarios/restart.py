@@ -141,7 +141,7 @@ def session_restart_restores_command_history(binary):
             session.send(keys.meta("x"))
             session.wait_for_palette_prompt("M-x", timeout=4.0)
             session.send(keys.meta("p"))
-            session.wait_for_region_contents("body", "session.sexp", timeout=4.0)
+            session.wait_for_palette_prompt(f"M-x {session_path}", timeout=4.0)
             session.send(keys.meta("p"))
             session.wait_for_palette_prompt("M-x save-session", timeout=4.0)
             session.assert_screen_text(

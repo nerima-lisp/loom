@@ -25,6 +25,11 @@ def _exit(session):
     _, code = session.quit()
     session.assert_external_state("normal exit", code, 0)
 
+def _expect_wait(session, description, wait):
+    try:
+        wait()
+    except TimeoutError as error:
+        raise AssertionError(f"{description} did not happen: {error}") from error
 
 @scenario("v03_sess_scratch_window", commands=["find-file", "split-window-below", "save-buffers-kill-terminal"])
 def scratch_window(binary):
@@ -68,7 +73,7 @@ def missing_window(binary):
             os.unlink(second)
             session.restart()
             session.wait_for_region_exact_text("screen", "FIRST-LINE", index=12)
-            session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True)
+            _expect_wait(session, "session restart did not report the missing file", lambda: session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True))
             session.assert_external_state("missing window uses scratch", session.screen.dump().count("*scratch*"), 1)
             session.assert_screen_text("SECOND-LINE", match="not_contains", region="screen")
             _exit(session)
@@ -90,7 +95,7 @@ def all_missing(binary):
             before = open(saved, "rb").read()
             os.unlink(path)
             session.restart()
-            session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True)
+            _expect_wait(session, "session restart did not report the missing file", lambda: session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True))
             session.assert_external_state("one scratch window", session.screen.dump().count("*scratch*"), 1)
             session.assert_screen_text("GONE-LINE", match="not_contains", region="screen")
             session.assert_external_state("saved session unchanged at startup", open(saved, "rb").read(), before)
@@ -109,7 +114,7 @@ def disk_and_discard(binary):
             session.wait_for_region_text("body", "ORIGINAL")
             session.type("DISCARDED")
             session.send(keys.ctrl("x") + keys.ctrl("c"))
-            session.wait_for_region_text("minibuffer", "[d]iscard")
+            _expect_wait(session, "discard confirmation prompt did not appear", lambda: session.wait_for_region_text("minibuffer", "[d]iscard"))
             session.type("d")
             _, code = session.process.wait()
             session.assert_external_state("discard exit", code, 0)
@@ -118,7 +123,7 @@ def disk_and_discard(binary):
             with open(path, "w") as stream:
                 stream.write("EXTERNAL\n")
             session.restart()
-            session.wait_for_region_text("body", "EXTERNAL")
+            _expect_wait(session, "restored buffer did not reload external disk contents", lambda: session.wait_for_region_text("body", "EXTERNAL"))
             session.assert_screen_text("DISCARDED", match="not_contains", region="screen")
             session.assert_screen_text("ORIGINAL", match="not_contains", region="screen")
             _exit(session)
@@ -142,7 +147,7 @@ def arguments_unchanged(binary):
             stamp = os.stat(saved).st_mtime_ns
             session.arguments = [second]
             session.restart()
-            session.wait_for_region_text("body", "ARGUMENT-FILE")
+            _expect_wait(session, "argument file did not open after restart", lambda: session.wait_for_region_text("body", "ARGUMENT-FILE"))
             session.assert_screen_text("SAVED-FILE", match="not_contains", region="screen")
             _exit(session)
             session.assert_external_state("session bytes unchanged", open(saved, "rb").read(), before)
@@ -204,7 +209,7 @@ def two_files_point(binary):
                 stream.write("EXTERNAL!!\nSECOND-ROW\n")
             session.restart()
             session.wait_for_region_exact_text("screen", "OTHER-FILE", index=0)
-            session.wait_for_region_exact_text("screen", "EXTERNAL!!", index=12)
+            _expect_wait(session, "restart did not reload changed first-file contents", lambda: session.wait_for_region_exact_text("screen", "EXTERNAL!!", index=12))
             session.wait_for_region_cursor("body", 2, index=0)
             session.assert_screen_text("FIRST-LINE", match="not_contains", region="screen")
             session.assert_screen_text("Skipped", match="not_contains", region="minibuffer")
@@ -262,7 +267,7 @@ def replaced_by_directory(binary):
             os.mkdir(second)
             session.restart()
             session.wait_for_region_exact_text("screen", "FIRST-LINE", index=12)
-            session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)")
+            _expect_wait(session, "session restart did not report the replaced file", lambda: session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)"))
             session.assert_external_state("replaced window uses scratch", session.screen.dump().count("*scratch*"), 1)
             session.assert_screen_text("SECOND-LINE", match="not_contains", region="screen")
             _exit(session)
@@ -306,7 +311,7 @@ def unreadable(binary):
             os.chmod(first, 0)
             try:
                 session.restart()
-                session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True)
+                _expect_wait(session, "session restart did not report the missing file", lambda: session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True))
                 session.assert_screen_text("SECOND-LINE", match="contains", region="screen")
                 session.assert_external_state("unreadable window uses scratch", session.screen.dump().count("*scratch*"), 1)
                 _exit(session)
