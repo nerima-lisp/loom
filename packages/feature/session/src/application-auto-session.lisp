@@ -113,15 +113,4 @@
                              (progn (incf missing) (push nil buffers) (next (rest files)))
                              (error condition))))))))
       (next (auto-session-files snapshot)))))
-(defun restore-automatic-session ()
-  "Restore a prior automatic session from disk when one exists."
-  (let ((path (%auto-session-path)))
-    (when (probe-file path)
-      (handler-case
-          (let* ((snapshot (%auto-session-read path))
-                 (scratch (window-buffer (window-tree-selected-window
-                                          (editor-state-window-tree *editor-state*)))))
-            (%auto-open-files snapshot scratch))
-        (error (condition)
-          (minibuffer-message (editor-state-minibuffer *editor-state*)
-                              (format nil "Cannot restore session: ~A" condition))))))))
+(defun restore-automatic-session () "Restore a prior automatic session from disk when one exists." (let ((path (%auto-session-path)) (started nil)) (if (probe-file path) (handler-case (let* ((snapshot (%auto-session-read path)) (scratch (window-buffer (window-tree-selected-window (editor-state-window-tree *editor-state*))))) (setf started t) (values (%auto-open-files snapshot scratch) :started)) (error (condition) (values (minibuffer-message (editor-state-minibuffer *editor-state*) (format nil "Cannot restore session: ~A" condition)) (if started :started :unreadable)))) (values nil :missing)))))
