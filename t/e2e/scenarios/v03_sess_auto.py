@@ -36,13 +36,14 @@ def scratch_window(binary):
             session.wait_ready()
             session.extended_command("split-window-below")
             _open(session, path)
-            session.wait_for_text("FIRST-LINE")
+            session.wait_for_region_exact_text("screen", "FIRST-LINE", index=12)
             _exit(session)
             _saved(session)
             session.restart()
-            session.wait_for_region_text("body", "FIRST-LINE")
+            session.wait_for_region_exact_text("screen", "FIRST-LINE", index=12)
             session.assert_external_state("two windows retained", session.screen.dump().count("*scratch*"), 1)
             session.assert_screen_text("Skipped", match="not_contains", region="minibuffer")
+            session.assert_external_state("no startup notice", session.region_contents("minibuffer").strip(), "")
             _exit(session)
 
 
@@ -66,7 +67,7 @@ def missing_window(binary):
             _saved(session)
             os.unlink(second)
             session.restart()
-            session.wait_for_region_text("body", "FIRST-LINE")
+            session.wait_for_region_exact_text("screen", "FIRST-LINE", index=12)
             session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True)
             session.assert_external_state("missing window uses scratch", session.screen.dump().count("*scratch*"), 1)
             session.assert_screen_text("SECOND-LINE", match="not_contains", region="screen")
@@ -146,6 +147,13 @@ def arguments_unchanged(binary):
             _exit(session)
             session.assert_external_state("session bytes unchanged", open(saved, "rb").read(), before)
             session.assert_external_state("session timestamp unchanged", os.stat(saved).st_mtime_ns, stamp)
+            session.arguments = [directory]
+            session.restart()
+            session.wait_ready()
+            session.assert_screen_text("SAVED-FILE", match="not_contains", region="screen")
+            _exit(session)
+            session.assert_external_state("directory launch keeps bytes", open(saved, "rb").read(), before)
+            session.assert_external_state("directory launch keeps timestamp", os.stat(saved).st_mtime_ns, stamp)
 
 
 @scenario("v03_sess_invalid_reader", commands=["switch-to-buffer", "save-buffers-kill-terminal"])
@@ -164,5 +172,66 @@ def invalid_reader(binary):
         session.wait_for_region_text("minibuffer", "Switch to buffer:")
         session.type("*Messages*")
         session.key("RET")
-        session.wait_for_region_text("body", "session")
+        session.wait_for_region_text("body", "Cannot restore session:")
         _exit(session)
+
+
+@scenario("v03_sess_two_files_point", commands=["find-file", "split-window-below", "other-window", "next-line", "forward-char", "save-buffers-kill-terminal"])
+def two_files_point(binary):
+    with tempfile.TemporaryDirectory(prefix="loom-sess-") as directory:
+        first = os.path.join(directory, "first.txt")
+        second = os.path.join(directory, "second.txt")
+        with open(first, "w") as stream:
+            stream.write("FIRST-LINE\nSECOND-ROW\n")
+        with open(second, "w") as stream:
+            stream.write("OTHER-FILE\n")
+        with Session(binary) as session:
+            session.wait_ready()
+            _open(session, first)
+            session.wait_for_region_text("body", "FIRST-LINE")
+            session.send(keys.ctrl("n"))
+            session.wait_for_region_cursor("body", 0, index=1)
+            session.extended_command("split-window-below")
+            session.extended_command("other-window")
+            _open(session, second)
+            session.wait_for_text("OTHER-FILE")
+            session.send(keys.ctrl("f") + keys.ctrl("f"))
+            _exit(session)
+            saved = _saved(session)
+            session.assert_external_state("first body absent from saved file", b"FIRST-LINE" in open(saved, "rb").read(), False)
+            with open(first, "w") as stream:
+                stream.write("EXTERNAL!!\nSECOND-ROW\n")
+            session.restart()
+            session.wait_for_region_exact_text("screen", "OTHER-FILE", index=0)
+            session.wait_for_region_exact_text("screen", "EXTERNAL!!", index=12)
+            session.wait_for_region_cursor("body", 2, index=0)
+            session.assert_screen_text("FIRST-LINE", match="not_contains", region="screen")
+            session.assert_screen_text("Skipped", match="not_contains", region="minibuffer")
+            session.assert_external_state("no startup notice", session.region_contents("minibuffer").strip(), "")
+            session.extended_command("other-window")
+            session.wait_for_region_cursor("body", 0, index=13)
+            _exit(session)
+
+
+@scenario("v03_sess_option_only", commands=["find-file", "save-buffers-kill-terminal"])
+def option_only(binary):
+    with tempfile.TemporaryDirectory(prefix="loom-sess-") as directory:
+        path = os.path.join(directory, "file.txt")
+        with open(path, "w") as stream:
+            stream.write("OPTION-RESTORE\n")
+        with Session(binary) as session:
+            session.wait_ready()
+            _open(session, path)
+            session.wait_for_region_text("body", "OPTION-RESTORE")
+            _exit(session)
+            saved = _saved(session)
+            before = open(saved, "rb").read()
+            session.arguments = ["--no-init"]
+            session.restart()
+            session.wait_for_region_text("body", "OPTION-RESTORE")
+            session.assert_screen_text("Skipped", match="not_contains", region="minibuffer")
+            session.assert_external_state("no startup notice", session.region_contents("minibuffer").strip(), "")
+            session.send(keys.ctrl("f"))
+            session.wait_for_region_cursor("body", 1)
+            _exit(session)
+            session.assert_external_state("option-only exit saves point", open(saved, "rb").read() != before, True)
