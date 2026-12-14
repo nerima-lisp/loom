@@ -13,9 +13,8 @@ from loom_e2e.session import Session
 
 def _discard_and_quit(session):
     session.send(keys.ctrl("x") + keys.ctrl("c"))
-    session.wait_for_region_text("minibuffer", "Discard changes to *scratch*? (d/c): ")
+    session.wait_for_region_text("minibuffer", "Discard changes to *scratch*? [d]iscard [c]ancel ")
     session.type("d")
-    session.key("RET")
     _output, code = session.process.wait()
     session.observe_exit_code(code, expected=0)
     if code != 0:

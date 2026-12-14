@@ -347,9 +347,8 @@ def _measure_cl_multiline(binary, split=False):
             session.send(keys.ctrl("?"))
             session.wait_for_region_cursor("body", 0)
             session.send(keys.ctrl("x") + keys.ctrl("c"))
-            session.wait_for_region_text("minibuffer", "Save multiline.lisp? (s/d/c): ")
+            session.wait_for_region_text("minibuffer", "Save multiline.lisp? [s]ave [d]iscard [c]ancel ")
             session.type("d")
-            session.key("RET")
             _output, exit_code = session.process.wait()
             session.observe_exit_code(exit_code, expected=0)
             if exit_code != 0:

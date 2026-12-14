@@ -44,9 +44,8 @@ def cr_ret_unknown_escape_mouse_survival(binary):
             if session.process.has_exited():
                 raise AssertionError("editor exited after an input event")
             session.send(keys.ctrl("x") + keys.ctrl("c"))
-            session.wait_for_text("Save key-input.txt? (s/d/c): ")
+            session.wait_for_text("Save key-input.txt? [s]ave [d]iscard [c]ancel ")
             session.type("d")
-            session.key("RET")
             output, code = session.process.wait(timeout=10)
             if code != 0:
                 raise AssertionError(

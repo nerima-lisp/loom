@@ -445,11 +445,10 @@ def new_file_is_created_on_save(binary):
                 session.send(keys.ctrl("x") + keys.ctrl("s"))
                 session.wait_for_region_text(
                     "minibuffer",
-                    "Parent directory does not exist. Create it? (y/n):",
+                    "Parent directory does not exist. Create it? [y]es [n]o",
                     timeout=1.5,
                 )
                 session.type("y")
-                session.send(keys.key("RET"))
                 session.wait_for_prompted_file(
                     os.fspath(path), expected, "Wrote ", timeout=1.5
                 )

@@ -51,7 +51,6 @@ def _quit(session, discard_prompt=None):
         session.send(keys.ctrl("x") + keys.ctrl("c"))
         session.wait_for_region_text("minibuffer", discard_prompt)
         session.type("d")
-        session.key("RET")
         output, code = session.process.wait()
         session.observe_exit_code(code, expected=0)
     if code != 0:
@@ -205,7 +204,7 @@ def execute_stops_on_cancelled_save(binary):
 
             session.send(b"x")
             session.wait_for_region_text(
-                "minibuffer", "File changed on disk. Overwrite? (y/n): "
+                "minibuffer", "File changed on disk. [o]verwrite [c]ancel "
             )
             session.send(keys.ctrl("g"))
             session.wait_for_region_exact_text("minibuffer", "Quit")
@@ -216,4 +215,4 @@ def execute_stops_on_cancelled_save(binary):
             _assert_body(session, _LOWER_FIRST + 2, "D .   other.txt")
             session.assert_file_bytes(path, b"external\n")
             session.assert_file_bytes(other, b"other\n")
-            _quit(session, discard_prompt="Save buffer.txt? (s/d/c): ")
+            _quit(session, discard_prompt="Save buffer.txt? [s]ave [d]iscard [c]ancel ")

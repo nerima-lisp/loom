@@ -1528,7 +1528,7 @@ class CommandPathScenarioTests(unittest.TestCase):
             "command": "save-some-buffers",
             "entry_mode": "key",
             "entry_keys": ["C-x", "s"],
-            "prompt_open": "Save file /tmp/buffer.txt? (y, n, !, q, C-g)",
+            "prompt_open": "Save file /tmp/buffer.txt? [y]es [n]o [!]all [q]uit",
             "prompt_kind": "char",
             "prompt_case": "accept",
             "input_text": "y",
