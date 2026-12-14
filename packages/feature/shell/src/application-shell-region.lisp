@@ -39,9 +39,17 @@
                (result (funcall *shell-command-runner* command
                                 :directory directory :input input))
                (output (shell-command-result-output result)))
-          (if replace-p
-              (%replace-shell-region buffer start end output)
-              (%show-shell-region-output output)))
+          (if (shell-command-result-success-p result)
+              (if replace-p
+                  (%replace-shell-region buffer start end output)
+                  (%show-shell-region-output output))
+              (progn
+                (%show-shell-region-output
+                 (concatenate 'string output (shell-command-result-error-output result)))
+                (minibuffer-message
+                 (editor-state-minibuffer *editor-state*)
+                 (format nil "Shell command failed with exit code ~D"
+                         (shell-command-result-exit-code result))))))
       (error (condition)
         (minibuffer-message (editor-state-minibuffer *editor-state*)
                             (format nil "Shell command error: ~A" condition))))))
