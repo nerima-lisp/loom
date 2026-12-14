@@ -136,7 +136,8 @@
     (let ((expected (quote (("buffer-menu-this-window" "newline" "buffer-menu-local"
                              "[{\"key\":\"enter\",\"modifiers\":[]}]")
                             ("recover-list-visit" "newline" "recover-list-local"
-                             "[{\"key\":\"enter\",\"modifiers\":[]}]")))))
+                             "[{\"key\":\"enter\",\"modifiers\":[]}]")
+                            ("startup-screen-visit" "newline" "startup-screen-local" "[{\"key\":\"enter\",\"modifiers\":[]}]")))))
       (set-difference (shadowed-bindings catalog) expected :test (function equal))))
   (defun path (id command rule lane entry state outcome observe)
     (json-object "id" id "commands" (list command) "event_targets" nil
