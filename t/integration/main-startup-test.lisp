@@ -187,8 +187,8 @@
                  (body-state nil))
              (with-replaced-function
               (loom::%initialize-editor-state
-               (lambda (path &optional additional-file-paths)
-                 (declare (ignore additional-file-paths))
+               (lambda (path &optional additional-file-paths restore-automatic-p)
+                 (declare (ignore additional-file-paths restore-automatic-p))
                  (push (list :initialize path) events)
                  (setf loom::*editor-state* (make-editor-state :session
                                                                (%make-test-editor-session)))))
@@ -216,8 +216,8 @@
               (let ((stopped nil))
                 (with-replaced-function
                  (loom::%initialize-editor-state
-                  (lambda (path &optional additional-file-paths)
-                    (declare (ignore path additional-file-paths))
+                  (lambda (path &optional additional-file-paths restore-automatic-p)
+                    (declare (ignore path additional-file-paths restore-automatic-p))
                     (setf loom::*editor-state* (make-editor-state :session
                                                                   (%make-test-editor-session)))))
                  (with-replaced-function

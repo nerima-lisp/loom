@@ -452,7 +452,7 @@
                  (%test-registered-buffers *editor-state*)))
             (expect (mapcar #'buffer-name opened) :to-equal (list "two.txt"))
             (expect (find (first opened) value :test #'eq) :to-be-truthy)))))))
-(describe "automatic session storage"
+(progn (describe "automatic session storage"
   (it "round-trips file positions, scratch layout and metadata without text"
     (host-kit:with-temporary-directory (directory)
       (let* ((path (merge-pathnames "session/last.sexp" directory))
@@ -495,4 +495,27 @@
         (signals error (loom/feature/session::validate-auto-session snapshot))
         (with-open-file (stream path :direction :output)
           (write-string "#.(error \"must not execute\")" stream))
-        (signals error (loom/feature/session::%auto-session-read path))))))
+        (signals error (loom/feature/session::%auto-session-read path)))))) (describe "automatic session atomic replacement"
+ (it "keeps the previous file until the temporary file is renamed"
+  (host-kit:with-temporary-directory (directory)
+   (let* ((path (merge-pathnames "last.sexp" directory))
+          (snapshot (loom/feature/session::make-auto-session
+                      :files nil
+                      :workspaces (list (make-session-workspace-snapshot :name "main" :layout (quote (:leaf :scratch 0)) :selected-window-index 0))
+                      :current-index 0 :recent-files nil :command-history nil))
+          (called nil) (distinct nil) (temporary-exists nil) (before nil))
+    (host-kit:write-file-string "previous" path)
+    (with-replaced-function
+     (host-kit:move-path (lambda (source destination &key if-exists)
+                           (declare (ignore if-exists))
+                           (setf called t
+                                 distinct (not (equal source destination))
+                                 temporary-exists (probe-file source)
+                                 before (host-kit:read-file-string destination))
+                           (error "interrupted replacement")))
+     (signals error (loom/feature/session::%auto-session-write path snapshot)))
+    (expect called :to-be t)
+    (expect distinct :to-be t)
+    (expect temporary-exists :to-be-truthy)
+    (expect before :to-equal "previous")
+    (expect (host-kit:read-file-string path) :to-equal "previous"))))))

@@ -20,7 +20,7 @@ from it."
 
 (defun %call-with-started-editor-state (path thunk &optional startup-request additional-file-requests restore-automatic-p)
   "Initialize *EDITOR-STATE*, start startup services, call THUNK, then stop services."
-  (let ((paths (mapcar (function loom/core/editor-session:startup-file-request-path) additional-file-requests))) (if restore-automatic-p (%initialize-editor-state path paths t) (%initialize-editor-state path paths)))
+  (let ((paths (mapcar (function loom/core/editor-session:startup-file-request-path) additional-file-requests))) (%initialize-editor-state path paths restore-automatic-p))
   (when startup-request
     (let* ((window
             (loom/core/window-tree:window-tree-selected-window

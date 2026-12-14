@@ -407,7 +407,7 @@
         (list :normal 0))
        (expect event-loop-called :to-be-truthy)
        (expect message-texts :to-be nil))))))
-  (describe "automatic session EOF"
+  (progn (describe "automatic session EOF"
   (it "saves after an input stream reaches EOF"
     (host-kit:with-temporary-directory (directory)
       (let ((input (merge-pathnames "input.bin" directory)) (saves 0))
@@ -428,7 +428,48 @@
                       (loom::%parse-startup-context (list "--no-init"))
                       (lambda (&rest arguments) (declare (ignore arguments)) (values-list result)))
                      :to-equal (list :normal 0))))
-          (expect saves :to-equal 1))))))
+          (expect saves :to-equal 1)))))) (describe "automatic session restoration metadata"
+ (it "restores recent files, history and file tree with a file"
+  (host-kit:with-temporary-directory (directory)
+   (let* ((path (merge-pathnames "file.txt" directory))
+          (*editor-state* (%fresh-full-editor-state ""))
+          (loom/core/editor-session:*editor-session* (editor-state-session *editor-state*)))
+    (host-kit:write-file-string "on disk" path)
+    (let* ((scratch (window-buffer (window-tree-selected-window (editor-state-window-tree *editor-state*))))
+           (snapshot (loom/feature/session::make-auto-session
+             :files (list (loom/feature/session::make-auto-session-file :path (sb-ext:native-namestring path) :point-line 0 :point-column 0))
+             :workspaces (list (loom/feature/session:make-session-workspace-snapshot :name "main" :layout (quote (:leaf 0 0)) :selected-window-index 0))
+             :current-index 0 :recent-files (list "saved-recent") :command-history (list "saved-command")
+             :file-tree (loom/feature/session:make-session-file-tree-snapshot :root-path (sb-ext:native-namestring directory) :visible-p t :expanded-paths nil :selected-path nil))))
+      (progn (setf (editor-state-minibuffer *editor-state*) (make-minibuffer :history (history-kit:make-history))) (loom/feature/session::%auto-open-files snapshot scratch))
+      (expect (editor-state-recent-files *editor-state*) :to-equal (list "saved-recent"))
+      (expect (minibuffer-history-entries (editor-state-minibuffer *editor-state*)) :to-equal (list "saved-command"))
+      (expect (loom/feature/file-tree:file-tree-visible-p (loom/core/editor-session:editor-state-file-tree *editor-state*)) :to-be t)))))
+ (it "restores recent files and history without restoring an empty layout"
+  (let* ((*editor-state* (%fresh-full-editor-state ""))
+         (loom/core/editor-session:*editor-session* (editor-state-session *editor-state*))
+         (tree (editor-state-window-tree *editor-state*))
+         (scratch (window-buffer (window-tree-selected-window tree)))
+         (snapshot (loom/feature/session::make-auto-session :files nil :recent-files (list "saved-recent") :command-history (list "saved-command"))))
+    (progn (setf (editor-state-minibuffer *editor-state*) (make-minibuffer :history (history-kit:make-history))) (loom/feature/session::%auto-open-files snapshot scratch))
+    (expect (editor-state-window-tree *editor-state*) :to-be tree)
+    (expect (editor-state-recent-files *editor-state*) :to-equal (list "saved-recent"))
+    (expect (minibuffer-history-entries (editor-state-minibuffer *editor-state*)) :to-equal (list "saved-command")))))
+(describe "automatic session signal shutdown"
+ (it "does not write for SIGTERM or SIGHUP"
+  (host-kit:with-temporary-directory (directory)
+   (let ((loom/feature/lifecycle:*loom-state-directory* directory)
+         (path (merge-pathnames "last.sexp" directory))
+         (saves 0))
+    (host-kit:write-file-string "prior session" path)
+    (dolist (reason (list :sigterm :sighup))
+      (with-replaced-function
+       (loom/feature/session:save-automatic-session (lambda () (incf saves) (host-kit:write-file-string "changed" path)))
+       (%call-with-test-run-loom-session
+        (loom::%parse-startup-context (list "--no-init"))
+        (lambda (&rest arguments) (declare (ignore arguments)) (values reason 0))))
+      (expect (host-kit:read-file-string path) :to-equal "prior session"))
+    (expect saves :to-equal 0))))))
   (describe "Loom child signal handling"
             (it-each
              (("SIGTERM" 143 ("term")) ("SIGHUP" 129 ("hup"))

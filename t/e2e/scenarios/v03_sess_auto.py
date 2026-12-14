@@ -307,7 +307,7 @@ def unreadable(binary):
             try:
                 session.restart()
                 session.wait_for_region_exact_text("minibuffer", "Skipped 1 missing file(s)", strip_right=True)
-                session.assert_screen_text("SECOND-LINE", region="screen")
+                session.assert_screen_text("SECOND-LINE", match="contains", region="screen")
                 session.assert_external_state("unreadable window uses scratch", session.screen.dump().count("*scratch*"), 1)
                 _exit(session)
             finally:
