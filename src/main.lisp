@@ -27,6 +27,19 @@ the terminal to answer, or NIL when it answered neither."
                  :ok)
              :kitty)
             ((loom/feature/ui-report:l3-enabled-p capabilities) :sixel)))))
+(progn
+  (defun %terminal-l1-p ()
+    (let ((capabilities loom/feature/ui-report:*terminal-capabilities*))
+      (and capabilities (loom/feature/ui-report:l1-enabled-p capabilities))))
+  (defun %layout-draw-indent-guides (renderer text x y width start-column)
+    (when (and (plusp (length text)) (char= (char text 0) #\Space) (%terminal-l1-p))
+      (let ((style (loom/feature/face:%face-style :syntax-comment)))
+        (loop for column from 0 below (min (length text) (+ start-column width))
+              while (char= (char text column) #\Space)
+              when (and (zerop (mod column 4))
+                        (<= start-column column)
+                        (< column (+ start-column width)))
+                do (loom-renderer-write-string renderer (+ x (- column start-column)) y "│" :style style))))))
 
 (defun %layout-line-image (buffer line)
   "Return the image link target of BUFFER's visible LINE and its cached image."
@@ -802,7 +815,8 @@ the mode line or another footer in the remaining window rows."
                 renderer text x (+ y row) width mode start-column
                 (%prepare-syntax-line-tokens buffer line text))
                (%layout-draw-control-ranges renderer text ranges x (+ y row)
-                                            width start-column)))))
+                                            width start-column)
+               (%layout-draw-indent-guides renderer text x (+ y row) width start-column)))))
 
 (defun %layout-draw-window-overlays
     (renderer leaf x-offset selected-p buffer-cell-function)
@@ -849,16 +863,20 @@ the mode line or another footer in the remaining window rows."
                  (y (+ (loom/core/window-tree:window-y window) top))
                  (style (loom/feature/face:%face-style :hover)))
             (when (and (>= box-width 3) (>= height 3) (plusp count))
-              (let ((edge (concatenate (quote string) "+" (make-string (- box-width 2) :initial-element #\-) "+")))
+              (let* ((l1 (%terminal-l1-p))
+                     (horizontal (make-string (- box-width 2) :initial-element (if l1 #\─ #\-)))
+                     (edge (concatenate 'string (if l1 "╭" "+") horizontal (if l1 "╮" "+")))
+                     (bottom (concatenate 'string (if l1 "╰" "+") horizontal (if l1 "╯" "+")))
+                     (side (if l1 "│" "|")))
                 (%layout-write-window-string renderer x y edge :style style)
                 (loop for text in lines for index below count
                       for visible = (loom-renderer-truncate-string renderer text (- box-width 2))
                       for padding = (- box-width 2 (loom-renderer-string-width renderer visible))
                       do (%layout-write-window-string renderer x (+ y index 1)
-                           (concatenate (quote string) "|" visible
-                                        (make-string padding :initial-element #\Space) "|")
+                           (concatenate (quote string) side visible
+                                        (make-string padding :initial-element #\Space) side)
                            :style style))
-                (%layout-write-window-string renderer x (+ y count 1) edge :style style)))))))))
+                (%layout-write-window-string renderer x (+ y count 1) bottom :style style)))))))))
 
 (defun %layout-draw-window-mode-line (renderer window x-offset selected-p
                                       &optional workspace-name)
@@ -884,10 +902,15 @@ the mode line or another footer in the remaining window rows."
 (defun %layout-draw-window-separator (renderer leaf x-offset)
   (when (and (plusp (loom/core/window-tree:window-x leaf))
              (plusp (loom/core/window-tree:window-height leaf)))
-    (loom-renderer-draw-vertical-line
-     renderer (1- (+ x-offset (loom/core/window-tree:window-x leaf)))
-     (loom/core/window-tree:window-y leaf)
-     (loom/core/window-tree:window-height leaf)))
+    (if (%terminal-l1-p)
+        (loop for row below (loom/core/window-tree:window-height leaf)
+              do (loom-renderer-write-string renderer
+                   (1- (+ x-offset (loom/core/window-tree:window-x leaf)))
+                   (+ row (loom/core/window-tree:window-y leaf)) "│"))
+        (loom-renderer-draw-vertical-line
+         renderer (1- (+ x-offset (loom/core/window-tree:window-x leaf)))
+         (loom/core/window-tree:window-y leaf)
+         (loom/core/window-tree:window-height leaf))))
   (when (and (plusp (loom/core/window-tree:window-y leaf))
              (plusp (loom/core/window-tree:window-width leaf)))
     (loom-renderer-draw-horizontal-line

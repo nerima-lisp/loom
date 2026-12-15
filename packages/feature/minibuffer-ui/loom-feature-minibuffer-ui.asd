@@ -2,7 +2,7 @@
   :depends-on ("loom-core-editor-session"
                "loom-core-minibuffer"
                "loom-feature-completion"
-               "cl-tty-kit")
+               "cl-tty-kit" "loom-feature-ui-report")
   :serial t
   :components
   ((:module "src"

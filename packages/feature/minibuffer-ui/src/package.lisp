@@ -164,8 +164,11 @@
         (%palette-geometry width height count index)
       (let* ((inner (- panel-width 2))
              (rows (+ visible (if more 1 0)))
-             (border (concatenate 'string "+" (make-string inner :initial-element #\-) "+"))
-             (empty-row (concatenate 'string "|" (make-string inner :initial-element #\Space) "|"))
+             (l1 (let ((capabilities loom/feature/ui-report:*terminal-capabilities*)) (and capabilities (loom/feature/ui-report:l1-enabled-p capabilities))))
+             (horizontal (make-string inner :initial-element (if l1 #\─ #\-)))
+             (border (concatenate 'string (if l1 "╭" "+") horizontal (if l1 "╮" "+")))
+             (bottom (concatenate 'string (if l1 "╰" "+") horizontal (if l1 "╯" "+")))
+             (empty-row (concatenate 'string (if l1 "│" "|") (make-string inner :initial-element #\Space) (if l1 "│" "|")))
              (counter (format nil "~D/~D" (if (plusp count) (1+ index) 0) count))
              (prompt-text (%clip-text (concatenate 'string prompt input) inner))
              (style '(:face :palette)))
@@ -182,7 +185,7 @@
                collect (make-render-operation :text x row empty-row :style style))
          (%candidate-list-operations minibuffer candidates (1+ x) (+ y 2)
                                      inner first visible more)
-         (list (make-render-operation :text x (+ y 2 rows) border :style style)))))))
+         (list (make-render-operation :text x (+ y 2 rows) bottom :style style)))))))
 (eval-when (:load-toplevel :execute)
   (register-session-hook :render
                          :feature/minibuffer-ui

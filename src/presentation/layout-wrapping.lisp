@@ -69,6 +69,7 @@ Every row draws from the same syntax TOKENS of TEXT."
           do (loom/feature/syntax-highlighting:syntax-draw-highlighted-line
               renderer text x (+ y drawn) width mode start-column tokens)
              (%layout-draw-control-ranges renderer text ranges x (+ y drawn) width start-column)
+             (%layout-draw-indent-guides renderer text x (+ y drawn) width start-column)
              (incf drawn))
     drawn))
 
