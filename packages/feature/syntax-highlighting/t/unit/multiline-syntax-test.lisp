@@ -102,6 +102,7 @@
        ("escaped\\\" #|" :string :string (:string))
        ("#\\\" rest" :code :code (:character :whitespace :plain))
        ("\"#|\"" :code :code (:string))
+       ("#\\\\|x" :code :code (:character :plain))
        ("; #| ignored" :code :code (:comment))
        ("#| outer #| inner |#" :code 1 (:comment))
        ("still |# 42" 1 :code (:comment :whitespace :number))
