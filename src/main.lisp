@@ -671,14 +671,27 @@ nonnegative, and vertical placement fits; otherwise return NIL."
   (declare (ignore state))
   (format nil " ~A" (buffer-name buffer)))
 
+(progn
 (defun %mode-line-position (buffer state)
   (declare (ignore state))
   (format nil "  Ln ~D, Col ~D" (1+ (buffer-visible-point-line buffer))
           (1+ (%layout-buffer-point-screen-column *mode-line-renderer* buffer))))
+(defun %mode-line-breadcrumb (buffer state)
+  (declare (ignore state))
+  (when (eq (buffer-major-mode buffer) :common-lisp)
+    (let* ((forms (loom/feature/syntax-highlighting:syntax-cached-forms-at
+                   (%syntax-line-cache-for-buffer buffer) buffer
+                   (buffer-point-line buffer) (buffer-point-column buffer)))
+           (names (loop for form in forms for name = (third form)
+                        when name collect name into result
+                        when (= (length result) 3) return result
+                        finally (return result))))
+      (when names (format nil "  ~{~A~^ > ~}" (reverse names)))))))
 
 (eval-when (:load-toplevel :execute)
   (loom/core/editor-session:register-mode-line-segment :core/buffer :status 90 (function %mode-line-status))
   (loom/core/editor-session:register-mode-line-segment :core/buffer :buffer-name 80 (function %mode-line-buffer-name))
+  (loom/core/editor-session:register-mode-line-segment :core/buffer :breadcrumb 60 (function %mode-line-breadcrumb))
   (loom/core/editor-session:register-mode-line-segment :core/buffer :position 50 (function %mode-line-position)))
 
 (defun %layout-rendered-mode-line-segments (renderer buffer workspace-name)
@@ -740,8 +753,29 @@ nonnegative, and vertical placement fits; otherwise return NIL."
                   for selected-part = (assoc (car part) selected)
                   when selected-part collect (cdr selected-part)))))
 
+(progn
 (defun %layout-write-window-string (renderer x y text &key style)
   (loom-renderer-write-string renderer x y text :style style))
+(defun %layout-draw-sticky-header (renderer window x-offset selected-p)
+  (let* ((buffer (loom/core/window-tree:window-buffer window))
+         (scroll (loom/core/window-tree:window-scroll-line window))
+         (absolute (+ scroll (loom/core/buffer:buffer-narrow-start-line buffer))))
+    (when (and (eq (buffer-major-mode buffer) :common-lisp)
+               (plusp (%layout-window-content-height window)))
+      (let* ((cache (%syntax-line-cache-for-buffer buffer))
+             (forms (loom/feature/syntax-highlighting:syntax-cached-forms-at cache buffer absolute 0))
+             (outer (car (last forms))))
+        (when (and outer (< (first outer) absolute))
+          (let* ((text (loom/core/buffer:buffer-line buffer (first outer)))
+                 (x (+ x-offset (loom/core/window-tree:window-x window)))
+                 (y (loom/core/window-tree:window-y window))
+                 (width (loom/core/window-tree:window-width window))
+                 (gutter (%layout-window-gutter-width buffer width (%layout-buffer-visible-line-count buffer)))
+                 (body-x (%layout-window-body-x (+ x gutter) selected-p)))
+            (%layout-write-window-string renderer x y (make-string width :initial-element #\Space))
+            (loom/feature/syntax-highlighting:syntax-draw-highlighted-line
+             renderer text body-x y (- width gutter) :common-lisp 0
+             (loom/feature/syntax-highlighting:syntax-cached-line-tokens cache buffer (first outer) text)))))))))
 
 (defun %layout-draw-window-buffer
     (renderer window x-offset &optional height selected-p)
@@ -845,7 +879,7 @@ the mode line or another footer in the remaining window rows."
     (%layout-draw-diagnostics renderer leaf x-offset)
     (%layout-draw-region renderer leaf x-offset)
     (%layout-draw-matching-paren renderer leaf x-offset)
-    (%layout-draw-isearch renderer leaf x-offset)
+    (progn (%layout-draw-isearch renderer leaf x-offset) (%layout-draw-sticky-header renderer leaf x-offset selected-p))
     (progn
       (%layout-draw-completion renderer leaf x-offset buffer-cell-function)
       (when selected-p (%layout-draw-hover renderer leaf x-offset)))))

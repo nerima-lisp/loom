@@ -38,7 +38,10 @@ rejected."
           (:string . (:face :syntax-string))
           (:keyword . (:face :syntax-keyword))
           (:number . (:face :syntax-number))
-          (:delimiter . (:face :syntax-delimiter))))
+          (:delimiter . (:face :syntax-delimiter))
+          (:paren-1 . (:face :syntax-paren-1)) (:paren-2 . (:face :syntax-paren-2))
+          (:paren-3 . (:face :syntax-paren-3)) (:paren-4 . (:face :syntax-paren-4))
+          (:paren-5 . (:face :syntax-paren-5)) (:paren-6 . (:face :syntax-paren-6))))
   "Terminal styles associated with syntax token kinds.")
 
 (defun %layout-syntax-style (kind)

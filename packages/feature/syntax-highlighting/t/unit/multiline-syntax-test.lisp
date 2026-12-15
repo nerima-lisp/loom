@@ -133,8 +133,21 @@
         (expect (apply (function append) (nreverse classes)) :to-equal expected)
         (expect state :to-equal expected-state)))))
 
+(progn
 (defun %multiline-tokens (buffer line &optional (text (buffer-visible-line buffer line)))
   (loom::%prepare-syntax-line-tokens buffer line text))
+(describe "Common Lisp decoration cache"
+  (it "tracks surrounding forms across comments and invalidates after editing"
+    (let ((buffer (make-buffer :initial-content (format nil "(defun foo ()~%  (let ((x 1)) ; ( ignored~%    (+ x 1)))~%"))))
+      (buffer-set-major-mode buffer :common-lisp)
+      (let* ((cache (loom::%syntax-line-cache-for-buffer buffer))
+             (forms (loom/feature/syntax-highlighting:syntax-cached-forms-at cache buffer 2 0)))
+        (expect (mapcar (function third) forms) :to-equal (quote ("let" "defun foo")))
+        (buffer-set-point buffer 1 2)
+        (buffer-insert-string buffer ";")
+        (setf cache (loom::%syntax-line-cache-for-buffer buffer))
+        (expect (mapcar (function third) (loom/feature/syntax-highlighting:syntax-cached-forms-at cache buffer 2 0))
+                :to-equal (quote ("defun foo"))))))))
 
 (defun %multiline-cache-lines (buffer)
   (loom/feature/syntax-highlighting::syntax-line-cache-lines

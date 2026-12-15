@@ -42,6 +42,8 @@ Commands that change text are undone with one undo and are rejected in read-only
 * Language modes
 When a file is opened, loom selects a registered major mode from its path when one matches. The mode controls language-specific behavior such as syntax highlighting and local keybindings. Run =M-x set-major-mode= to choose a registered mode for the selected buffer.
 
+Common Lisp モードでは、括弧の深さを6色で示す。スクロールしてトップレベルのフォームの途中を表示すると、窓の最上行にそのフォームの先頭行を重ねる。モードラインには、カーソルを囲むフォームの名前を最大3段表示する。
+
 * Sessions
 Run =C-x r S= to save the current editor session to a chosen path. Run =M-x load-session= and choose a saved path to restore a session.
 
