@@ -918,7 +918,7 @@ Toggle whether =tree='s sidebar is shown. Returns the new visibility state.
 (loom/feature/file-tree:file-tree-entries tree &key limit stop-after-path (trailing-rows 0))
 #+end_src
 
-Return the flattened list of currently visible entries in =tree=, respecting expand/collapse state, as =(path . depth)= conses in display order.
+Return the flattened list of currently visible entries in =tree=, respecting expand/collapse state, as =(path depth kind)= lists in display order.
 
 Without =limit=, return all reachable entries. With =limit=, stop when both the entry count reaches =limit= and, if =stop-after-path= is supplied, the matching entry and =trailing-rows= following entries have been collected. Finding the path early does not shorten the prefix below =limit=. If the path is not found or the tree ends before both conditions hold, return the entries collected to the end.
 
