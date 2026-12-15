@@ -21,13 +21,17 @@
     (presented-links nil :type list)
     (images nil :type list)
     (presented-images nil)
-    (kitty-emitted-p nil))
+    (kitty-emitted-p nil)
+    (blank-cell nil))
 
   (defstruct (%loom-renderer-image
-              (:constructor %make-loom-renderer-image (x y protocol sequence))
+              (:constructor %make-loom-renderer-image
+                  (x y columns rows protocol sequence))
               (:copier nil))
     (x 0 :type fixnum :read-only t)
     (y 0 :type fixnum :read-only t)
+    (columns 1 :type fixnum :read-only t)
+    (rows 1 :type fixnum :read-only t)
     (protocol :kitty :type symbol :read-only t)
     (sequence "" :type string :read-only t))
 
@@ -172,8 +176,9 @@ Returns RENDERER."
 
 (defun loom-renderer-clear (renderer)
   "Clear RENDERER's screen. Returns RENDERER."
-  (cl-tty-kit:screen-clear
-   (cl-tty-kit:renderer-screen (%loom-renderer-cl-tty-renderer renderer)))
+  (let ((screen (cl-tty-kit:renderer-screen (%loom-renderer-cl-tty-renderer renderer))))
+    (cl-tty-kit:screen-clear screen)
+    (setf (%loom-renderer-blank-cell renderer) (cl-tty-kit:screen-cell screen 0 0)))
   (clrhash (%loom-renderer-glyphs renderer))
   renderer)
 
@@ -273,7 +278,8 @@ to a terminal -- see LOOM-RENDERER-PRESENT. Returns RENDERER."
 cursor at CURSOR when supplied. When SYNCHRONIZED is true, a frame that writes
 anything is enclosed in DEC private mode 2026 begin and end sequences; a frame
 with no change writes nothing. Returns RENDERER."
-    (when (%loom-renderer-sixel-stale-p renderer)
+    (let ((visible-images (%loom-renderer-visible-images renderer)))
+    (when (%loom-renderer-sixel-stale-p renderer visible-images)
       (cl-tty-kit:renderer-invalidate (%loom-renderer-cl-tty-renderer renderer)))
     (let* ((output-stream (or stream *standard-output*))
            (head (with-output-to-string (frame)
@@ -288,7 +294,7 @@ with no change writes nothing. Returns RENDERER."
                    (%loom-renderer-overlay-links
                     renderer frame (plusp (length head)))
                    (%loom-renderer-overlay-images
-                    renderer frame (plusp (length head))))))
+                    renderer frame (plusp (length head)) visible-images))))
       (%loom-renderer-snapshot-glyphs renderer)
       (when (plusp (+ (length head) (length tail)))
         (when synchronized
@@ -299,7 +305,7 @@ with no change writes nothing. Returns RENDERER."
         (when synchronized
           (write-string (cl-tty-kit:ansi-end-synchronized-update)
                         output-stream)))
-      (finish-output output-stream))
+      (finish-output output-stream)))
     renderer)
 
 (defun %loom-renderer-link-open (uri)
@@ -410,23 +416,49 @@ regions differs from the last frame's; an idle frame writes nothing."
                          (%loom-renderer-image-sequence b))))
               left right)))
 
-(defun %loom-renderer-sixel-stale-p (renderer)
+(defun %loom-renderer-image-clear-p (renderer image)
+  "True when every cell under IMAGE is still the blank cell the frame began
+with, so nothing was drawn over the image's rows."
+  (let ((screen (cl-tty-kit:renderer-screen (%loom-renderer-cl-tty-renderer renderer)))
+        (glyphs (%loom-renderer-glyphs renderer))
+        (blank (%loom-renderer-blank-cell renderer))
+        (x (%loom-renderer-image-x image))
+        (y (%loom-renderer-image-y image)))
+    (and blank
+         (<= (+ x (%loom-renderer-image-columns image)) (loom-renderer-width renderer))
+         (<= (+ y (%loom-renderer-image-rows image)) (loom-renderer-height renderer))
+         (loop for row from y below (+ y (%loom-renderer-image-rows image))
+               always (loop for column from x below (+ x (%loom-renderer-image-columns image))
+                            always (and (not (gethash (%loom-renderer-glyph-key renderer column row)
+                                                      glyphs))
+                                        (let ((cell (cl-tty-kit:screen-cell screen column row)))
+                                          (and (eql (cl-tty-kit:cell-char cell)
+                                                    (cl-tty-kit:cell-char blank))
+                                               (equalp (cl-tty-kit:cell-style cell)
+                                                       (cl-tty-kit:cell-style blank))))))))))
+
+(defun %loom-renderer-visible-images (renderer)
+  "Return the recorded images that nothing was drawn over. A popup, the
+minibuffer or any other overlap hides the whole image for that frame."
+  (remove-if-not (lambda (image) (%loom-renderer-image-clear-p renderer image))
+                 (%loom-renderer-images renderer)))
+
+(defun %loom-renderer-sixel-stale-p (renderer visible)
   "True when the last frame drew a sixel image that this frame does not draw
 the same way. Sixel pixels live in the cells, so only a full repaint removes them."
   (let ((presented (%loom-renderer-presented-images renderer)))
     (and (consp presented)
          (some (lambda (image) (eq (%loom-renderer-image-protocol image) :sixel))
                presented)
-         (not (%loom-renderer-images-same-p (%loom-renderer-images renderer)
-                                            presented)))))
+         (not (%loom-renderer-images-same-p visible presented)))))
 
-(defun %loom-renderer-overlay-images (renderer stream screen-changed-p)
-  "Draw the recorded images over the cells of this frame. Kitty images stay on
-screen until deleted, so they are rewritten only when the set differs from the
-last frame's; sixel images are rewritten whenever cells changed under them. An
-idle frame writes nothing."
-  (let* ((images (%loom-renderer-images renderer))
-         (presented (%loom-renderer-presented-images renderer))
+(defun %loom-renderer-overlay-images (renderer stream screen-changed-p images)
+  "Draw IMAGES, the recorded images nothing covers, over the cells of this
+frame. Kitty images stay on screen until deleted, so they are rewritten (after
+deleting the old ones) only when the set differs from the last frame's; sixel
+images are rewritten whenever cells changed under them. An idle frame writes
+nothing."
+  (let* ((presented (%loom-renderer-presented-images renderer))
          (same-p (%loom-renderer-images-same-p images presented))
          (sixel-p (some (lambda (image)
                           (eq (%loom-renderer-image-protocol image) :sixel))
@@ -452,15 +484,15 @@ idle frame writes nothing."
   (setf (%loom-renderer-images renderer) nil)
   renderer)
 
-(defun loom-renderer-add-image (renderer x y protocol sequence)
+(defun loom-renderer-add-image (renderer x y columns rows protocol sequence)
   "Record that the terminal SEQUENCE of PROTOCOL, :KITTY or :SIXEL, draws an
-image whose top left cell is (X, Y). PRESENT writes it after the cells.
-Returns RENDERER."
+image covering COLUMNS by ROWS cells from (X, Y). PRESENT writes it after the
+cells, unless something was drawn over those cells. Returns RENDERER."
   (when (and (<= 0 x (1- (loom-renderer-width renderer)))
              (<= 0 y (1- (loom-renderer-height renderer))))
     (setf (%loom-renderer-images renderer)
           (append (%loom-renderer-images renderer)
-                  (list (%make-loom-renderer-image x y protocol sequence)))))
+                  (list (%make-loom-renderer-image x y columns rows protocol sequence)))))
   renderer)
 
 (defun loom-renderer-clear-links (renderer)

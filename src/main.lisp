@@ -62,12 +62,13 @@ is not scrolled into; otherwise leave its rows blank. Return the rows used."
                  (multiple-value-bind (target image) (%layout-line-image buffer line)
                    (let ((protocol (and image (%terminal-image-protocol))))
                      (if protocol
-                         (loom-renderer-add-image
-                          renderer x y protocol
-                          (loom/feature/image:image-terminal-sequence
-                           image protocol width
-                           (let ((capabilities loom/feature/ui-report:*terminal-capabilities*))
-                             (loom/feature/ui-report:capabilities-theme capabilities))))
+                         (multiple-value-bind (sequence columns image-rows)
+                             (loom/feature/image:image-terminal-sequence
+                              image protocol width
+                              (loom/feature/ui-report:capabilities-theme
+                               loom/feature/ui-report:*terminal-capabilities*))
+                           (loom-renderer-add-image
+                            renderer x y columns image-rows protocol sequence))
                          (loom-renderer-write-string
                           renderer x y
                           (loom-renderer-truncate-string

@@ -112,8 +112,8 @@
     (%png-test-rejects (%png-test-file 1 1 (%png-test-octets 1 2 3) :compress nil) "inflated")
     (%png-test-rejects (%png-test-file 1 1 (%png-test-rows '(9 1 2 3 4))) "filter"))
 
-  (it "rejects interlaced images, bad pixel formats and a palette image without a palette"
-    (%png-test-rejects (%png-test-file 1 1 (%png-test-rows '(0 1 2 3 4)) :interlace 1) "interlaced")
+  (it "rejects an unknown interlace method, bad pixel formats and a palette image without a palette"
+    (%png-test-rejects (%png-test-file 1 1 (%png-test-rows '(0 1 2 3 4)) :interlace 2) "interlace")
     (%png-test-rejects (%png-test-file 1 1 (%png-test-rows '(0 1 2 3 4)) :color-type 2 :depth 4)
                        "unsupported")
     (%png-test-rejects (%png-test-file 1 1 (%png-test-rows '(0 0)) :color-type 3) "palette"))
@@ -126,8 +126,8 @@
                                                      :initial-element 0))))
       (%png-test-rejects (%png-test-file 1 1 bomb :compress nil) "inflated")))
 
-  (it "rejects images over 16MB before inflating them"
-    ;; 4097 x 1025 RGBA is 16.8MB of pixels; the file has no pixel data at all.
+  (it "rejects scanlines over 16MB inflated before inflating them"
+    ;; 4097 x 1025 RGBA is 16.8MB of scanlines; the file has no pixel data at all.
     (let ((file (%png-test-concat
                  *png-test-signature*
                  (%png-test-chunk "IHDR" (%png-test-concat (%png-test-u32 4097) (%png-test-u32 1025)
@@ -140,7 +140,61 @@
                  (%png-test-chunk "IHDR" (%png-test-concat (%png-test-u32 2049) (%png-test-u32 1024)
                                                            (%png-test-octets 16 6 0 0 0)))
                  (%png-test-chunk "IEND" (%png-test-octets)))))
-      (%png-test-rejects file "larger than the limit"))))
+      (%png-test-rejects file "larger than the limit")))
+
+  (it "measures the 16MB limit on the inflated scanlines, not on the RGBA pixels"
+    ;; 2049 x 2049 8-bit grayscale inflates to 4.2MB but decodes to 16.8MB of RGBA.
+    (let* ((raw (make-array (* 2049 (1+ 2049)) :element-type '(unsigned-byte 8)
+                                               :initial-element 0))
+           (image (loom/feature/image:decode-png (%png-test-file 2049 2049 raw :color-type 0))))
+      (expect (loom/feature/image:png-image-width image) :to-equal 2049)
+      (expect (loom/feature/image:png-image-height image) :to-equal 2049)
+      (expect (length (loom/feature/image:png-image-pixels image)) :to-equal (* 2049 2049 4))))
+
+  (it "rejects an image of more pixels than the limit whatever its scanlines inflate to"
+    ;; 1-bit grayscale, 4097 x 2049: 1MB of scanlines, 8.4M pixels.
+    (let ((file (%png-test-concat
+                 *png-test-signature*
+                 (%png-test-chunk "IHDR" (%png-test-concat (%png-test-u32 4097) (%png-test-u32 2049)
+                                                           (%png-test-octets 1 0 0 0 0)))
+                 (%png-test-chunk "IEND" (%png-test-octets)))))
+      (%png-test-rejects file "more pixels"))))
+
+(defun %png-test-adam7-3x3 (&key (last-pass t))
+  "A 3x3 8-bit grayscale Adam7 image whose pixel (X, Y) is 10Y + X + 1. Passes
+1, 4, 5, 6 and 7 hold data; 2 and 3 are empty for this size. Pass 7 uses the
+Sub filter."
+  (%png-test-file 3 3
+                  (apply #'%png-test-concat
+                         (append (list (%png-test-rows '(0 1)
+                                                       '(0 3)
+                                                       '(0 21 23)
+                                                       '(0 2) '(0 22)))
+                                 (when last-pass
+                                   (list (%png-test-rows '(1 11 1 1))))))
+                  :color-type 0 :interlace 1))
+
+(describe "Adam7 interlaced PNG decoding"
+  (it "places the pixels of the seven passes at their original positions"
+    (let ((image (loom/feature/image:decode-png (%png-test-adam7-3x3))))
+      (expect (loom/feature/image:png-image-width image) :to-equal 3)
+      (expect (loom/feature/image:png-image-height image) :to-equal 3)
+      (expect (%png-test-pixels image)
+              :to-equal (loop for value in '(1 2 3 11 12 13 21 22 23)
+                              append (list value value value 255)))))
+
+  (it "decodes a 1x1 interlaced image"
+    (let ((image (loom/feature/image:decode-png
+                  (%png-test-file 1 1 (%png-test-rows '(0 9 8 7 6)) :interlace 1))))
+      (expect (%png-test-pixels image) :to-equal '(9 8 7 6))))
+
+  (it "rejects an interlaced image whose last pass is missing"
+    (%png-test-rejects (%png-test-adam7-3x3 :last-pass nil) "shorter"))
+
+  (it "rejects an interlaced image with an unknown filter in a later pass"
+    (%png-test-rejects
+     (%png-test-file 1 2 (%png-test-rows '(0 5) '(7 6)) :color-type 0 :interlace 1)
+     "filter")))
 
 (describe "image sizing"
   (it "keeps a small image at its size and shrinks a large one to the window"

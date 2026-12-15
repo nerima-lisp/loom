@@ -1,7 +1,12 @@
 (in-package #:loom/feature/image)
 
 (defconstant +max-inflated-octets+ (* 16 1024 1024)
-  "Largest zlib output, and largest RGBA image, accepted from a PNG file.")
+  "Largest zlib output, the inflated scanlines, accepted from a PNG file.")
+
+(defconstant +max-pixels+ (* 8 1024 1024)
+  "Most pixels accepted. The decoder keeps RGBA, so this bounds one decoded
+image to 32MB however small its inflated scanlines are (a 1-bit image of 16MB
+would otherwise decode to half a gigabyte).")
 
 (deftype octets () '(simple-array (unsigned-byte 8) (*)))
 
@@ -89,13 +94,13 @@ checking every chunk's CRC."
           ((<= pb pc) b)
           (t c))))
 
-(defun %unfilter (raw height stride bpp)
-  "Undo the per-scanline filters of RAW in place. Each scanline is a filter
-octet followed by STRIDE octets."
-  (declare (type octets raw) (type fixnum height stride bpp)
+(defun %unfilter (raw offset height stride bpp)
+  "Undo the per-scanline filters of the HEIGHT scanlines of RAW that begin at
+OFFSET, in place. Each scanline is a filter octet followed by STRIDE octets."
+  (declare (type octets raw) (type fixnum offset height stride bpp)
            (optimize (speed 3) (safety 1)))
   (dotimes (row height)
-    (let* ((start (* row (1+ stride)))
+    (let* ((start (+ offset (* row (1+ stride))))
            (filter (aref raw start))
            (base (1+ start))
            (prior (- base (1+ stride))))
@@ -131,14 +136,17 @@ octet followed by STRIDE octets."
     (16 (ash value -8))
     (t (floor (* value 255) (1- (ash 1 depth))))))
 
-(defun %rgba-pixels (raw width height color-type depth palette transparency)
-  "Convert the unfiltered scanlines of RAW to RGBA octets. PALETTE is the PLTE
-data of a palette image and TRANSPARENCY the tRNS data, either may be NIL."
-  (declare (type octets raw) (type fixnum width height color-type depth)
+(defun %fill-pixels (pixels width raw offset pass-width pass-height x0 y0 dx dy
+                     color-type depth palette transparency)
+  "Convert the unfiltered PASS-WIDTH by PASS-HEIGHT scanlines of RAW that begin
+at OFFSET to RGBA and store them in PIXELS, a WIDTH-wide image, with pixel
+(X, Y) of the pass at (X0 + X*DX, Y0 + Y*DY). PALETTE is the PLTE data of a
+palette image and TRANSPARENCY the tRNS data, either may be NIL."
+  (declare (type octets pixels raw)
+           (type fixnum width offset pass-width pass-height x0 y0 dx dy color-type depth)
            (optimize (speed 3) (safety 1)))
   (let* ((channels (%channels color-type))
-         (stride (ceiling (* width channels depth) 8))
-         (pixels (make-array (* width height 4) :element-type '(unsigned-byte 8)))
+         (stride (ceiling (* pass-width channels depth) 8))
          (palette-size (if palette (floor (length (the octets palette)) 3) 0))
          (key (when (and transparency (member color-type '(0 2)))
                 (let ((octets transparency))
@@ -151,11 +159,11 @@ data of a palette image and TRANSPARENCY the tRNS data, either may be NIL."
                               collect (logior (ash (aref octets i) 8)
                                               (aref octets (1+ i))))))))))
     (declare (type fixnum channels stride palette-size))
-    (dotimes (y height)
-      (let ((base (1+ (* y (1+ stride))))
-            (out (* y width 4)))
-        (declare (type fixnum base out))
-        (dotimes (x width)
+    (dotimes (y pass-height)
+      (let ((base (+ offset 1 (* y (1+ stride))))
+            (row-start (* (+ y0 (* y dy)) width)))
+        (declare (type fixnum base row-start))
+        (dotimes (x pass-width)
           (flet ((s (channel) (%sample raw base depth channels x channel)))
             (declare (inline s))
             (let ((r 0) (g 0) (b 0) (a 255))
@@ -186,11 +194,12 @@ data of a palette image and TRANSPARENCY the tRNS data, either may be NIL."
                          a (%to-octet (s 1) depth)))
                 (6 (setf r (%to-octet (s 0) depth) g (%to-octet (s 1) depth)
                          b (%to-octet (s 2) depth) a (%to-octet (s 3) depth))))
-              (setf (aref pixels out) r
-                    (aref pixels (+ out 1)) g
-                    (aref pixels (+ out 2)) b
-                    (aref pixels (+ out 3)) a)
-              (incf out 4))))))
+              (let ((out (* 4 (+ row-start x0 (* x dx)))))
+                (declare (type fixnum out))
+                (setf (aref pixels out) r
+                      (aref pixels (+ out 1)) g
+                      (aref pixels (+ out 2)) b
+                      (aref pixels (+ out 3)) a)))))))
     pixels))
 
 (defun %chunk-data (octets chunk)
@@ -205,6 +214,21 @@ data of a palette image and TRANSPARENCY the tRNS data, either may be NIL."
       (replace joined octets :start1 position
                              :start2 (second chunk) :end2 (third chunk))
       (incf position (- (third chunk) (second chunk))))))
+
+(defparameter +adam7-passes+
+  '((0 0 8 8) (4 0 8 8) (0 4 4 8) (2 0 4 4) (0 2 2 4) (1 0 2 2) (0 1 1 2))
+  "The (X0 Y0 DX DY) of each Adam7 pass.")
+
+(defun %image-passes (width height interlace)
+  "Return the (X0 Y0 DX DY PASS-WIDTH PASS-HEIGHT) of each non-empty pass of an
+image: one covering everything, or the Adam7 passes."
+  (if (zerop interlace)
+      (list (list 0 0 1 1 width height))
+      (loop for (x0 y0 dx dy) in +adam7-passes+
+            for pass-width = (ceiling (- width x0) dx)
+            for pass-height = (ceiling (- height y0) dy)
+            when (and (plusp pass-width) (plusp pass-height))
+              collect (list x0 y0 dx dy pass-width pass-height))))
 
 (defun %decode (octets)
   (unless (and (>= (length octets) 8)
@@ -227,13 +251,15 @@ data of a palette image and TRANSPARENCY the tRNS data, either may be NIL."
                    (zerop (aref octets (+ start 10)))
                    (zerop (aref octets (+ start 11))))
         (%reject "the header names an unsupported pixel format"))
-      (unless (zerop interlace)
-        (%reject "interlaced images are not supported"))
-      (when (> (* width height 4) +max-inflated-octets+)
-        (%reject "the decoded image is larger than the limit"))
+      (unless (<= interlace 1)
+        (%reject "the header names an unknown interlace method"))
+      (when (> (* width height) +max-pixels+)
+        (%reject "the image has more pixels than the limit"))
       (let* ((channels (%channels color-type))
-             (stride (ceiling (* width channels depth) 8))
-             (expected (* height (1+ stride)))
+             (passes (%image-passes width height interlace))
+             (expected (loop for (nil nil nil nil pass-width pass-height) in passes
+                             sum (* pass-height
+                                    (1+ (ceiling (* pass-width channels depth) 8)))))
              (palette nil)
              (transparency nil)
              (idat-chunks nil))
@@ -255,16 +281,22 @@ data of a palette image and TRANSPARENCY the tRNS data, either may be NIL."
                            'octets)))
           (unless (= (length raw) expected)
             (%reject "the pixel data is shorter than the header says"))
-          (%unfilter raw height stride (max 1 (ceiling (* channels depth) 8)))
-          (%make-png-image
-           width height
-           (%rgba-pixels raw width height color-type depth palette transparency)))))))
+          (let ((pixels (make-array (* width height 4) :element-type '(unsigned-byte 8)))
+                (offset 0))
+            (loop for (x0 y0 dx dy pass-width pass-height) in passes
+                  for stride = (ceiling (* pass-width channels depth) 8)
+                  do (%unfilter raw offset pass-height stride
+                                (max 1 (ceiling (* channels depth) 8)))
+                     (%fill-pixels pixels width raw offset pass-width pass-height
+                                   x0 y0 dx dy color-type depth palette transparency)
+                     (incf offset (* pass-height (1+ stride))))
+            (%make-png-image width height pixels)))))))
 
 (defun decode-png (octets)
   "Decode the PNG file OCTETS to a PNG-IMAGE. Return NIL and a reason string
 when OCTETS are not a PNG this decoder accepts: a wrong signature or CRC, a
-pixel format or interlacing it does not handle, or an image that inflates to
-more than +MAX-INFLATED-OCTETS+."
+pixel format it does not handle, an image of more than +MAX-PIXELS+ pixels, or
+pixel data that inflates to more than +MAX-INFLATED-OCTETS+."
   (handler-case (values (%decode (coerce octets 'octets)) nil)
     (png-rejected (condition) (values nil (png-rejected-reason condition)))
     (error (condition)

@@ -1,6 +1,7 @@
 (defpackage #:loom/feature/image
   (:use #:cl)
   (:export #:+max-inflated-octets+
+           #:+max-pixels+
            #:+max-image-rows+
            #:png-image
            #:png-image-width

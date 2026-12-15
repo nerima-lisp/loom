@@ -37,6 +37,36 @@ def png(width, height, *, depth=8, pixel=RED, bad_crc=False):
     )
 
 
+def png_adam7(width, height, *, pixel=RED):
+    """An Adam7 interlaced truecolor-with-alpha PNG whose every pixel is PIXEL."""
+    passes = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
+    raw = b""
+    for x0, y0, dx, dy in passes:
+        pass_width = -(-(width - x0) // dx)
+        pass_height = -(-(height - y0) // dy)
+        if pass_width > 0 and pass_height > 0:
+            raw += (b"\x00" + pixel * pass_width) * pass_height
+    header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 1)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", header)
+        + _chunk(b"IDAT", zlib.compress(raw))
+        + _chunk(b"IEND", b"")
+    )
+
+
+def png_gray(width, height, value=0x80):
+    """An 8-bit grayscale PNG: small when inflated, four times larger as RGBA."""
+    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    raw = (b"\x00" + bytes([value]) * width) * height
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", header)
+        + _chunk(b"IDAT", zlib.compress(raw))
+        + _chunk(b"IEND", b"")
+    )
+
+
 def _quit(session):
     output, code = session.quit()
     session.observe_exit_code(code, expected=0)
@@ -242,3 +272,86 @@ def resave(binary):
                 [(3, 3)],
             )
             _quit(session)
+
+
+@scenario("v05_l3_interlaced", commands=[])
+def interlaced(binary):
+    def check(session, _root, data):
+        session.assert_external_state(
+            "an Adam7 PNG is decoded and transmitted as 5x3", _transmissions(data), [(5, 3)]
+        )
+        session.assert_external_state("no fallback text", "[image:" in session.screen.dump(), False)
+
+    _run(
+        binary, TerminalReplies.full(), "![adam](adam.png)\n", {"adam.png": png_adam7(5, 3)}, check
+    )
+
+
+@scenario("v05_l3_gray_limit", commands=[])
+def gray_limit(binary):
+    # 2049 x 2049 8-bit grayscale inflates to 4.2MB, under the 16MB limit, though
+    # its RGBA form is 16.8MB. It is shrunk to 10 rows of 16 pixels.
+    def check(session, _root, data):
+        session.assert_external_state(
+            "the grayscale PNG is shown, shrunk to 160x160", _transmissions(data), [(160, 160)]
+        )
+
+    _run(
+        binary, TerminalReplies.full(), "![gray](gray.png)\n", {"gray.png": png_gray(2049, 2049)},
+        check,
+    )
+
+
+PALETTE_DELETE_ALL = b"\x1b_Ga=d,d=A\x1b\\"
+
+
+# The M-x palette is drawn over rows 5-18 from column 14; the image below
+# line 4 covers rows 4-13 from column 0 to 24, so the palette lies over it.
+OVERLAP_DOCUMENT = "one\ntwo\nthree\n![wide](wide.png)\n"
+OVERLAP_FILES = {"wide.png": png(200, 160)}
+
+
+@scenario("v05_l3_overlap_kitty", commands=["execute-extended-command"])
+def overlap_kitty(binary):
+    def kitty(session, _root, data):
+        session.assert_external_state("shown at first", _transmissions(data), [(200, 160)])
+        offset = len(session.output_bytes)
+        session.send(keys.meta("x"))
+        session.wait_for_text("M-x")
+        settle(session)
+        covered = session.output_bytes[offset:]
+        session.assert_external_state("hidden under the palette", _transmissions(covered), [])
+        session.assert_external_state(
+            "the image already on screen is deleted", covered.count(PALETTE_DELETE_ALL), 1
+        )
+        offset = len(session.output_bytes)
+        session.send(keys.ctrl("g"))
+        settle(session)
+        session.assert_external_state(
+            "shown again when the palette closes",
+            _transmissions(session.output_bytes[offset:]),
+            [(200, 160)],
+        )
+
+    _run(binary, TerminalReplies.full(), OVERLAP_DOCUMENT, OVERLAP_FILES, kitty)
+
+
+@scenario("v05_l3_overlap_sixel", commands=["execute-extended-command"])
+def overlap_sixel(binary):
+    def sixel(session, _root, data):
+        session.assert_external_state("shown at first", SIXEL_START in data, True)
+        offset = len(session.output_bytes)
+        session.send(keys.meta("x"))
+        session.wait_for_text("M-x")
+        settle(session)
+        session.assert_external_state(
+            "not drawn under the palette", SIXEL_START in session.output_bytes[offset:], False
+        )
+        offset = len(session.output_bytes)
+        session.send(keys.ctrl("g"))
+        settle(session)
+        session.assert_external_state(
+            "drawn again when the palette closes", SIXEL_START in session.output_bytes[offset:], True
+        )
+
+    _run(binary, TerminalReplies.full(kitty="error"), OVERLAP_DOCUMENT, OVERLAP_FILES, sixel)
