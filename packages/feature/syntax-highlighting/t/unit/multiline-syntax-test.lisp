@@ -149,12 +149,53 @@
         (expect (mapcar (function third) (loom/feature/syntax-highlighting:syntax-cached-forms-at cache buffer 2 0))
                 :to-equal (quote ("defun foo"))))))))
 
+(progn
 (defun %multiline-cache-lines (buffer)
   (loom/feature/syntax-highlighting::syntax-line-cache-lines
    (gethash buffer loom::*syntax-line-caches*)))
+(describe "Common Lisp narrowed breadcrumb"
+  (it "shows a name only when the complete name is accessible"
+    (let* ((state (%fresh-layout-state :content "(defun private () 1)"))
+           (buffer (window-buffer (%layout-window state))))
+      (buffer-set-major-mode buffer :common-lisp)
+      (buffer-narrow-to-region buffer 0 0 0 5)
+      (buffer-set-point buffer 0 2)
+      (expect (loom::%mode-line-breadcrumb buffer state) :to-be nil)
+      (buffer-widen buffer)
+      (buffer-narrow-to-region buffer 0 0 0 14)
+      (expect (search "defun private" (loom::%mode-line-breadcrumb buffer state)) :to-be-truthy)))))
 
+(progn
 (defun %multiline-cache-entry (buffer line)
   (aref (%multiline-cache-lines buffer) line))
+(describe "Common Lisp sticky header boundaries"
+  (it "keeps the point line visible at the top of the window"
+    (let* ((state (%fresh-layout-state :content (format nil "(defun foo ()~%  (a)~%  (b)~%  (c)~%  (d))") :height 4))
+           (window (%layout-window state))
+           (buffer (window-buffer window)))
+      (buffer-set-major-mode buffer :common-lisp)
+      (buffer-set-point buffer 2 0)
+      (setf (loom/core/window-tree:window-scroll-line window) 2)
+      (loom::compose-frame state)
+      (expect (search "(b)" (cl-tty-kit:screen-row-string (%layout-screen state) 0)) :to-be-truthy)))
+  (it "hides enclosing headers and breadcrumbs outside a narrowed region"
+    (let* ((state (%fresh-layout-state :content (format nil "(defun foo ()~%  (a)~%  (b)~%  (c)~%  (d))") :height 4))
+           (window (%layout-window state))
+           (buffer (window-buffer window)))
+      (buffer-set-major-mode buffer :common-lisp)
+      (buffer-narrow-to-region buffer 2 0 4 0)
+      (buffer-set-point buffer 3 0)
+      (setf (loom/core/window-tree:window-scroll-line window) 0)
+      (loom::compose-frame state)
+      (expect (search "(b)" (cl-tty-kit:screen-row-string (%layout-screen state) 0)) :to-be-truthy)
+      (expect (loom::%mode-line-breadcrumb buffer state) :to-be nil)))
+  (it "keeps position before a long breadcrumb in a narrow mode line"
+    (let* ((state (%fresh-layout-state :name "x" :content (format nil "(defun a-very-long-function-name ()~%  x)")))
+           (buffer (window-buffer (%layout-window state))))
+      (buffer-set-major-mode buffer :common-lisp)
+      (buffer-set-point buffer 1 2)
+      (let ((loom::*editor-state* state))
+        (expect (search "Ln 2" (loom::%layout-mode-line (editor-state-renderer state) buffer 40)) :to-be-truthy))))))
 
 (describe
   "Common Lisp buffer syntax cache"

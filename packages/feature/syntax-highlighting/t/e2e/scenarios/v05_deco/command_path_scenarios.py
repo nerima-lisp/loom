@@ -10,12 +10,12 @@ from loom_e2e.registry import scenario
 from loom_e2e.session import Session
 
 
-def run_case(binary, content, check):
+def run_case(binary, content, check, *, rows=24, name="sample.lisp"):
     with tempfile.TemporaryDirectory(prefix="loom-deco-") as directory:
-        path = os.path.join(directory, "sample.lisp")
+        path = os.path.join(directory, name)
         with open(path, "w", encoding="utf-8") as stream:
             stream.write(content)
-        with patch.dict(os.environ, {"COLORTERM": "truecolor"}), Session(binary, [path]) as session:
+        with patch.dict(os.environ, {"COLORTERM": "truecolor"}), Session(binary, [path], rows=rows) as session:
             session.wait_ready()
             check(session)
 
@@ -38,11 +38,45 @@ def rainbow(binary):
 
 
 def sticky(binary):
+    content = "(defun sample ()\n" + "".join(f"  (print line{i})\n" for i in range(40)) + ")\n"
+
     def check(session):
+        session.send(keys.ctrl("n") * 30)
+        session.wait_for_text("line29")
+        session.assert_screen_text("(defun sample ()", match="contains", row=0)
+        session.send(keys.ctrl("p") * 25)
+        session.wait_for_region_text("mode-line", "Ln 6,")
+        session.assert_screen_text("(print line4)", match="contains", row=0)
+
+    def small(session):
+        session.send(keys.ctrl("n") * 10)
+        session.wait_for_text("line9")
+        session.assert_screen_text("(print line9)", match="contains", row=0)
+
+    def other_mode(session):
         session.send(keys.ctrl("n") * 25)
         session.wait_for_text("line24")
-        session.assert_screen_text("(defun sample ()", match="contains", row=0)
-    run_case(binary, "(defun sample ()\n" + "".join(f"  (print line{i})\n" for i in range(40)) + ")\n", check)
+        session.assert_screen_text("(defun sample ()", match="not_contains", row=0)
+
+    run_case(binary, content, check)
+    run_case(binary, content, small, rows=3)
+    run_case(binary, content, other_mode, name="sample.txt")
+
+
+def narrow(binary):
+    content = "(defun sample ()\n" + "".join(f"  (print line{i})\n" for i in range(40)) + ")\n"
+
+    def check(session):
+        session.send(keys.ctrl("n") * 5)
+        session.extended_command("set-mark-command")
+        session.send(keys.ctrl("n") * 30)
+        session.extended_command("narrow-to-region")
+        session.wait_for_region_text("minibuffer", "Narrowed to the active region")
+        session.wait_for_text("line33")
+        session.assert_screen_text("(defun sample ()", match="not_contains", region="screen")
+        session.assert_screen_text("defun sample", match="not_contains", region="mode-line")
+
+    run_case(binary, content, check)
 
 
 def breadcrumb(binary):

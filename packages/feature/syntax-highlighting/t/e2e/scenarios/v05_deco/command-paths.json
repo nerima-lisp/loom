@@ -1,5 +1,6 @@
 {"schema_version": 1, "scenarios": [
   {"name": "v05_deco_rainbow", "path_id": "r6:v05-deco:rainbow", "commands": ["forward-char"]},
-  {"name": "v05_deco_sticky", "path_id": "r6:v05-deco:sticky", "commands": ["next-line"]},
+  {"name": "v05_deco_sticky", "path_id": "r6:v05-deco:sticky", "commands": ["next-line", "previous-line"]},
+  {"name": "v05_deco_narrow", "path_id": "r6:v05-deco:narrow", "commands": ["next-line", "execute-extended-command", "set-mark-command", "narrow-to-region"]},
   {"name": "v05_deco_breadcrumb", "path_id": "r6:v05-deco:breadcrumb", "commands": ["next-line"]}
 ]}

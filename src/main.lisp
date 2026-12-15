@@ -682,8 +682,13 @@ nonnegative, and vertical placement fits; otherwise return NIL."
     (let* ((forms (loom/feature/syntax-highlighting:syntax-cached-forms-at
                    (%syntax-line-cache-for-buffer buffer) buffer
                    (buffer-point-line buffer) (buffer-point-column buffer)))
+           (narrow-start (loom/core/buffer:buffer-narrow-start-offset buffer))
+           (narrow-end (loom/core/buffer:buffer-narrow-end-offset buffer))
            (names (loop for form in forms for name = (third form)
-                        when name collect name into result
+                        when (and name
+                                  (>= (loom/core/buffer:buffer-position-offset buffer (first form) (second form)) narrow-start)
+                                  (<= (loom/core/buffer:buffer-position-offset buffer (first form) (fourth form)) narrow-end))
+                          collect name into result
                         when (= (length result) 3) return result
                         finally (return result))))
       (when names (format nil "  ~{~A~^ > ~}" (reverse names)))))))
@@ -691,7 +696,7 @@ nonnegative, and vertical placement fits; otherwise return NIL."
 (eval-when (:load-toplevel :execute)
   (loom/core/editor-session:register-mode-line-segment :core/buffer :status 90 (function %mode-line-status))
   (loom/core/editor-session:register-mode-line-segment :core/buffer :buffer-name 80 (function %mode-line-buffer-name))
-  (loom/core/editor-session:register-mode-line-segment :core/buffer :breadcrumb 60 (function %mode-line-breadcrumb))
+  (loom/core/editor-session:register-mode-line-segment :core/buffer :breadcrumb 40 (function %mode-line-breadcrumb))
   (loom/core/editor-session:register-mode-line-segment :core/buffer :position 50 (function %mode-line-position)))
 
 (defun %layout-rendered-mode-line-segments (renderer buffer workspace-name)
@@ -759,13 +764,19 @@ nonnegative, and vertical placement fits; otherwise return NIL."
 (defun %layout-draw-sticky-header (renderer window x-offset selected-p)
   (let* ((buffer (loom/core/window-tree:window-buffer window))
          (scroll (loom/core/window-tree:window-scroll-line window))
-         (absolute (+ scroll (loom/core/buffer:buffer-narrow-start-line buffer))))
+         (narrow-line (loom/core/buffer:buffer-narrow-start-line buffer))
+         (absolute (+ scroll narrow-line)))
     (when (and (eq (buffer-major-mode buffer) :common-lisp)
-               (plusp (%layout-window-content-height window)))
+               (> (%layout-window-content-height window) 1)
+               (/= scroll (buffer-visible-point-line buffer)))
       (let* ((cache (%syntax-line-cache-for-buffer buffer))
              (forms (loom/feature/syntax-highlighting:syntax-cached-forms-at cache buffer absolute 0))
              (outer (car (last forms))))
-        (when (and outer (< (first outer) absolute))
+        (when (and outer (< (first outer) absolute)
+                   (or (> (first outer) narrow-line)
+                       (and (= (first outer) narrow-line)
+                            (= (loom/core/buffer:buffer-narrow-start-offset buffer)
+                               (loom/core/buffer:buffer-position-offset buffer narrow-line 0)))))
           (let* ((text (loom/core/buffer:buffer-line buffer (first outer)))
                  (x (+ x-offset (loom/core/window-tree:window-x window)))
                  (y (loom/core/window-tree:window-y window))
