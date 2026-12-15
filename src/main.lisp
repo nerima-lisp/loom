@@ -902,15 +902,10 @@ the mode line or another footer in the remaining window rows."
 (defun %layout-draw-window-separator (renderer leaf x-offset)
   (when (and (plusp (loom/core/window-tree:window-x leaf))
              (plusp (loom/core/window-tree:window-height leaf)))
-    (if (%terminal-l1-p)
-        (loop for row below (loom/core/window-tree:window-height leaf)
-              do (loom-renderer-write-string renderer
-                   (1- (+ x-offset (loom/core/window-tree:window-x leaf)))
-                   (+ row (loom/core/window-tree:window-y leaf)) "│"))
-        (loom-renderer-draw-vertical-line
-         renderer (1- (+ x-offset (loom/core/window-tree:window-x leaf)))
-         (loom/core/window-tree:window-y leaf)
-         (loom/core/window-tree:window-height leaf))))
+    (loom-renderer-draw-vertical-line
+     renderer (1- (+ x-offset (loom/core/window-tree:window-x leaf)))
+     (loom/core/window-tree:window-y leaf)
+     (loom/core/window-tree:window-height leaf)))
   (when (and (plusp (loom/core/window-tree:window-y leaf))
              (plusp (loom/core/window-tree:window-width leaf)))
     (loom-renderer-draw-horizontal-line

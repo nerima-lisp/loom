@@ -1481,7 +1481,7 @@ class Session:
             x = (self.columns - width) // 2
             for line in self.screen.lines()[:-1]:
                 panel = line[x:x + width]
-                if (panel.startswith("|") and panel.endswith("|")
+                if (panel[:1] in ("|", "│") and panel[-1:] == panel[:1]
                         and panel[1:-1].rstrip() == expected.rstrip()):
                     return True
             return False

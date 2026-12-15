@@ -32,7 +32,7 @@ def _palette(binary, terminal, corner):
         session.wait_for_text("M-x ")
         session.assert_external_state(
             "palette upper left corner",
-            any(row.lstrip().startswith(corner) for row in session.screen.dump().splitlines()),
+            any(row.lstrip().startswith(corner) for row in session.screen.lines()),
             True,
         )
         session.send(keys.ctrl("g"))
@@ -62,8 +62,11 @@ def send(message):
     sys.stdout.buffer.write(b"Content-Length: " + str(len(data)).encode() + b"\r\n\r\n" + data)
     sys.stdout.buffer.flush()
 
-def end_when_requested():
+def report_and_end_when_requested():
     while not os.path.exists(sys.argv[1]):
+        time.sleep(0.02)
+    send({"method": "$/progress", "params": {"token": "job", "value": {"kind": "report", "percentage": 50}}})
+    while not os.path.exists(sys.argv[2]):
         time.sleep(0.02)
     send({"method": "$/progress", "params": {"token": "job", "value": {"kind": "end"}}})
 
@@ -83,8 +86,7 @@ while True:
         send({"id": message["id"], "result": {"capabilities": {}}})
     elif method == "textDocument/didOpen":
         send({"method": "$/progress", "params": {"token": "job", "value": {"kind": "begin", "title": "Index"}}})
-        send({"method": "$/progress", "params": {"token": "job", "value": {"kind": "report", "percentage": 50}}})
-        threading.Thread(target=end_when_requested, daemon=True).start()
+        threading.Thread(target=report_and_end_when_requested, daemon=True).start()
     elif method == "shutdown":
         send({"id": message["id"], "result": None})
     elif method == "exit":
@@ -99,12 +101,13 @@ def progress(binary):
 
     with tempfile.TemporaryDirectory(prefix="loom-l1-progress-") as directory:
         server = os.path.join(directory, "server.py")
+        report = os.path.join(directory, "report")
         end = os.path.join(directory, "end")
         path = os.path.join(directory, "main.nix")
         with open(server, "w", encoding="utf-8") as stream:
             stream.write(_SERVER)
         with open(os.path.join(directory, ".loom-lsp"), "w", encoding="utf-8") as stream:
-            stream.write("exec " + " ".join(map(shlex.quote, (sys.executable, server, end))) + "\n")
+            stream.write("exec " + " ".join(map(shlex.quote, (sys.executable, server, report, end))) + "\n")
         with open(path, "w", encoding="utf-8") as stream:
             stream.write("1\n")
         with Session(binary, [path], auto_probe=False, terminal=TerminalReplies(cursor_width=1)) as session:
@@ -116,6 +119,9 @@ def progress(binary):
             session.type("yes")
             session.key("RET")
             session.wait_for_text("LSP started.")
+            session.wait_for_region_text("mode-line", "[          ]")
+            session.assert_screen_text("[          ]", match="contains", region="mode-line")
+            open(report, "w").close()
             session.wait_for_region_text("mode-line", "█████")
             session.assert_screen_text("█████", match="contains", region="mode-line")
             open(end, "w").close()

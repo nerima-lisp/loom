@@ -120,15 +120,20 @@
                    :exit-status exit-status)
             (error condition))))))
 
-(defmethod lsp-transport-receive ((transport lsp-process))
+(progn
+  (define-condition lsp-transport-eof (error) ()
+    (:report (lambda (condition stream)
+               (declare (ignore condition))
+               (write-string "LSP server process output reached EOF" stream))))
+  (defmethod lsp-transport-receive ((transport lsp-process))
   (unless (lsp-process-closed-p transport)
     (multiple-value-bind (result ready closed)
         (cl-concurrent-kit:try-recv (lsp-process-result-channel transport))
       (cond
         ((and ready result) result)
         ((or ready closed)
-         (error "LSP server process output reached EOF"))
-        (t nil)))))
+         (error 'lsp-transport-eof))
+        (t nil))))))
 
 (defmethod lsp-transport-close ((transport lsp-process))
   (unless (lsp-process-closed-p transport)

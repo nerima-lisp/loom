@@ -41,6 +41,18 @@
        (loom/feature/lsp::lsp-process-result-channel process))
       (expect (loom/feature/lsp::lsp-transport-close process)
               :to-be process))))
+(describe "LSP progress on EOF"
+  (it "clears active progress when the process output closes"
+    (let* ((process (%make-test-lsp-process))
+           (session (make-lsp-session :transport process)))
+      (unwind-protect
+           (progn
+             (setf (gethash 17 (loom/feature/lsp::lsp-session-progress session)) 50)
+             (cl-concurrent-kit:close-channel (loom/feature/lsp::lsp-process-result-channel process))
+             (lsp-session-drain session)
+             (expect (hash-table-count (loom/feature/lsp::lsp-session-progress session)) :to-equal 0)
+             (expect (lsp-session-last-error session) :to-equal "LSP server process output reached EOF"))
+        (loom/feature/lsp::lsp-transport-close process)))))
 
 (describe
   "LSP transport launch failures"

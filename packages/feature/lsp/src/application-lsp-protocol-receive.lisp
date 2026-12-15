@@ -43,6 +43,10 @@
           do (handler-case
                  (unless (%lsp-drain-message session)
                    (return))
+               (lsp-transport-eof (condition)
+                 (clrhash (lsp-session-progress session))
+                 (%lsp-record-error session condition)
+                 (return))
                (error (condition)
                  (%lsp-record-error session condition)
                  (return)))))

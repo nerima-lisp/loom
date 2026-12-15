@@ -94,3 +94,17 @@
       (lsp-session-stop session)
       (expect (lsp-session-last-error session) :to-equal "send failed")
       (expect (%fake-closed-p transport) :to-be-truthy))))
+(describe "LSP progress notifications"
+  (it "tracks begin, report and end for integer and string tokens"
+    (dolist (case '(("17" 17) ("\"job\"" "job")))
+      (%with-fake-lsp-session ((transport session))
+        (let ((progress (loom/feature/lsp::lsp-session-progress session)))
+          (%fake-push-and-drain transport session
+            (format nil "{\"jsonrpc\":\"2.0\",\"method\":\"$/progress\",\"params\":{\"token\":~A,\"value\":{\"kind\":\"begin\",\"title\":\"Index\"}}}" (first case)))
+          (expect (gethash (second case) progress) :to-equal 0)
+          (%fake-push-and-drain transport session
+            (format nil "{\"jsonrpc\":\"2.0\",\"method\":\"$/progress\",\"params\":{\"token\":~A,\"value\":{\"kind\":\"report\",\"percentage\":50}}}" (first case)))
+          (expect (gethash (second case) progress) :to-equal 50)
+          (%fake-push-and-drain transport session
+            (format nil "{\"jsonrpc\":\"2.0\",\"method\":\"$/progress\",\"params\":{\"token\":~A,\"value\":{\"kind\":\"end\"}}}" (first case)))
+          (expect (nth-value 1 (gethash (second case) progress)) :to-be nil))))))
