@@ -92,6 +92,10 @@
       url = "github:nerima-lisp/cl-resilience-kit/v1.0.0";
       flake = false;
     };
+    cl-deflate-kit = {
+      url = "github:nerima-lisp/cl-deflate-kit/v0.4.0";
+      flake = false;
+    };
     cl-markdown-kit = {
       url = "github:nerima-lisp/cl-markdown-kit/v0.2.0";
       flake = false;
@@ -141,6 +145,7 @@
       cl-process-kit,
       cl-vcs-kit,
       cl-resilience-kit,
+      cl-deflate-kit,
       cl-markdown-kit,
       cl-org-kit,
       treefmt-nix,
@@ -356,6 +361,10 @@
               clDateKit
             ];
           };
+          clDeflateKit = sibling {
+            name = "cl-deflate-kit";
+            source = cl-deflate-kit;
+          };
           # cl-weave is test-only.
           clWeave = sibling {
             name = "cl-weave";
@@ -396,6 +405,7 @@
           clProcessKit
           clVcsKit
           clResilienceKit
+          clDeflateKit
           clMarkdownKit
           clOrgKit
         ];

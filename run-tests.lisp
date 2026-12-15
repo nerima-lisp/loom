@@ -75,6 +75,7 @@
                         "cl-process-kit"
                         "cl-vcs-kit"
                         "cl-resilience-kit"
+                        "cl-deflate-kit"
                         "cl-weave"
                         "cl-date-kit"
                         "cl-codec-kit"

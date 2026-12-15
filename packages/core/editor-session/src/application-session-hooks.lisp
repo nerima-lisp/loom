@@ -78,6 +78,7 @@ not perform I/O or start processes."
                  :feature/git
                  :feature/evaluation
                  :feature/auto-save
+                 :feature/image
                  :feature/user-init))
 
 (defvar *session-hooks*
