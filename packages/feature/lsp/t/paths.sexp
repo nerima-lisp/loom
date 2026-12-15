@@ -781,4 +781,8 @@
       :scenario "lsp/server-request/control-title")
   (:id "v03-f2:lsp" :commands (:lsp-start :save-buffers-kill-terminal) :rule :r2 :lane "W3-9" :entry "M-x lsp-start" :state "discovered command" :outcome "only yes RET starts command" :observe (:screen_text :external_state) :scenario "v03_f2_lsp")
 
- (:id "r6:v05-sync:diagnostics" :commands (:lsp-diagnostics) :rule :r6 :lane "S5-SYNC" :entry "mx" :state "terminal answers DECRQM 2026" :outcome "the diagnosed file name is an OSC 8 file link" :observe (:screen_text :external_state) :scenario "v05_sync_diagnostics"))
+ (:id "r6:v05-sync:diagnostics" :commands (:lsp-diagnostics) :rule :r6 :lane "S5-SYNC" :entry "mx" :state "terminal answers DECRQM 2026" :outcome "the diagnosed file name is an OSC 8 file link" :observe (:screen_text :external_state) :scenario "v05_sync_diagnostics")
+ (:id "r6:v05-l1:indent" :commands () :rule :r6 :lane "S5-L1" :entry "startup" :state "terminal reports width one and line starts with eight spaces" :outcome "guides appear in columns zero and four" :observe (:screen_text) :scenario "v05_l1_indent")
+ (:id "r6:v05-l1:palette-narrow" :commands ("execute-extended-command") :rule :r6 :lane "S5-L1" :entry "key" :state "terminal reports width one" :outcome "palette has rounded Unicode corners" :observe (:screen_text) :scenario "v05_l1_palette_narrow")
+ (:id "r6:v05-l1:palette-silent" :commands ("execute-extended-command") :rule :r6 :lane "S5-L1" :entry "key" :state "terminal does not report width" :outcome "palette retains ASCII corners" :observe (:screen_text) :scenario "v05_l1_palette_silent")
+ (:id "r6:v05-l1:progress" :commands ("lsp-start" "lsp-stop") :rule :r6 :lane "S5-L1" :entry "mx" :state "server sends begin and fifty percent report" :outcome "mode line shows a progress bar until end" :observe (:screen_text) :scenario "v05_l1_progress"))

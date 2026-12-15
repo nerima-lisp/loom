@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "v05_l1_indent",
+      "path_id": "r6:v05-l1:indent",
+      "commands": []
+    },
+    {
+      "name": "v05_l1_palette_narrow",
+      "path_id": "r6:v05-l1:palette-narrow",
+      "commands": [
+        "execute-extended-command"
+      ]
+    },
+    {
+      "name": "v05_l1_palette_silent",
+      "path_id": "r6:v05-l1:palette-silent",
+      "commands": [
+        "execute-extended-command"
+      ]
+    },
+    {
+      "name": "v05_l1_progress",
+      "path_id": "r6:v05-l1:progress",
+      "commands": [
+        "lsp-start",
+        "lsp-stop"
+      ]
+    }
+  ]
+}
