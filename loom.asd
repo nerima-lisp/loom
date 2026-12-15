@@ -160,7 +160,7 @@ root source tree responsible for every feature."
   (asdf:test-op (o s)
              (declare (ignore o s))
              (unless (funcall (find-symbol "RUN-TESTS" (find-package "LOOM/TEST")))
-               (error "cl-weave tests failed"))) :in-order-to ((asdf:prepare-op (asdf:load-op "loom/test-support" "loom-path-prolog" "loom-path-prolog/test" "loom-core-buffer/test" "loom-core-window-tree/test" "loom-core-editor-session/test" "loom-core-minibuffer/test" "loom-core-command/test" "loom-core-package-bootstrap/test" "loom-feature-mode/test" "loom-feature-clipboard/test" "loom-feature-mouse/test" "loom-feature-window/test" "loom-feature-kill-ring/test" "loom-feature-search/test" "loom-feature-completion/test" "loom-feature-help/test" "loom-feature-workspace/test" "loom-feature-lisp-structure/test" "loom-feature-register/test" "loom-feature-keyboard-macro/test" "loom-feature-user-init/test" "loom-feature-syntax-highlighting/test" "loom-feature-lang-lisp/test" "loom-feature-lang-nix/test" "loom-feature-lang-web/test" "loom-feature-lang-markup/test" "loom-feature-minibuffer-ui/test" "loom-feature-buffers/test" "loom-feature-file-tree/test" "loom-feature-files/test" "loom-feature-buffer-menu/test" "loom-feature-bookmark/test" "loom-feature-project/test" "loom-feature-lifecycle/test" "loom-feature-evaluation/test" "loom-feature-session/test" "loom-feature-lsp/test" "loom-feature-terminal/test" "loom-feature-shell/test" "loom-feature-git/test" "loom-feature-auto-save/test" "loom-feature-format/test" "loom-feature-face/test" "loom-feature-key-hint/test" "loom-feature-startup-screen/test" "loom-feature-ui-report/test"))))
+               (error "cl-weave tests failed"))) :in-order-to ((asdf:prepare-op (asdf:load-op "loom/test-support" "loom/path-prolog" "loom/path-prolog/test" "loom-core-buffer/test" "loom-core-window-tree/test" "loom-core-editor-session/test" "loom-core-minibuffer/test" "loom-core-command/test" "loom-core-package-bootstrap/test" "loom-feature-mode/test" "loom-feature-clipboard/test" "loom-feature-mouse/test" "loom-feature-window/test" "loom-feature-kill-ring/test" "loom-feature-search/test" "loom-feature-completion/test" "loom-feature-help/test" "loom-feature-workspace/test" "loom-feature-lisp-structure/test" "loom-feature-register/test" "loom-feature-keyboard-macro/test" "loom-feature-user-init/test" "loom-feature-syntax-highlighting/test" "loom-feature-lang-lisp/test" "loom-feature-lang-nix/test" "loom-feature-lang-web/test" "loom-feature-lang-markup/test" "loom-feature-minibuffer-ui/test" "loom-feature-buffers/test" "loom-feature-file-tree/test" "loom-feature-files/test" "loom-feature-buffer-menu/test" "loom-feature-bookmark/test" "loom-feature-project/test" "loom-feature-lifecycle/test" "loom-feature-evaluation/test" "loom-feature-session/test" "loom-feature-lsp/test" "loom-feature-terminal/test" "loom-feature-shell/test" "loom-feature-git/test" "loom-feature-auto-save/test" "loom-feature-format/test" "loom-feature-face/test" "loom-feature-key-hint/test" "loom-feature-startup-screen/test" "loom-feature-ui-report/test"))))
 
 (asdf:defsystem "loom/test-support"
   :description "Shared test package and fixtures for loom slice tests"
@@ -170,3 +170,19 @@ root source tree responsible for every feature."
   :in-order-to ((asdf:prepare-op (asdf:load-op "cl-weave")))
   :components
   ((:file "t/package") (:file "t/test-support/buffer-test-support") (:file "t/test-helpers-core") (:file "t/test-helpers-prompts") (:file "t/integration/commands-editing-test-support") (:file "t/test-helpers-lsp")))
+
+(asdf:defsystem "loom/path-prolog"
+  :description "Test-only command path rules"
+  :depends-on ("cl-prolog-kit" "cl-json-kit")
+  :pathname "."
+  :serial t
+  :components
+  ((:file "t/path-prolog/package")
+   (:file "t/path-prolog/data")
+   (:file "t/path-prolog/rules")
+   (:file "t/path-prolog/generator")))
+
+(asdf:defsystem "loom/path-prolog/test"
+  :depends-on ("loom/path-prolog" "loom" "loom/test-support" "cl-weave")
+  :pathname "."
+  :components ((:file "t/path-prolog/tests")))
