@@ -67,10 +67,10 @@ keep their registration, so file buffers keep their disk snapshots."
                   :to-equal :buffer-menu)
           (expect (%buffer-menu-lines)
                   :to-equal
-                  (list "  .   a.txt         5 Fundamental /nonexistent-wp4a/a.txt"
-                        "    * b.txt         6 Fundamental"
-                        "   %  c.txt         1 Fundamental"
-                        "   %  *Buffer List* 0 Buffer Menu"))
+                  (list "   .   a.txt         5 Fundamental /nonexistent-wp4a/a.txt"
+                        "     * b.txt         6 Fundamental"
+                        "    %  c.txt         1 Fundamental"
+                        "    %  *Buffer List* 0 Buffer Menu"))
           (expect (%buffer-menu-point-line) :to-equal 0)))))
 
   (it
@@ -81,7 +81,7 @@ keep their registration, so file buffers keep their disk snapshots."
         (loom/core/buffer:buffer-narrow-to-region a 0 0 0 5)
         (loom/feature/buffer-menu:list-buffers)
         (expect (first (%buffer-menu-lines))
-                :to-equal "  .   a.txt         5 Fundamental")
+                :to-equal "   .   a.txt         5 Fundamental")
         (expect (loom/core/buffer:buffer-narrowed-p a) :to-be-truthy))))
 
   (it
@@ -175,17 +175,17 @@ keep their registration, so file buffers keep their disk snapshots."
         (loom/feature/buffer-menu:buffer-menu-previous-line)
         (expect (%buffer-menu-point-line) :to-equal 0)
         (loom/feature/buffer-menu:buffer-menu-delete)
-        (expect (char (first (%buffer-menu-lines)) 0) :to-equal #\D)
+        (expect (char (first (%buffer-menu-lines)) 2) :to-equal #\D)
         (expect (%buffer-menu-point-line) :to-equal 1)
         (loom/feature/buffer-menu:buffer-menu-previous-line)
         (loom/feature/buffer-menu:buffer-menu-save)
         (expect (first (%buffer-menu-lines))
-                :to-equal "S .   a.txt         5 Fundamental")
-        (expect (char (second (%buffer-menu-lines)) 0) :to-equal #\Space)
+                :to-equal " S .   a.txt         5 Fundamental")
+        (expect (char (second (%buffer-menu-lines)) 2) :to-equal #\Space)
         (expect (%buffer-menu-point-line) :to-equal 1)
         (loom/feature/buffer-menu:buffer-menu-previous-line)
         (loom/feature/buffer-menu:buffer-menu-unmark)
-        (expect (char (first (%buffer-menu-lines)) 0) :to-equal #\Space)
+        (expect (char (first (%buffer-menu-lines)) 2) :to-equal #\Space)
         (loom/feature/buffer-menu:buffer-menu-next-line)
         (loom/feature/buffer-menu:buffer-menu-next-line)
         (expect (%buffer-menu-point-line) :to-equal 2)
@@ -206,7 +206,7 @@ keep their registration, so file buffers keep their disk snapshots."
         (loom/feature/buffer-menu:buffer-menu-save)
         (loom/feature/buffers:kill-buffer-with-confirmation a)
         (loom/feature/buffer-menu:buffer-menu-revert)
-        (expect (mapcar (lambda (line) (subseq line 0 11)) (%buffer-menu-lines))
+        (expect (mapcar (lambda (line) (subseq line 2 13)) (%buffer-menu-lines))
                 :to-equal (list "D     b.txt" "S     c.txt" "   %  *Buff"))
         (expect (%buffer-menu-point-line) :to-equal 2)))))
 
@@ -274,7 +274,7 @@ keep their registration, so file buffers keep their disk snapshots."
             (expect (%buffer-menu-live-p kill) :to-be nil)
             (expect (loom:minibuffer-message-string minibuffer)
                     :to-equal "Killed kill.txt")
-            (expect (mapcar (lambda (line) (subseq line 0 14)) (%buffer-menu-lines))
+            (expect (mapcar (lambda (line) (subseq line 2 16)) (%buffer-menu-lines))
                     :to-equal (list "  .   save.txt" "   %  *Buffer ")))))))
 
   (it
@@ -302,7 +302,7 @@ keep their registration, so file buffers keep their disk snapshots."
             (expect (loom:minibuffer-message-string minibuffer) :to-equal "Quit")
             (expect (%buffer-menu-live-p kill) :to-be-truthy)
             (expect (host-kit:read-file-string save-path) :to-equal "external")
-            (expect (mapcar (lambda (line) (char line 0)) (%buffer-menu-lines))
+            (expect (mapcar (lambda (line) (char line 2)) (%buffer-menu-lines))
                     :to-equal (list #\S #\D #\Space)))))))
 
   (it
@@ -329,7 +329,7 @@ keep their registration, so file buffers keep their disk snapshots."
             (loom/feature/buffer-menu:buffer-menu-execute)
             (expect (%buffer-menu-live-p kill) :to-be nil)
             (expect (host-kit:read-file-string save-path) :to-equal "external")
-            (expect (mapcar (lambda (line) (char line 0)) (%buffer-menu-lines))
+            (expect (mapcar (lambda (line) (char line 2)) (%buffer-menu-lines))
                     :to-equal (list #\S #\Space)))))))
 
   (it
@@ -359,7 +359,7 @@ keep their registration, so file buffers keep their disk snapshots."
                     :to-equal "Buffer b.txt is read-only")
             (expect (host-kit:read-file-string a-path) :to-equal "external")
             (expect (host-kit:read-file-string b-path) :to-equal "bravo")
-            (expect (mapcar (lambda (line) (char line 0)) (%buffer-menu-lines))
+            (expect (mapcar (lambda (line) (char line 2)) (%buffer-menu-lines))
                     :to-equal (list #\S #\S #\Space)))))))
 
   (it
@@ -378,7 +378,7 @@ keep their registration, so file buffers keep their disk snapshots."
         (%confirm-minibuffer minibuffer "c")
         (expect (%buffer-menu-live-p a) :to-be-truthy)
         (expect (%buffer-menu-live-p b) :to-be-truthy)
-        (expect (mapcar (lambda (line) (char line 0)) (%buffer-menu-lines))
+        (expect (mapcar (lambda (line) (char line 2)) (%buffer-menu-lines))
                 :to-equal (list #\D #\D #\Space)))))
 
   (it

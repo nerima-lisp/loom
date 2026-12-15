@@ -22,8 +22,7 @@
       (loom::compose-frame state)
       (let ((row (cl-tty-kit:screen-row-string (%layout-screen state) 4)))
         (expect row :to-equal
-                (loom::%layout-mode-line
-                 (editor-state-renderer state) buffer 10 "main"))
+                (format nil "~C~A~C" (code-char #xE0B6) (cl-tty-kit:pad-string (loom::%layout-mode-line (editor-state-renderer state) buffer 8 "main") 8) (code-char #xE0B4)))
         (expect (search "Ln" row) :to-be nil))))
 
   (it
@@ -49,7 +48,7 @@
       (loom::compose-frame state)
       (let ((screen (%layout-screen state)))
         (expect (cl-tty-kit:screen-row-string screen 0 :start 0 :end 24)
-                :to-equal "a-very-long-file-name-in")
+                :to-equal " a-very-long-file-name-")
         (expect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
                 :to-equal '(:reverse)))))
 
@@ -254,8 +253,7 @@
       (file-tree-move-selection tree :up)
       (loom::compose-frame *editor-state*)
       (expect (loom/feature/file-tree:file-tree-scroll-top tree) :to-equal 15)
-      (expect (cl-tty-kit:screen-row-string (%layout-screen *editor-state*) 0
-                                            :start 0 :end 7)
+      (expect (cl-tty-kit:screen-row-string (%layout-screen *editor-state*) 0 :start 2 :end 9)
               :to-equal "entry15")
       (expect (cl-tty-kit:cell-style
                (cl-tty-kit:screen-cell (%layout-screen *editor-state*) 0 4))
@@ -484,11 +482,9 @@
       (loom::compose-frame *editor-state*)
       (expect visits :to-equal 1)
       (expect far-visits :to-equal 0)
-      (expect (cl-tty-kit:screen-row-string (%layout-screen *editor-state*) 0
-                                             :start 0 :end 10)
+      (expect (cl-tty-kit:screen-row-string (%layout-screen *editor-state*) 0 :start 2 :end 12)
               :to-equal "file000010")
-      (expect (cl-tty-kit:screen-row-string (%layout-screen *editor-state*) 4
-                                             :start 0 :end 10)
+      (expect (cl-tty-kit:screen-row-string (%layout-screen *editor-state*) 4 :start 2 :end 12)
               :to-equal "file000014"))))
 (describe "file-tree delayed expansion minimal movement"
   (it "keeps a newly shifted selection inside the existing viewport"

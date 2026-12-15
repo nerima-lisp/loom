@@ -21,10 +21,10 @@ def _open_tree(session):
 
 def _assert_sidebar_row(session, row, label):
     session.wait_until(
-        lambda _screen: session.screen.lines()[row][:24] == label.ljust(24),
+        lambda _screen: session.screen.lines()[row][:24] == (" " + label).ljust(24),
         what=f"file-tree row {row} to contain {label}",
     )
-    session.assert_screen_text(label.ljust(24), match="starts_with", row=row)
+    session.assert_screen_text((" " + label).ljust(24), match="starts_with", row=row)
 
 
 def _selected_row(session, label):
@@ -46,7 +46,7 @@ def _assert_selected(session, label, expected_row=None):
         what=f"selected file-tree entry {label} to be visible",
     )
     row = _selected_row(session, label) if expected_row is None else expected_row
-    session.assert_screen_text(label.ljust(24), match="starts_with", row=row)
+    session.assert_screen_text((" " + label).ljust(24), match="starts_with", row=row)
     session.assert_cell_attrs(row, 2, {"reverse": True})
 
 
@@ -95,7 +95,7 @@ def scroll_click(binary):
             session.send((keys.ctrl("c") + keys.text("n")) * 80)
             _assert_selected(session, "wp3-079.txt")
             row = session.rows * 3 // 4
-            label = session.screen.text(row)[:24].strip()
+            label = session.screen.text(row)[2:24].strip()
             match = re.fullmatch(r"wp3-(\d{3})\.txt", label)
             if match is None:
                 raise AssertionError(f"lower sidebar row has no file: {label!r}")

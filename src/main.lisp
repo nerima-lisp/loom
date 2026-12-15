@@ -688,7 +688,17 @@ nonnegative, and vertical placement fits; otherwise return NIL."
           for text = (and (or (not (eq name :workspace)) workspace-name)
                           (funcall (loom/core/editor-session:mode-line-segment-renderer segment)
                                    buffer *editor-state*))
-          when text collect (cons name text))))
+          when text collect
+            (cons name
+                  (if (eq name :major-mode)
+                      (format nil "  ~C ~A"
+                              (%layout-icon-kind
+                               (case (buffer-major-mode buffer)
+                                 ((:common-lisp :emacs-lisp) :lisp)
+                                 (:nix :nix) (:markdown :markdown) (:org :org)
+                                 (otherwise :other)))
+                              (string-left-trim " " text))
+                      text)))))
 
 (defun %layout-mode-line-parts (renderer buffer)
   (mapcar (function cdr) (%layout-rendered-mode-line-segments renderer buffer nil)))
@@ -884,19 +894,19 @@ the mode line or another footer in the remaining window rows."
   (let ((width (loom/core/window-tree:window-width window))
         (height (loom/core/window-tree:window-height window)))
     (when (and (plusp width) (plusp height))
-      (let* ((text (%layout-mode-line
-                    renderer (loom/core/window-tree:window-buffer window) width
-                    (and selected-p workspace-name)))
-             (padding (make-string
-                       (- width (loom-renderer-string-width renderer text))
-                       :initial-element #\Space)))
+      (let* ((inner-width (max 0 (- width 2)))
+             (text (%layout-mode-line renderer (loom/core/window-tree:window-buffer window)
+                                      inner-width (and selected-p workspace-name)))
+             (padding (make-string (- inner-width (loom-renderer-string-width renderer text))
+                                   :initial-element #\Space))
+             (display (if (= width 1)
+                          (string (code-char #xE0B6))
+                          (format nil "~C~A~A~C" (code-char #xE0B6) text padding
+                                  (code-char #xE0B4)))))
         (%layout-write-window-string
-         renderer
-         (+ x-offset (loom/core/window-tree:window-x window))
-         (+ (loom/core/window-tree:window-y window) (1- height))
-         (concatenate 'string text padding)
-         :style (if selected-p
-                    +layout-mode-line-selected-style+
+         renderer (+ x-offset (loom/core/window-tree:window-x window))
+         (+ (loom/core/window-tree:window-y window) (1- height)) display
+         :style (if selected-p +layout-mode-line-selected-style+
                     +layout-mode-line-unselected-style+))))))
 
 (defun %layout-draw-window-separator (renderer leaf x-offset)

@@ -306,4 +306,5 @@
   :outcome "viewport moves three rows without changing selection"
   :observe (:screen_text :cell_attrs)
   :scenario "file-tree/wp3-scroll/wheel")
+ (:id "r6:v05-l2:icons" :commands ("toggle-file-tree" "list-buffers") :rule :r6 :lane "S5-L2" :entry "key" :state "Lisp file in tree with silent terminal" :outcome "icon and Powerline ends are visible" :observe (:screen_text) :scenario "v05_l2_icons")
 )

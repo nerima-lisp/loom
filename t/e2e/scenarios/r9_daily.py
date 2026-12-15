@@ -412,10 +412,10 @@ def _scene_0930_interrupt_evaluation(session, day, marker):
 
 def _assert_sidebar_row(session, row, label):
     session.wait_until(
-        lambda _screen: session.screen.lines()[row][:24] == label.ljust(24),
+        lambda _screen: session.screen.lines()[row][:24] == (" " + label).ljust(24),
         what=f"file-tree row {row} to contain {label}",
     )
-    session.assert_screen_text(label.ljust(24), match="starts_with", row=row)
+    session.assert_screen_text((" " + label).ljust(24), match="starts_with", row=row)
 
 
 def _selected_sidebar_row(session, label):
@@ -434,7 +434,7 @@ def _assert_selected(session, label, expected_row):
         lambda _screen: _selected_sidebar_row(session, label) == expected_row,
         what=f"file-tree entry {label} to be selected on row {expected_row}",
     )
-    session.assert_screen_text(label.ljust(24), match="starts_with", row=expected_row)
+    session.assert_screen_text((" " + label).ljust(24), match="starts_with", row=expected_row)
     session.assert_cell_attrs(expected_row, 2, {"reverse": True})
 
 

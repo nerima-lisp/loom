@@ -3,13 +3,13 @@
 (describe
   "buffer menu line formatting"
   (it
-    "puts the mark in column 0 and the current, read-only, and modified flags in columns 2-4"
+    "puts the icon before the mark and status flags"
     (expect (loom/feature/buffer-menu::buffer-menu-format-lines
              (list (list nil t nil nil "a" 1 "Text" "")
                    (list :delete nil t nil "b" 2 "Text" "")
                    (list :save nil nil t "c" 3 "Text" "")))
             :to-equal
-            (format nil "  .   a 1 Text~%D  %  b 2 Text~%S   * c 3 Text")))
+            (format nil "~C   .   a 1 Text~%~C D  %  b 2 Text~%~C S   * c 3 Text" (code-char #xF15B) (code-char #xF15B) (code-char #xF15B))))
 
   (it
     "aligns names, right-aligns sizes, and pads modes from the widest value"
@@ -17,7 +17,7 @@
              (list (list nil nil nil nil "short" 7 "Text" "~/a.txt")
                    (list nil nil nil nil "*Buffer List*" 1234 "Buffer Menu" "")))
             :to-equal
-            (format nil "      short            7 Text        ~~/a.txt~%      *Buffer List* 1234 Buffer Menu")))
+            (format nil "~C       short            7 Text        ~~/a.txt~%~C       *Buffer List* 1234 Buffer Menu" (code-char #xF15B) (code-char #xF15B))))
 
   (it
     "returns one line per row with no header and no trailing newline"

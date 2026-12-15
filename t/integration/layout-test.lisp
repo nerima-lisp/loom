@@ -240,7 +240,7 @@ code
       (buffer-set-major-mode buffer :common-lisp)
       (buffer-set-point buffer 0 1)
       (expect (loom::%layout-mode-line-text renderer buffer)
-              :to-equal "-- notes.lisp  Common Lisp  Ln 1, Col 2")))
+              :to-equal "-- notes.lisp   Common Lisp  Ln 1, Col 2")))
 
   (it "shows modified and read-only markers and only non-default wrapping"
     (let* ((renderer (make-loom-renderer 80 1))
@@ -249,10 +249,10 @@ code
       (buffer-mark-modified buffer)
       (buffer-set-read-only buffer t)
       (expect (loom::%layout-mode-line-text renderer buffer)
-              :to-equal "*% README.md  Markdown  Ln 1, Col 1")
+              :to-equal "*% README.md   Markdown  Ln 1, Col 1")
       (loom/core/buffer:buffer-set-truncate-lines buffer t)
       (expect (loom::%layout-mode-line-text renderer buffer)
-              :to-equal "*% README.md  Markdown  Ln 1, Col 1  Truncate")))
+              :to-equal "*% README.md   Markdown  Ln 1, Col 1  Truncate")))
 
   (it
     "shows diagnostic counts by severity when the selected buffer has a session"
@@ -285,7 +285,7 @@ code
            (let ((*editor-state* state))
              (expect (loom::%layout-mode-line-text renderer buffer)
                      :to-equal
-                     "-- main.nix  Fundamental  Diag: E1 W1 I1  Ln 1, Col 1"))
+                     "-- main.nix   Fundamental  Diag: E1 W1 I1  Ln 1, Col 1"))
         (lsp-session-stop session))))
 
   (it
@@ -300,13 +300,13 @@ code
       (let ((*editor-state* state))
         (expect (loom::%layout-mode-line-text renderer buffer)
                 :to-equal
-                "-- main.nix  Fundamental  Ln 1, Col 1"))
+                "-- main.nix   Fundamental  Ln 1, Col 1"))
       (let ((session (%layout-install-diagnostics state buffer nil)))
         (unwind-protect
              (let ((*editor-state* state))
                (expect (loom::%layout-mode-line-text renderer buffer)
                        :to-equal
-                       "-- main.nix  Fundamental  Ln 1, Col 1"))
+                       "-- main.nix   Fundamental  Ln 1, Col 1"))
           (lsp-session-stop session)))))
 
   (it "keeps a shortened buffer name ahead of diagnostics at narrow widths"
@@ -330,7 +330,7 @@ code
            (buffer (make-buffer :name "日本語" :initial-content "あいう")))
       (buffer-set-point buffer 0 2)
       (expect (loom::%layout-mode-line-text renderer buffer)
-              :to-equal "-- 日本語  Fundamental  Ln 1, Col 5")))
+              :to-equal "-- 日本語   Fundamental  Ln 1, Col 5")))
 
   (it
     "shortens the middle of a long buffer name at a cell boundary"
@@ -358,7 +358,7 @@ code
            (renderer (editor-state-renderer state))
            (buffer (window-buffer (%layout-window state))))
       (expect (loom::%layout-mode-line renderer buffer 100 "main")
-              :to-equal "-- notes.lisp  Fundamental  Ln 1, Col 1  Workspace: main")))
+              :to-equal "-- notes.lisp   Fundamental  Ln 1, Col 1  Workspace: main")))
 
   (it
     "distinguishes selected and unselected leaf mode lines"
@@ -453,10 +453,10 @@ code
                                :encoding :utf-8 :newline :crlf)))
       (loop for width from 30 to 60
             for expected = (cond
-                             ((< width 35) "-- a.lisp  Common Lisp")
-                             ((< width 43) "-- a.lisp  Common Lisp  Ln 1, Col 1")
-                             ((< width 49) "-- a.lisp  Common Lisp  Ln 1, Col 1  Git:br")
-                             ((< width 55) "-- a.lisp  Common Lisp  Ln 1, Col 1  Git:br  CRLF")
-                             (t "-- a.lisp  Common Lisp  Ln 1, Col 1  Git:br  CRLF  Wrap"))
+                             ((< width 37) "-- a.lisp   Common Lisp")
+                             ((< width 45) "-- a.lisp   Common Lisp  Ln 1, Col 1")
+                             ((< width 51) "-- a.lisp   Common Lisp  Ln 1, Col 1  Git:br")
+                             ((< width 57) "-- a.lisp   Common Lisp  Ln 1, Col 1  Git:br  CRLF")
+                             (t "-- a.lisp   Common Lisp  Ln 1, Col 1  Git:br  CRLF  Wrap"))
             do (expect (loom::%layout-mode-line renderer buffer width)
                        :to-equal expected)))))

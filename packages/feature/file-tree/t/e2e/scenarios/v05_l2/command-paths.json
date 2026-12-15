@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "name": "v05_l2_icons",
+      "path_id": "r6:v05-l2:icons",
+      "commands": [
+        "toggle-file-tree",
+        "list-buffers"
+      ]
+    }
+  ]
+}

@@ -53,7 +53,7 @@
       (loom/feature/file-tree:file-tree-install-child-lister tree #'%fake-lister)
       (expect (file-tree-entries tree)
               :to-equal
-              '(("/root/a.txt" . 0) ("/root/sub/" . 0)))))
+              '(("/root/a.txt" 0 :file) ("/root/sub/" 0 :directory)))))
 
   (it
     "reports the public kind of each reachable entry"
@@ -70,10 +70,10 @@
       (expect (file-tree-toggle-expand tree "/root/sub/") :to-be-truthy)
       (expect (file-tree-entries tree)
               :to-equal
-              '(("/root/a.txt" . 0)
-                ("/root/sub/" . 0)
-                ("/root/sub/b.txt" . 1)
-                ("/root/sub/nested/" . 1)))))
+              '(("/root/a.txt" 0 :file)
+                ("/root/sub/" 0 :directory)
+                ("/root/sub/b.txt" 1 :file)
+                ("/root/sub/nested/" 1 :directory)))))
 
   (it
     "collapses back on a second toggle"
@@ -83,7 +83,7 @@
       (expect (file-tree-toggle-expand tree "/root/sub/") :to-be-falsy)
       (expect (file-tree-entries tree)
               :to-equal
-              '(("/root/a.txt" . 0) ("/root/sub/" . 0)))))
+              '(("/root/a.txt" 0 :file) ("/root/sub/" 0 :directory)))))
 
   (it
     "signals an error when toggling a path that is a file, not a directory"
@@ -105,9 +105,9 @@
       (expect (file-tree-toggle-expand tree "/root/sub/nested/") :to-be-truthy)
       (expect (file-tree-entries tree)
               :to-equal
-              '(("/root/a.txt" . 0) ("/root/sub/" . 0)
-                ("/root/sub/b.txt" . 1) ("/root/sub/nested/" . 1)
-                ("/root/sub/nested/c.txt" . 2))))))
+              '(("/root/a.txt" 0 :file) ("/root/sub/" 0 :directory)
+                ("/root/sub/b.txt" 1 :file) ("/root/sub/nested/" 1 :directory)
+                ("/root/sub/nested/c.txt" 2 :file))))))
 (describe
   "file-tree directory pathname restoration"
   (it
@@ -151,7 +151,7 @@
        tree #'%cyclic-fake-lister)
       (file-tree-toggle-expand tree "/root/loop/")
       (expect (file-tree-entries tree)
-              :to-equal '(("/root/loop/" . 0) ("/root/" . 1)))
+              :to-equal '(("/root/loop/" 0 :directory) ("/root/" 1 :directory)))
       (expect (file-tree-entry-kind tree "/root/loop/")
               :to-equal :directory))))
 
@@ -167,12 +167,12 @@
       (file-tree-toggle-expand tree "/root/shared/")
       (expect (file-tree-entries tree)
               :to-equal
-              '(("/root/a/" . 0)
-                ("/root/shared/" . 1)
-                ("/root/shared.txt" . 2)
-                ("/root/b/" . 0)
-                ("/root/shared/" . 1)
-                ("/root/shared.txt" . 2))))))
+              '(("/root/a/" 0 :directory)
+                ("/root/shared/" 1 :directory)
+                ("/root/shared.txt" 2 :file)
+                ("/root/b/" 0 :directory)
+                ("/root/shared/" 1 :directory)
+                ("/root/shared.txt" 2 :file))))))
 
 (describe
   "file-tree-prefetch-paths"

@@ -50,8 +50,8 @@ buffer on the line at point (NIL past the last entry)."
       (buffer-set-read-only list-buffer nil)
       (unwind-protect
            (progn
-             (buffer-delete-region list-buffer line 0 line 1)
-             (buffer-set-point list-buffer line 0)
+             (buffer-delete-region list-buffer line 2 line 3)
+             (buffer-set-point list-buffer line 2)
              (buffer-insert-string list-buffer
                                    (string (buffer-menu-mark-char mark)))
              (buffer-mark-saved list-buffer))

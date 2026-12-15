@@ -202,7 +202,8 @@ BUFFER-LINE, not point/mark/undo state."
       (expect (loom-renderer-truncate-string renderer "aあb" 2)
               :to-equal "a")
       (expect (loom-renderer-truncate-string renderer "aあb" 0)
-              :to-equal ""))))
+              :to-equal "")))
+  (it "counts private-use icons and Powerline ends as one cell" (let ((renderer (make-loom-renderer 8 1))) (dolist (code (quote (#xE5FF #xE6B0 #xF313 #xE73E #xE633 #xF15B #xE0B6 #xE0B4))) (let ((glyph (string (code-char code)))) (expect (loom-renderer-string-width renderer glyph) :to-equal 1) (expect (loom-renderer-truncate-string renderer (concatenate (quote string) glyph "x") 1) :to-equal glyph))))))
 
 (describe
   "loom-renderer-wrap-segments"

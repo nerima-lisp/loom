@@ -54,7 +54,7 @@ its root, for an entry whose path is EQUAL to PATH, and return its kind
     (funcall (file-tree-child-lister tree) path)))
 
 (defun file-tree-entries (tree &key limit stop-after-path (trailing-rows 0))
-  "Return display-order entries and whether every visited listing is available."
+  "Return (PATH DEPTH KIND) entries and whether every visited listing is available."
   (let ((entries nil)
         (count 0)
         (present-p t)
@@ -74,7 +74,7 @@ its root, for an entry whose path is EQUAL to PATH, and return its kind
                           (dolist (child children)
                             (when (complete-p) (return-from collected))
                             (let ((child-path (car child)))
-                              (push (cons child-path depth) entries)
+                              (push (list child-path depth (cdr child)) entries)
                               (incf count)
                               (when (and limit (not target-seen)
                                          (equal child-path stop-after-path))

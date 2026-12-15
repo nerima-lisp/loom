@@ -17,13 +17,7 @@
                         (cl-tty-kit:pad-string "" 40)
                         (cl-tty-kit:pad-string "" 40)
                         (cl-tty-kit:pad-string "" 40)
-                        (cl-tty-kit:pad-string
-                         (loom::%layout-mode-line
-                          (editor-state-renderer state)
-                          (window-buffer (%layout-window state))
-                          40
-                          "main")
-                         40)
+                        (format nil "~C~A~C" (code-char #xE0B6) (cl-tty-kit:pad-string (loom::%layout-mode-line (editor-state-renderer state) (window-buffer (%layout-window state)) 38 "main") 38) (code-char #xE0B4))
                         (cl-tty-kit:pad-string "status message" 40))))))
   (it
     "dispatches buffer hit tests through the root presentation provider"
@@ -163,8 +157,8 @@
       (file-tree-toggle file-tree)
       (loom::compose-frame state)
       (let ((screen (%layout-screen state)))
-        (expect (cl-tty-kit:screen-row-string screen 0 :start 0 :end 5) :to-equal "a.txt")
-        (expect (cl-tty-kit:screen-row-string screen 1 :start 0 :end 5) :to-equal "b.txt")
+        (expect (cl-tty-kit:screen-row-string screen 0 :start 2 :end 7) :to-equal "a.txt")
+        (expect (cl-tty-kit:screen-row-string screen 1 :start 2 :end 7) :to-equal "b.txt")
         (expect (cl-tty-kit:screen-row-string screen 0 :start 24 :end 26) :to-equal "hi"))))
 
   (it
