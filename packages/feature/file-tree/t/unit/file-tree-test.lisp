@@ -113,7 +113,8 @@
   (it
     "matches a restored directory pathname to its listed path"
     (host-kit:with-temporary-directory (root)
-      (let* ((nested-path (merge-pathnames "nested/" root)))
+      (let* ((root (truename root))
+             (nested-path (merge-pathnames "nested/" root)))
         (host-kit:create-directory nested-path)
         (let* ((resolved-directory (truename nested-path))
                (listed-directory (merge-pathnames "nested" root))

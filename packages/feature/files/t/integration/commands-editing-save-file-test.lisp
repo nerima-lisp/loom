@@ -165,9 +165,10 @@
               (expect (length (%test-registered-buffers *editor-state*))
                       :to-equal (1+ before-count)))))))))
 
-(it
-  "disambiguates file buffers that share a basename"
-  (host-kit:with-temporary-directory (dir)
+(progn
+  (it
+    "disambiguates file buffers that share a basename"
+    (host-kit:with-temporary-directory (dir)
     (let* ((left-path (merge-pathnames "left/same.txt" dir))
            (right-path (merge-pathnames "right/same.txt" dir)))
       (ensure-directories-exist left-path)
@@ -179,10 +180,24 @@
                (right (loom/feature/files:visit-file right-path)))
           (expect (buffer-name left) :to-equal "same.txt")
           (expect (buffer-name right) :to-equal "same.txt<right>")
-          (expect (buffer-path left) :to-equal left-path)
-          (expect (buffer-path right) :to-equal right-path)
+          (expect (buffer-path left) :to-equal (truename left-path))
+          (expect (buffer-path right) :to-equal (truename right-path))
           (expect (buffer-text left) :to-equal "left")
           (expect (buffer-text right) :to-equal "right"))))))
+  (it "uses the physical path when visiting through a directory symlink"
+    (host-kit:with-temporary-directory (dir)
+      (let* ((real (merge-pathnames "real/" dir))
+             (link (merge-pathnames "alias" dir))
+             (file (merge-pathnames "note.txt" real))
+             (display-path (merge-pathnames "alias/note.txt" dir)))
+        (ensure-directories-exist file)
+        (host-kit:write-file-string "contents" file)
+        (sb-posix:symlink (namestring real) (namestring link))
+        (%with-minibuffer-state (minibuffer "")
+          (let ((buffer (loom/feature/files:visit-file display-path)))
+            (expect (buffer-path buffer) :to-equal (truename file))
+            (expect (buffer-name buffer) :to-equal "note.txt")
+            (expect (buffer-text buffer) :to-equal "contents")))))))
 (describe
   "file overwrite backups and notifications"
   (it
@@ -199,13 +214,13 @@
               (buffer-save buffer)
               (expect (loom:minibuffer-message-string minibuffer)
                       :to-equal
-                      (format nil "Wrote ~A" path))
+                      (format nil "Wrote ~A" (truename path)))
               (buffer-set-point buffer 0 (length (buffer-text buffer)))
               (buffer-insert-string buffer " second")
               (buffer-save buffer)
               (expect (loom:minibuffer-message-string minibuffer)
                       :to-equal
-                      (format nil "Wrote ~A" path))
+                      (format nil "Wrote ~A" (truename path)))
               (expect (%read-test-file-octets path)
                       :to-equalp
                       #(111 108 100 32 102 105 114 115 116 32 115 101 99 111 110 100))
@@ -382,7 +397,7 @@
                     :to-equal
                     (format nil
                             "File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: ~A "
-                            path))
+                            (truename path)))
             (expect (window-buffer (window-tree-selected-window tree))
                     :to-be source)
             (%confirm-minibuffer minibuffer "k")
@@ -584,7 +599,7 @@
             (expect (buffer-text buffer) :to-equal "disk local")
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil "Discard local changes and revert ~A? [r]evert [c]ancel " path))
+                    (format nil "Discard local changes and revert ~A? [r]evert [c]ancel " (truename path)))
             (%confirm-minibuffer minibuffer "c")
             (expect (buffer-text buffer) :to-equal "disk local")
             (loom/feature/files:revert-buffer)
@@ -600,7 +615,7 @@
               (expect (buffer-text buffer) :to-equal before)
               (expect (loom:minibuffer-message-string minibuffer)
                       :to-equal
-                      (format nil "File is unavailable: ~A" path))))))))
+                      (format nil "File is unavailable: ~A" (merge-pathnames (file-namestring path) (truename dir))))))))))
   (it
     "undoes a revert without undoing the prior local edit, then saves from the reverted snapshot"
     (host-kit:with-temporary-directory (dir)
@@ -614,7 +629,7 @@
             (loom/feature/files:revert-buffer)
             (expect (minibuffer-prompt-string minibuffer)
                     :to-equal
-                    (format nil "Discard local changes and revert ~A? [r]evert [c]ancel " path))
+                    (format nil "Discard local changes and revert ~A? [r]evert [c]ancel " (truename path)))
             (%confirm-minibuffer minibuffer "r")
             (expect (buffer-text buffer) :to-equal "external")
             (loom/core/buffer:buffer-undo buffer)
@@ -625,7 +640,7 @@
             (expect (host-kit:read-file-string path) :to-equal "disk local")
             (expect (loom:minibuffer-message-string minibuffer)
                     :to-equal
-                    (format nil "Wrote ~A" path))))))))
+                    (format nil "Wrote ~A" (truename path)))))))))
 (describe
   "saving to a missing parent directory"
   (it
@@ -752,7 +767,7 @@
               (expect (host-kit:read-file-string path) :to-equal "old!")
               (expect (buffer-modified-p buffer) :to-be nil)
               (expect (loom:minibuffer-message-string minibuffer)
-                      :to-equal (format nil "Wrote ~A" path))))))))
+                      :to-equal (format nil "Wrote ~A" (truename path)))))))))
 
   (it
     "rejects n and cancels on c at the overwrite prompt without changing the disk file"

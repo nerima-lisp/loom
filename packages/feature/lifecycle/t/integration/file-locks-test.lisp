@@ -3,13 +3,14 @@
 (defmacro %with-lock-test-state ((state) &body body)
   "Run BODY with a private temporary state directory and empty lock tables."
   `(host-kit:with-temporary-directory (,state)
-     (let ((loom/feature/lifecycle:*loom-state-directory* ,state)
-           (loom/feature/lifecycle::*held-file-locks* (make-hash-table :test #'equal))
-           (loom/feature/lifecycle::*buffer-file-locks*
-             (make-hash-table :test #'eq :weakness :key))
-           (loom/feature/lifecycle::*pending-lifecycle-messages* nil)
-           (loom/feature/lifecycle::*lock-directory-failure-logged-p* nil)
-           (loom/feature/files::*loom-backup-directory* (merge-pathnames "backups/" ,state)))
+     (let* ((,state (truename ,state))
+            (loom/feature/lifecycle:*loom-state-directory* ,state)
+            (loom/feature/lifecycle::*held-file-locks* (make-hash-table :test #'equal))
+            (loom/feature/lifecycle::*buffer-file-locks*
+              (make-hash-table :test #'eq :weakness :key))
+            (loom/feature/lifecycle::*pending-lifecycle-messages* nil)
+            (loom/feature/lifecycle::*lock-directory-failure-logged-p* nil)
+            (loom/feature/files::*loom-backup-directory* (merge-pathnames "backups/" ,state)))
        (unwind-protect (progn ,@body)
          (loom/feature/lifecycle:release-all-file-locks)))))
 

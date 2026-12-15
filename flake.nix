@@ -455,6 +455,15 @@
         ];
 
       overrideOutputs = ctx: {
+        apps.test = ctx.generated.apps.test // {
+          program = toString (
+            ctx.pkgs.writeShellScript "loom-test-with-sbcl" ''
+              export PATH="${ctx.pkgs.sbcl}/bin:$PATH"
+              exec ${ctx.generated.apps.test.program} "$@"
+            ''
+          );
+        };
+
         # Preserve the preset shell hook and its source registry.
         devShells.default = ctx.generated.devShells.default.overrideAttrs (previous: {
           shellHook = previous.shellHook + ''
