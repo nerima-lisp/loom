@@ -90,7 +90,8 @@
     ("LOOM-USER" ("root") (:composition-root) "src/package-user.lisp")
     ("LOOM/FEATURE/FACE" ("feature/face") (:domain :application) "packages/feature/face/src/package.lisp")
     ("LOOM/FEATURE/KEY-HINT" ("feature/key-hint") (:application) "packages/feature/key-hint/src/package.lisp")
-    ("LOOM/FEATURE/UI-REPORT" ("feature/ui-report") (:domain :application) "packages/feature/ui-report/src/package.lisp")))
+    ("LOOM/FEATURE/UI-REPORT" ("feature/ui-report") (:domain :application) "packages/feature/ui-report/src/package.lisp")
+    ("LOOM/FEATURE/IMAGE" ("feature/image") (:domain :application :infrastructure) "packages/feature/image/src/package.lisp")))
 
 (defparameter *boundary-report-vs-fail* :fail)
 ;; Slice-local allowlists mark matches KNOWN, not approved.
@@ -1560,7 +1561,7 @@
               (lambda (record)
                 (search "/command-specs-" (boundary-record-path record)))
               records)))
-      (expect (length spec-records) :to-equal 42)
+      (expect (length spec-records) :to-equal 43)
       (expect (every
                (lambda (record)
                  (uiop:string-prefix-p "packages/"

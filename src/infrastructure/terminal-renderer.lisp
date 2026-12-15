@@ -18,7 +18,18 @@
     (glyphs (make-hash-table :test #'eql) :type hash-table)
     (presented-glyphs (make-hash-table :test #'eql) :type hash-table)
     (links nil :type list)
-    (presented-links nil :type list))
+    (presented-links nil :type list)
+    (images nil :type list)
+    (presented-images nil)
+    (kitty-emitted-p nil))
+
+  (defstruct (%loom-renderer-image
+              (:constructor %make-loom-renderer-image (x y protocol sequence))
+              (:copier nil))
+    (x 0 :type fixnum :read-only t)
+    (y 0 :type fixnum :read-only t)
+    (protocol :kitty :type symbol :read-only t)
+    (sequence "" :type string :read-only t))
 
   (defstruct (%loom-renderer-link
               (:constructor %make-loom-renderer-link (x y width uri text))
@@ -262,6 +273,8 @@ to a terminal -- see LOOM-RENDERER-PRESENT. Returns RENDERER."
 cursor at CURSOR when supplied. When SYNCHRONIZED is true, a frame that writes
 anything is enclosed in DEC private mode 2026 begin and end sequences; a frame
 with no change writes nothing. Returns RENDERER."
+    (when (%loom-renderer-sixel-stale-p renderer)
+      (cl-tty-kit:renderer-invalidate (%loom-renderer-cl-tty-renderer renderer)))
     (let* ((output-stream (or stream *standard-output*))
            (head (with-output-to-string (frame)
                    (%loom-renderer-clear-presented-glyphs renderer frame)
@@ -273,6 +286,8 @@ with no change writes nothing. Returns RENDERER."
                    (%loom-renderer-overlay-glyphs renderer frame)))
            (tail (with-output-to-string (frame)
                    (%loom-renderer-overlay-links
+                    renderer frame (plusp (length head)))
+                   (%loom-renderer-overlay-images
                     renderer frame (plusp (length head))))))
       (%loom-renderer-snapshot-glyphs renderer)
       (when (plusp (+ (length head) (length tail)))
@@ -384,6 +399,69 @@ regions differs from the last frame's; an idle frame writes nothing."
             (%loom-renderer-write-link-cells renderer link stream)))
         (write-string (cl-tty-kit:ansi-restore-cursor) stream)))
     (setf (%loom-renderer-presented-links renderer) links)))
+
+(defun %loom-renderer-images-same-p (left right)
+  (and (listp right)
+       (= (length left) (length right))
+       (every (lambda (a b)
+                (and (= (%loom-renderer-image-x a) (%loom-renderer-image-x b))
+                     (= (%loom-renderer-image-y a) (%loom-renderer-image-y b))
+                     (eq (%loom-renderer-image-sequence a)
+                         (%loom-renderer-image-sequence b))))
+              left right)))
+
+(defun %loom-renderer-sixel-stale-p (renderer)
+  "True when the last frame drew a sixel image that this frame does not draw
+the same way. Sixel pixels live in the cells, so only a full repaint removes them."
+  (let ((presented (%loom-renderer-presented-images renderer)))
+    (and (consp presented)
+         (some (lambda (image) (eq (%loom-renderer-image-protocol image) :sixel))
+               presented)
+         (not (%loom-renderer-images-same-p (%loom-renderer-images renderer)
+                                            presented)))))
+
+(defun %loom-renderer-overlay-images (renderer stream screen-changed-p)
+  "Draw the recorded images over the cells of this frame. Kitty images stay on
+screen until deleted, so they are rewritten only when the set differs from the
+last frame's; sixel images are rewritten whenever cells changed under them. An
+idle frame writes nothing."
+  (let* ((images (%loom-renderer-images renderer))
+         (presented (%loom-renderer-presented-images renderer))
+         (same-p (%loom-renderer-images-same-p images presented))
+         (sixel-p (some (lambda (image)
+                          (eq (%loom-renderer-image-protocol image) :sixel))
+                        images)))
+    (when (or (not same-p) (and screen-changed-p sixel-p))
+      (when (%loom-renderer-kitty-emitted-p renderer)
+        (format stream "~C_Ga=d,d=A~C\\" (code-char 27) (code-char 27)))
+      (when images
+        (write-string (cl-tty-kit:ansi-save-cursor) stream)
+        (dolist (image images)
+          (write-string (cl-tty-kit:ansi-move-cursor
+                         (1+ (%loom-renderer-image-y image))
+                         (1+ (%loom-renderer-image-x image)))
+                        stream)
+          (write-string (%loom-renderer-image-sequence image) stream)
+          (when (eq (%loom-renderer-image-protocol image) :kitty)
+            (setf (%loom-renderer-kitty-emitted-p renderer) t)))
+        (write-string (cl-tty-kit:ansi-restore-cursor) stream)))
+    (setf (%loom-renderer-presented-images renderer) images)))
+
+(defun loom-renderer-clear-images (renderer)
+  "Forget every image recorded on RENDERER. Returns RENDERER."
+  (setf (%loom-renderer-images renderer) nil)
+  renderer)
+
+(defun loom-renderer-add-image (renderer x y protocol sequence)
+  "Record that the terminal SEQUENCE of PROTOCOL, :KITTY or :SIXEL, draws an
+image whose top left cell is (X, Y). PRESENT writes it after the cells.
+Returns RENDERER."
+  (when (and (<= 0 x (1- (loom-renderer-width renderer)))
+             (<= 0 y (1- (loom-renderer-height renderer))))
+    (setf (%loom-renderer-images renderer)
+          (append (%loom-renderer-images renderer)
+                  (list (%make-loom-renderer-image x y protocol sequence)))))
+  renderer)
 
 (defun loom-renderer-clear-links (renderer)
   "Forget every hyperlink region recorded on RENDERER. Returns RENDERER."

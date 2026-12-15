@@ -18,6 +18,64 @@
                              (%layout-visible-line buffer line) tab-width))))))
       (values-list entry))))
 
+(defun %terminal-image-protocol ()
+  "Return :KITTY or :SIXEL for the graphics protocol the startup probe found
+the terminal to answer, or NIL when it answered neither."
+  (let ((capabilities loom/feature/ui-report:*terminal-capabilities*))
+    (when capabilities
+      (cond ((eq (car (loom/feature/ui-report:capabilities-kitty-reply capabilities))
+                 :ok)
+             :kitty)
+            ((loom/feature/ui-report:l3-enabled-p capabilities) :sixel)))))
+
+(defun %layout-line-image (buffer line)
+  "Return the image link target of BUFFER's visible LINE and its cached image."
+  (when (member (buffer-major-mode buffer) '(:markdown :org))
+    (loom/feature/image:buffer-line-image
+     buffer (%layout-visible-line buffer line))))
+
+(defun %layout-image-rows (buffer line width)
+  "Return how many rows below LINE hold its image: the picture's rows when the
+terminal can draw it, one row for the [image: path] text, and 0 for no link."
+  (multiple-value-bind (target image) (%layout-line-image buffer line)
+    (cond ((null target) 0)
+          ((and image (%terminal-image-protocol))
+           (nth-value 1 (loom/feature/image:image-cell-size image width)))
+          (t 1))))
+
+(defun %layout-visible-image-rows (buffer line width text-rows sub-row)
+  "Return the image rows of LINE still on screen when the window starts at
+SUB-ROW of a line whose text spans TEXT-ROWS rows."
+  (max 0 (- (%layout-image-rows buffer line width)
+            (max 0 (- sub-row text-rows)))))
+
+(defun %layout-draw-line-image (renderer buffer line x y width available sub-row)
+  "Draw LINE's image block at (X, Y) when all of it fits in AVAILABLE rows and
+is not scrolled into; otherwise leave its rows blank. Return the rows used."
+  (let ((rows (%layout-image-rows buffer line width)))
+    (if (zerop rows)
+        0
+        (let* ((text-rows (length (%layout-line-segments renderer buffer line width)))
+               (visible (%layout-visible-image-rows buffer line width text-rows sub-row)))
+          (cond ((zerop visible) 0)
+                ((and (= visible rows) (<= rows available))
+                 (multiple-value-bind (target image) (%layout-line-image buffer line)
+                   (let ((protocol (and image (%terminal-image-protocol))))
+                     (if protocol
+                         (loom-renderer-add-image
+                          renderer x y protocol
+                          (loom/feature/image:image-terminal-sequence
+                           image protocol width
+                           (let ((capabilities loom/feature/ui-report:*terminal-capabilities*))
+                             (loom/feature/ui-report:capabilities-theme capabilities))))
+                         (loom-renderer-write-string
+                          renderer x y
+                          (loom-renderer-truncate-string
+                           renderer (format nil "[image: ~A]" target) width)
+                          :style (loom/feature/face:%face-style :syntax-comment)))))
+                 rows)
+                (t (min visible available)))))))
+
 (defun %cli-control-request-p (arguments &optional (options-ended-p nil))
   (when arguments
     (let ((argument (first arguments)))
@@ -231,6 +289,9 @@
                                             (%presentation-line-position
                                              buffer line display-column))))))
                                   (incf visible-row)))
+                       (incf visible-row
+                             (%layout-visible-image-rows
+                              buffer line body-width (length segments) sub-row))
                        (incf line)
                        (setf sub-row 0)))
           nil)))))
@@ -287,6 +348,7 @@
           (%layout-compute-regions width height file-tree-visible)
         (loom-renderer-clear renderer)
         (loom-renderer-clear-links renderer)
+        (loom-renderer-clear-images renderer)
         (%layout-draw-frame-content renderer file-tree file-tree-visible
                                     file-tree-width window-area-width content-height
                                     window-tree buffer-cell-function workspace-name)
@@ -711,6 +773,10 @@ the mode line or another footer in the remaining window rows."
                                           do (when (zerop segment-index)
                                                (draw-number line row))
                                              (incf row))
+                                    (incf row
+                                          (%layout-visible-image-rows
+                                           buffer line body-width
+                                           (length segments) sub-row))
                                     (incf line)
                                     (setf sub-row 0))))))))
         (if truncate-p

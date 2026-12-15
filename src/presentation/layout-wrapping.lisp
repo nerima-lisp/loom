@@ -10,7 +10,8 @@
                                width))
 
 (defun %layout-segment-count (renderer buffer line width)
-  (length (%layout-line-segments renderer buffer line width)))
+  (+ (length (%layout-line-segments renderer buffer line width))
+     (%layout-image-rows buffer line width)))
 
 (defun %layout-segment-start-column (renderer text segment)
   "Return the screen column TEXT's SEGMENT starts at within its logical line."
@@ -85,6 +86,9 @@ Every row draws from the same syntax TOKENS of TEXT."
                      (%layout-draw-wrapped-line
                       renderer text x (+ y row) width mode sub-row (- height row)
                       (%prepare-syntax-line-tokens buffer line text) (nth-value 2 (%layout-buffer-line-display buffer line))))
+               (incf row
+                     (%layout-draw-line-image
+                      renderer buffer line x (+ y row) width (- height row) sub-row))
                (incf line)
                (setf sub-row 0)))
     renderer))
