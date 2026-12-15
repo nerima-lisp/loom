@@ -1,6 +1,6 @@
 (asdf:defsystem "loom-feature-image"
-  :depends-on ("sb-posix"
-               "cl-deflate-kit"
+  :depends-on ("cl-deflate-kit"
+               "cl-host-kit"
                "loom-core-buffer"
                "loom-core-editor-session"
                "cl-tty-kit")
@@ -13,9 +13,9 @@
      (:file "domain-png")
      (:file "domain-image-pixels")
      (:file "domain-image-links")
-     (:file "infrastructure-image-file")
+     (:file "application-image-cache")
      (:file "application-image-sequence")
-     (:file "application-image-cache")))))
+     (:file "infrastructure-image-file")))))
 
 (asdf:defsystem "loom-feature-image/test"
   :pathname "../../../"

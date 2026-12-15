@@ -3,6 +3,10 @@
 (defconstant +max-images-per-buffer+ 32
   "Most distinct image files decoded when a buffer is opened or saved.")
 
+(defvar *image-reader* nil
+  "Function from an operating-system path to a PNG-IMAGE, or NIL and a reason.
+The file reader installs it when it loads.")
+
 (defvar *buffer-images* (make-hash-table :test 'eq :weakness :key)
   "Maps a buffer to a table from each image link target of its last scan to
 the decoded PNG-IMAGE, or NIL when the file was not an accepted PNG.")
@@ -33,7 +37,7 @@ BUFFER is opened or saved."
                        (not (nth-value 1 (gethash target table)))
                        (< (hash-table-count table) +max-images-per-buffer+))
               (setf (gethash target table)
-                    (values (read-image-file (concatenate 'string directory target)))))))))
+                    (values (funcall *image-reader* (concatenate 'string directory target)))))))))
     (setf (gethash buffer *buffer-images*) table)))
 
 (defun buffer-line-image (buffer text)

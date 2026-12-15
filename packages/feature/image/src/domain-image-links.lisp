@@ -28,11 +28,11 @@ START in TEXT, without a title or angle brackets, or NIL."
         raw))))
 
 (defun %markdown-image-path (text)
-  (loop for open = (search "![" text) then (search "![" text :start2 (+ open 2))
-        while open
-        do (let ((close (search "](" text :start2 (+ open 2))))
-             (when close
-               (let ((target (%markdown-destination text (+ close 2))))
+  (loop for opening = (search "![" text) then (search "![" text :start2 (+ opening 2))
+        while opening
+        do (let ((closing (search "](" text :start2 (+ opening 2))))
+             (when closing
+               (let ((target (%markdown-destination text (+ closing 2))))
                  (when (and target (%relative-target-p target))
                    (return target)))))))
 
@@ -42,9 +42,9 @@ START in TEXT, without a title or angle brackets, or NIL."
                      :test #'string-equal))))
 
 (defun %org-image-path (text)
-  (loop for open = (search "[[file:" text) then (search "[[file:" text :start2 (+ open 7))
-        while open
-        do (let* ((start (+ open 7))
+  (loop for opening = (search "[[file:" text) then (search "[[file:" text :start2 (+ opening 7))
+        while opening
+        do (let* ((start (+ opening 7))
                   (end (position #\] text :start start)))
              (when end
                (let* ((target (subseq text start end))

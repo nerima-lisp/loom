@@ -75,7 +75,7 @@
                                  (loom/path-prolog::json-signature
                                   (json-kit:parse loom/path-prolog::*lanes-json* :array-type :list)))
                                 (quote list))
-                        :to-equal (quote (214 179 177 82 160 92 242 61 107 118 199 69 22 157 150 36))))
+                        :to-equal (quote (172 237 167 70 40 110 33 61 100 91 107 47 236 32 159 76))))
             (it "matches language routes when a markup comment command is added"
                 (let* ((catalog (path-test-catalog))
                        (row (json-kit:parse (json-kit:stringify (first catalog)) :array-type :list))

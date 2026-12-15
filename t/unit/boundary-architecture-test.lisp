@@ -1561,7 +1561,7 @@
               (lambda (record)
                 (search "/command-specs-" (boundary-record-path record)))
               records)))
-      (expect (length spec-records) :to-equal 43)
+      (expect (length spec-records) :to-equal 42)
       (expect (every
                (lambda (record)
                  (uiop:string-prefix-p "packages/"

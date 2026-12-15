@@ -15,9 +15,7 @@ SEQUENCES memoizes the terminal escape sequences built from it."
   (sequences (make-hash-table :test #'equal) :type hash-table :read-only t))
 
 (define-condition png-rejected (error)
-  ((reason :initarg :reason :reader png-rejected-reason))
-  (:report (lambda (condition stream)
-             (write-string (png-rejected-reason condition) stream))))
+  ((reason :initarg :reason :reader png-rejected-reason)))
 
 (defun %reject (reason)
   (error 'png-rejected :reason reason))

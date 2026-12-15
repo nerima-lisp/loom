@@ -8,18 +8,20 @@
 operating system does. Return the PNG-IMAGE, or NIL and a reason when the path
 is not a regular file, is too large, cannot be read, or is not an accepted PNG."
   (handler-case
-      (let ((status (sb-posix:stat native-path)))
-        (cond ((not (sb-posix:s-isreg (sb-posix:stat-mode status)))
-               (values nil "not a regular file"))
-              ((> (sb-posix:stat-size status) +max-file-octets+)
-               (values nil "the file is larger than the limit"))
-              (t
-               (let* ((size (sb-posix:stat-size status))
-                      (octets (make-array size :element-type '(unsigned-byte 8))))
-                 (with-open-file (stream (sb-ext:parse-native-namestring native-path)
-                                         :element-type '(unsigned-byte 8))
-                   (unless (= size (read-sequence octets stream))
-                     (return-from read-image-file (values nil "the file changed while it was read"))))
-                 (decode-png octets)))))
+      (if (not (eq (host-kit:file-metadata-kind
+                    (host-kit:file-metadata (sb-ext:parse-native-namestring native-path)))
+                   :regular-file))
+          (values nil "not a regular file")
+          (with-open-file (stream (sb-ext:parse-native-namestring native-path)
+                                  :element-type '(unsigned-byte 8))
+            (let ((size (file-length stream)))
+              (if (> size +max-file-octets+)
+                  (values nil "the file is larger than the limit")
+                  (let ((octets (make-array size :element-type '(unsigned-byte 8))))
+                    (if (= size (read-sequence octets stream))
+                        (decode-png octets)
+                        (values nil "the file changed while it was read")))))))
     (error (condition)
       (values nil (format nil "~A" condition)))))
+
+(setf *image-reader* (function read-image-file))
