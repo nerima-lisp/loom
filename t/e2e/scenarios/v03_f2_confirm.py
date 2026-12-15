@@ -124,7 +124,7 @@ def revert(binary):
             session.type("edit")
             session.wait_for_region_text("body", "editoriginal")
             session.extended_command("revert-buffer")
-            prompt = f"Discard local changes and revert {path}? [r]evert [c]ancel"
+            prompt = f"Discard local changes and revert {os.path.realpath(path)}? [r]evert [c]ancel"
             session.wait_for_region_text("minibuffer", prompt)
             session.key("RET")
             session.wait_for_region_text("minibuffer", prompt + " Allowed keys: r, c")
@@ -146,7 +146,7 @@ def save_some(binary):
             session.type("edit")
             session.wait_for_region_text("body", "editoriginal")
             session.send(keys.ctrl("x") + b"s")
-            prompt = f"Save file {path}? [y]es [n]o [!]all [q]uit"
+            prompt = f"Save file {os.path.realpath(path)}? [y]es [n]o [!]all [q]uit"
             session.wait_for_region_text("minibuffer", prompt)
             session.type("x")
             session.wait_for_region_text("minibuffer", prompt + " Allowed keys: y, n, !, q")
@@ -194,7 +194,7 @@ def reload_changed_file(binary):
             session.wait_for_region_text("minibuffer", "Switch to buffer:")
             session.type("first.txt")
             session.key("RET")
-            prompt = f"File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: {path}"
+            prompt = f"File changed on disk. [r]eload (discard local edits), [k]eep, [c]ancel: {os.path.realpath(path)}"
             session.wait_for_region_text("minibuffer", prompt)
             session.key("RET")
             session.wait_for_region_text("minibuffer", prompt + " Allowed keys: r, k, c")

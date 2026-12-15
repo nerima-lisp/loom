@@ -162,7 +162,7 @@ def recent_projects(binary):
             session.restart()
             session.wait_for_region_text("body", "FILE")
             session.extended_command("startup-screen")
-            session.wait_for_region_contents("body", "Project:")
+            session.wait_for_region_contents("body", f"Project: {os.path.join(directory, 'p4')}/")
             body = session.region_contents("body")
             session.assert_external_state("recent file limit", body.count("File: "), 10)
             session.assert_external_state("project limit", body.count("Project: "), 5)
