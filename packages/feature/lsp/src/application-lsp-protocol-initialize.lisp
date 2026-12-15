@@ -6,6 +6,7 @@
     (cons "workspace"
           (json-kit:make-json-object
            (list (cons "workspaceFolders" t))))
+    (cons "window" (json-kit:make-json-object (list (cons "workDoneProgress" t))))
     (cons "textDocument"
           (json-kit:make-json-object
            (list

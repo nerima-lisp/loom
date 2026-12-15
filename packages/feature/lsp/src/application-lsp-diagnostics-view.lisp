@@ -13,6 +13,22 @@
           (dolist (entry counts)
             (when (plusp (cdr entry))
               (format output " ~A~D" (char (string-upcase (car entry)) 0) (cdr entry)))))))))
+(progn
+  (defun %mode-line-progress (buffer state)
+    (declare (ignore buffer))
+    (let* ((capabilities loom/feature/ui-report:*terminal-capabilities*)
+           (editor-session (and state (loom/core/editor-session:editor-state-session state))))
+      (when (and capabilities (loom/feature/ui-report:l1-enabled-p capabilities)
+                 editor-session
+                 (member :feature/lsp (loom/core/editor-session:editor-session-slice-names editor-session)))
+        (let ((sessions (lsp-session-registry-state-sessions (%lsp-session-registry editor-session))))
+          (loop for session being the hash-values of sessions
+                unless (lsp-session-closed-p session)
+                  do (loop for percent being the hash-values of (lsp-session-progress session)
+                           do (return-from %mode-line-progress
+                                (format nil " [~A]" (cl-tty-kit:format-progress-bar (/ percent 100) 10)))))))))
+  (eval-when (:load-toplevel :execute)
+    (loom/core/editor-session:register-mode-line-segment :feature/lsp :progress 55 (function %mode-line-progress))))
 (defun lsp-buffer-diagnostics (editor-session buffer)
   "Return diagnostics associated with BUFFER without filesystem access."
   (when (and editor-session

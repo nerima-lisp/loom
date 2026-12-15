@@ -1,5 +1,5 @@
 (asdf:defsystem "loom-feature-lsp"
-  :depends-on ("cl-json-kit" "cl-host-kit"
+  :depends-on ("cl-json-kit" "cl-host-kit" "cl-tty-kit" "loom-feature-ui-report"
                              "cl-concurrent-kit"
                              "cl-date-kit"
                              "loom-core-buffer"
