@@ -71,16 +71,16 @@
     "cl-cli": {
       "flake": false,
       "locked": {
-        "lastModified": 1785672492,
-        "narHash": "sha256-pbuOSMgY3t6jV//R4i4k0PuRxKOw6x6MOz6K0eRQZMQ=",
+        "lastModified": 1795915427,
+        "narHash": "sha256-1574K94x+QDizgNeJLSQNpCCF1ZYspnxGiGvT/ebzAg=",
         "owner": "nerima-lisp",
         "repo": "cl-cli",
-        "rev": "fec7686ea15b021757703f2fdad6bb18dbff422d",
+        "rev": "9c2b12f19531fd8d967f5f7bc88192c283abbbf3",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.3.0",
+        "ref": "v1.5.0",
         "repo": "cl-cli",
         "type": "github"
       }
@@ -1045,16 +1045,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1792611158,
-        "narHash": "sha256-YthSVPpzHRYFLHrpYNjyFufdAHvIlGNwPPxaqyixw8Y=",
+        "lastModified": 1797152207,
+        "narHash": "sha256-vx+fnfDBugCBw7zwr6tuVkY+WaNzQD+P27GBpws6QHo=",
         "owner": "nerima-lisp",
         "repo": "cl-org-kit",
-        "rev": "6b33b6f5e18264cc194b4888df83bceebafbcfa5",
+        "rev": "f10271869c45ca8e65661e6ac4f642111abfe088",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v0.2.0",
+        "ref": "v0.3.5",
         "repo": "cl-org-kit",
         "type": "github"
       }
@@ -1199,16 +1199,16 @@
     "cl-prolog-kit": {
       "flake": false,
       "locked": {
-        "lastModified": 1786948477,
-        "narHash": "sha256-3qn9W1Jmbxnr0Si77J7Klo26oX/zjgBVwb5ye74NsTY=",
+        "lastModified": 1794776812,
+        "narHash": "sha256-AIvoPXVSSLEELk3fatbfTV3wGC5Y+19iwqhC7QDUfGU=",
         "owner": "nerima-lisp",
         "repo": "cl-prolog-kit",
-        "rev": "239368e1001bc3a8576d45770c9e91da11515d09",
+        "rev": "051a3f1772466a3eeee99357a5f9e2f3c7d1f8b0",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.5.0",
+        "ref": "v1.7.0",
         "repo": "cl-prolog-kit",
         "type": "github"
       }
@@ -1344,16 +1344,16 @@
         "treefmt-nix": "treefmt-nix_4"
       },
       "locked": {
-        "lastModified": 1790778646,
-        "narHash": "sha256-x2bYA/A2q9q1QOccPG1faD6J6Hn+/9YCd3xKQFrNefY=",
+        "lastModified": 1795911128,
+        "narHash": "sha256-D0MMMGeC+ibvnJf1SIXlzEtUezmpxcoVSoDUtylYyQA=",
         "owner": "nerima-lisp",
         "repo": "cl-weave",
-        "rev": "32671560d3d15d4ecf33b9d8af862ea60737841b",
+        "rev": "34cbf0290da43eae92e763e3d88786286f170283",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.4.0",
+        "ref": "v1.7.0",
         "repo": "cl-weave",
         "type": "github"
       }
@@ -2018,16 +2018,16 @@
         "treefmt-nix": "treefmt-nix_30"
       },
       "locked": {
-        "lastModified": 1787968529,
-        "narHash": "sha256-UHHLK5Q9ZuO+CdpwRL32T9TqAxQj+pKSKXUZXZ7z7+k=",
+        "lastModified": 1797073489,
+        "narHash": "sha256-KcPk4RGruSzmnSbLdvyIB9lhDch4PvRsJNoRdY11B3s=",
         "owner": "nerima-lisp",
         "repo": "paredit-cli",
-        "rev": "c02264d3da09691faca10fd2ebaf80d36e71b860",
+        "rev": "e4b37e1dcbf1621855a0462c6c728504ed5cf4c0",
         "type": "github"
       },
       "original": {
         "owner": "nerima-lisp",
-        "ref": "v1.6.2",
+        "ref": "v1.7.5",
         "repo": "paredit-cli",
         "type": "github"
       }

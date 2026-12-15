@@ -16,13 +16,13 @@
     };
 
     cl-weave = {
-      url = "github:nerima-lisp/cl-weave/v1.4.0";
+      url = "github:nerima-lisp/cl-weave/v1.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.paredit-cli.follows = "paredit-cli";
     };
 
     paredit-cli = {
-      url = "github:nerima-lisp/paredit-cli/v1.6.2";
+      url = "github:nerima-lisp/paredit-cli/v1.7.5";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -44,11 +44,11 @@
       flake = false;
     };
     cl-prolog-kit = {
-      url = "github:nerima-lisp/cl-prolog-kit/v1.5.0";
+      url = "github:nerima-lisp/cl-prolog-kit/v1.7.0";
       flake = false;
     };
     cl-cli = {
-      url = "github:nerima-lisp/cl-cli/v1.3.0";
+      url = "github:nerima-lisp/cl-cli/v1.5.0";
       flake = false;
     };
     cl-regex-kit = {
@@ -97,7 +97,7 @@
       flake = false;
     };
     cl-org-kit = {
-      url = "github:nerima-lisp/cl-org-kit/v0.2.0";
+      url = "github:nerima-lisp/cl-org-kit/v0.3.5";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.cl-boundary-kit.follows = "cl-boundary-kit";
       inputs.cl-codec-kit.follows = "cl-codec-kit";
