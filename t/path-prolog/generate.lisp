@@ -1,6 +1,6 @@
 (require :asdf)
 (let ((*standard-output* *error-output*))
   (asdf:load-asd (merge-pathnames "../../loom.asd" *load-truename*))
-  (asdf:load-system "loom/path-prolog"))
+  (asdf:load-system "loom/path-prolog/test-support"))
 (let ((catalog (json-kit:read-json *standard-input* :array-type :list)))
   (json-kit:write-json (loom/path-prolog::generate-paths catalog) *standard-output*))
