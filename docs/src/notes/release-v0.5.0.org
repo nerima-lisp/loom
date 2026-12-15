@@ -1,0 +1,46 @@
+#+TITLE: loom v0.5.0
+
+This release adds terminal capability reporting, synchronized output, PNG images,
+Unicode borders, file icons, and Common Lisp syntax decorations.
+
+* Features
+
+** Terminal capabilities
+
+=M-x loom-ui-report= shows the detected terminal capabilities, including support
+for Unicode lines, Kitty graphics, sixel, and synchronized output.
+
+** Synchronized output and file links
+
+Terminals that report support for synchronized output receive each frame inside
+DEC 2026 start and end sequences. File paths in =*Buffer List*=,
+=*Loom-Diagnostics*=, and =*Loom-Git-Status*= are OSC 8 links.
+
+** PNG images
+
+When the terminal supports Kitty graphics or sixel, PNG images referenced by
+Markdown and Org links appear below their source lines. Unsupported terminals,
+invalid PNG files, and images outside the supported size limit show
+=[image: <path>]= instead.
+
+** Unicode borders and LSP progress
+
+When the terminal reports single-cell width for ambiguous characters, popup
+borders and window dividers use Unicode lines. Indentation guides use vertical
+lines, and the mode line shows a progress bar while an LSP task is running.
+Other terminals keep ASCII borders.
+
+** File icons and mode line ends
+
+The file tree and =*Buffer List*= show an icon for each file type. The mode line
+shows the current major mode's icon and has rounded Powerline ends.
+
+** Common Lisp decorations
+
+In Common Lisp buffers, parentheses use colors based on their nesting depth. A
+fixed header keeps the enclosing top-level form visible while scrolling, and a
+breadcrumb in the mode line shows the enclosing forms around point.
+
+** Terminal library
+
+loom uses cl-tty-kit v1.10.0 for terminal input and rendering.
