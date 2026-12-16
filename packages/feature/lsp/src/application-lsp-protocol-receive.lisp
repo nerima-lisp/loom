@@ -44,6 +44,7 @@
                  (unless (%lsp-drain-message session)
                    (return))
                (lsp-transport-eof (condition)
+                 (clrhash (lsp-session-pending-progress session))
                  (clrhash (lsp-session-progress session))
                  (%lsp-record-error session condition)
                  (return))

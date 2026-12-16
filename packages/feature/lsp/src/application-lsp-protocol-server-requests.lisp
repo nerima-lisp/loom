@@ -195,7 +195,7 @@
         session request "result" (or (%lsp-workspace-folders (lsp-session-root-uri session))
                                      json-kit:+json-null+)))
       ((string= method "window/workDoneProgress/create")
-       (let ((token (gethash "token" params)))
+       (let ((token (and (hash-table-p params) (gethash "token" params))))
          (when (or (stringp token) (integerp token))
            (setf (gethash token (lsp-session-pending-progress session)) t)))
        (%lsp-send-server-response session request "result" json-kit:+json-null+))

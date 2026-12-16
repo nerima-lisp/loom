@@ -1,5 +1,34 @@
 (in-package #:loom/test)
 
+(describe "LSP progress creation without params"
+  (it "returns null without tracking a token"
+    (%with-initialized-fake-lsp-session ((transport session))
+      (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\"}")
+      (expect (gethash "result" (%fake-sent-message transport 2)) :to-be json-kit:+json-null+)
+      (expect (hash-table-count (loom/feature/lsp::lsp-session-pending-progress session)) :to-equal 0))))
+
+(describe "LSP shutdown after EOF"
+  (it "stops after one drain when a created progress loses its transport"
+    (%with-initialized-fake-lsp-session ((transport session))
+      (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
+      (let ((original (symbol-function (quote lsp-session-drain)))
+            (drains 0)
+            (loom/feature/lsp::*lsp-progress-timeout-seconds* 60))
+        (unwind-protect
+             (with-replaced-function
+                 (loom/feature/lsp::%lsp-drain-message
+                  (lambda (current) (declare (ignore current)) (error (quote loom/feature/lsp::lsp-transport-eof))))
+               (with-replaced-function
+                   (lsp-session-drain
+                    (lambda (current)
+                      (incf drains)
+                      (when (> drains 1) (error "Repeated drain after EOF"))
+                      (funcall original current)))
+                 (lsp-session-stop session :timeout 0)
+                 (expect drains :to-equal 1)
+                 (expect (%fake-closed-p transport) :to-be t)))
+          (clrhash (loom/feature/lsp::lsp-session-pending-progress session)))))))
+
 (describe "LSP shutdown progress"
   (it "waits for all created progress before shutdown"
     (%with-initialized-fake-lsp-session ((transport session))
@@ -23,8 +52,13 @@
   (it "sends shutdown after the progress timeout"
     (%with-initialized-fake-lsp-session ((transport session))
       (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
-      (let ((loom/feature/lsp::*lsp-progress-timeout-seconds* 0.02))
-        (lsp-session-stop session :timeout 0))
+      (let ((loom/feature/lsp::*lsp-progress-timeout-seconds* 0.1)
+            (original (symbol-function (quote lsp-session-drain)))
+            (drains 0))
+        (with-replaced-function
+            (lsp-session-drain (lambda (current) (incf drains) (funcall original current)))
+          (lsp-session-stop session :timeout 0))
+        (expect (>= drains 2) :to-be t))
       (expect (gethash "method" (%fake-sent-message transport 3)) :to-equal "shutdown")))
   (it "does not drain when no progress was created"
     (%with-initialized-fake-lsp-session ((transport session))

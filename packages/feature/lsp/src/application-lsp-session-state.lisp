@@ -5,6 +5,7 @@
 
 (defparameter *lsp-progress-timeout-seconds* 3.0
   "Maximum time to wait for server progress before shutdown.")
+
 (defvar *client-version-provider* nil)
 (defun register-client-version-provider (owner function)
   "Register OWNER's provider for the client version sent to language servers.
@@ -28,7 +29,6 @@ rejected."
 (defstruct (lsp-session
             (:constructor %make-lsp-session))
   "The application state for one running Language Server Protocol session."
-  (pending-progress (make-hash-table :test #'equal))
   transport
   command
   root-uri
@@ -43,6 +43,7 @@ rejected."
   (documents (make-hash-table :test #'equal))
   (diagnostic-table (make-hash-table :test #'equal))
   (progress (make-hash-table :test #'equal))
+  (pending-progress (make-hash-table :test #'equal))
   (pending-requests (make-hash-table))
   (registrations (make-hash-table :test #'equal))
   server-request-queue

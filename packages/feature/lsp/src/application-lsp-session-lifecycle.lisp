@@ -67,30 +67,34 @@ request is pending."
                         (lsp-session-pending-shutdown-id session))
                (sleep 0.01)))))
 
+(defun %lsp-await-progress (session)
+  (let ((deadline (%lsp-shutdown-deadline *lsp-progress-timeout-seconds*)))
+    (loop while (and (not (lsp-session-closed-p session))
+                     (plusp (hash-table-count (lsp-session-pending-progress session)))
+                     (< (get-internal-real-time) deadline))
+          do (lsp-session-drain session)
+             (when (and (not (lsp-session-closed-p session))
+                        (plusp (hash-table-count (lsp-session-pending-progress session))))
+               (sleep 0.01)))))
+
 (defun lsp-session-stop (session &key (timeout *lsp-shutdown-timeout-seconds*))
   "Gracefully stop SESSION, falling back to EXIT after TIMEOUT seconds.
 
-The operation is idempotent. For an initialized session, the client attempts
-a shutdown request and waits for acknowledgement or TIMEOUT. EXIT is
-attempted before closing the transport; delivery is not guaranteed."
+The operation is idempotent. For an initialized session, wait up to
+*LSP-PROGRESS-TIMEOUT-SECONDS* for created progress to end, then send a
+shutdown request and wait for acknowledgement or TIMEOUT. EXIT is attempted
+before closing the transport; delivery is not guaranteed."
   (check-type timeout (real 0))
   (unless (lsp-session-closed-p session)
     (if (lsp-session-initialized-p session)
         (progn
-          (let ((deadline (%lsp-shutdown-deadline *lsp-progress-timeout-seconds*)))
-            (loop while (and (not (lsp-session-closed-p session))
-                             (plusp (hash-table-count (lsp-session-pending-progress session)))
-                             (< (get-internal-real-time) deadline))
-                  do (lsp-session-drain session)
-                  (when (and (not (lsp-session-closed-p session))
-                             (plusp (hash-table-count (lsp-session-pending-progress session))))
-                    (sleep 0.01))))
+          (%lsp-await-progress session)
           (unless (lsp-session-closed-p session)
             (%lsp-request-shutdown session))
           (%lsp-await-shutdown session timeout)
           (unless (lsp-session-closed-p session)
             (%lsp-finish-stop session)))
-      (%lsp-finish-stop session)))
+        (%lsp-finish-stop session)))
   session)
 
 (defun lsp-refresh-editor-state (state)
