@@ -1,5 +1,16 @@
 (in-package #:loom/test)
 
+(describe "LSP progress deadline"
+  (it "does not drain created progress after the session deadline"
+    (%with-initialized-fake-lsp-session ((transport session))
+      (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
+      (setf (loom/feature/lsp::lsp-session-started-at session)
+            (- (get-internal-real-time) (* 10 internal-time-units-per-second)))
+      (with-replaced-function
+          (lsp-session-drain (lambda (current) (declare (ignore current)) (error "unexpected drain after deadline")))
+        (lsp-session-stop session :timeout 0))
+      (expect (gethash "method" (%fake-sent-message transport 3)) :to-equal "shutdown"))))
+
 (describe "LSP progress creation without params"
   (it "returns null without tracking a token"
     (%with-initialized-fake-lsp-session ((transport session))

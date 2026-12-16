@@ -68,7 +68,9 @@ request is pending."
                (sleep 0.01)))))
 
 (defun %lsp-await-progress (session)
-  (let ((deadline (%lsp-shutdown-deadline *lsp-progress-timeout-seconds*)))
+  (let ((deadline (+ (lsp-session-started-at session)
+                     (ceiling (* (max 0 *lsp-progress-timeout-seconds*)
+                                 internal-time-units-per-second)))))
     (loop while (and (not (lsp-session-closed-p session))
                      (plusp (hash-table-count (lsp-session-pending-progress session)))
                      (< (get-internal-real-time) deadline))
@@ -80,9 +82,9 @@ request is pending."
 (defun lsp-session-stop (session &key (timeout *lsp-shutdown-timeout-seconds*))
   "Gracefully stop SESSION, falling back to EXIT after TIMEOUT seconds.
 
-The operation is idempotent. For an initialized session, wait up to
-*LSP-PROGRESS-TIMEOUT-SECONDS* for created progress to end, then send a
-shutdown request and wait for acknowledgement or TIMEOUT. EXIT is attempted
+The operation is idempotent. For an initialized session, wait for created
+progress only until *LSP-PROGRESS-TIMEOUT-SECONDS* after session creation,
+then send shutdown and wait for acknowledgement or TIMEOUT. EXIT is attempted
 before closing the transport; delivery is not guaranteed."
   (check-type timeout (real 0))
   (unless (lsp-session-closed-p session)

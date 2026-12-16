@@ -3,8 +3,8 @@
 (defparameter *lsp-shutdown-timeout-seconds* 0.25
   "Maximum time LSP shutdown waits for a response before sending EXIT.")
 
-(defparameter *lsp-progress-timeout-seconds* 3.0
-  "Maximum time to wait for server progress before shutdown.")
+(defparameter *lsp-progress-timeout-seconds* 1.5
+  "Time after session creation during which shutdown waits for progress.")
 
 (defvar *client-version-provider* nil)
 (defun register-client-version-provider (owner function)
@@ -43,6 +43,7 @@ rejected."
   (documents (make-hash-table :test #'equal))
   (diagnostic-table (make-hash-table :test #'equal))
   (progress (make-hash-table :test #'equal))
+  (started-at (get-internal-real-time))
   (pending-progress (make-hash-table :test #'equal))
   (pending-requests (make-hash-table))
   (registrations (make-hash-table :test #'equal))
