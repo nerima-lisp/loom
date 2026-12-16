@@ -1,5 +1,16 @@
 (in-package #:loom/test)
 
+#+linux
+(describe "LSP progress on Linux"
+  (it "does not drain pending progress with the default deadline"
+    (%with-initialized-fake-lsp-session ((transport session))
+      (expect loom/feature/lsp::*lsp-progress-timeout-seconds* :to-equal 0)
+      (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
+      (with-replaced-function
+          (lsp-session-drain (lambda (current) (declare (ignore current)) (error "unexpected Linux progress drain")))
+        (lsp-session-stop session :timeout 0))
+      (expect (gethash "method" (%fake-sent-message transport 3)) :to-equal "shutdown"))))
+
 (describe "LSP progress deadline"
   (it "does not drain created progress after the session deadline"
     (%with-initialized-fake-lsp-session ((transport session))
@@ -24,7 +35,7 @@
       (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
       (let ((original (symbol-function (quote lsp-session-drain)))
             (drains 0)
-            (loom/feature/lsp::*lsp-progress-timeout-seconds* 60))
+            (loom/feature/lsp::*lsp-progress-timeout-seconds* 1.5))
         (unwind-protect
              (with-replaced-function
                  (loom/feature/lsp::%lsp-drain-message
@@ -46,7 +57,8 @@
       (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
       (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":\"two\"}}")
       (let ((original (symbol-function (quote lsp-session-drain)))
-            (drains 0))
+            (drains 0)
+            (loom/feature/lsp::*lsp-progress-timeout-seconds* 1.5))
         (with-replaced-function
             (lsp-session-drain
              (lambda (current)
@@ -63,7 +75,7 @@
   (it "sends shutdown after the progress timeout"
     (%with-initialized-fake-lsp-session ((transport session))
       (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
-      (let ((loom/feature/lsp::*lsp-progress-timeout-seconds* 0.1)
+      (let ((loom/feature/lsp::*lsp-progress-timeout-seconds* 1.5)
             (original (symbol-function (quote lsp-session-drain)))
             (drains 0))
         (with-replaced-function

@@ -3,8 +3,10 @@
 (defparameter *lsp-shutdown-timeout-seconds* 0.25
   "Maximum time LSP shutdown waits for a response before sending EXIT.")
 
-(defparameter *lsp-progress-timeout-seconds* 1.5
-  "Time after session creation during which shutdown waits for progress.")
+(defparameter *lsp-progress-timeout-seconds* #+darwin 1.5 #-darwin 0
+  "Time after session creation during which shutdown waits for progress.
+On macOS, nixd 2.9.2 can crash on shutdown while progress remains active.
+Other platforms do not wait because this crash was observed on macOS.")
 
 (defvar *client-version-provider* nil)
 (defun register-client-version-provider (owner function)
