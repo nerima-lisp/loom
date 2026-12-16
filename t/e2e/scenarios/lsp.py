@@ -62,13 +62,20 @@ def _typescript_fixture(contents):
     return directory, path, pid_file
 
 
+def _wait_for_pid(session, pid_file, description, *, purpose="precondition"):
+    pid_data = None
+
+    def pid_written(_screen):
+        nonlocal pid_data
+        pid_data = session.observe_file_bytes(pid_file, purpose=purpose)
+        return pid_data is not None and bool(pid_data.strip())
+
+    session.wait_until(pid_written, timeout=5.0, what=f"{description} PID file to contain a PID")
+    return int(pid_data.decode("ascii").strip())
+
+
 def _typescript_pid(session, pid_file):
-    session.wait_until(
-        lambda _screen: os.path.exists(pid_file),
-        what="typescript-language-server PID file to appear",
-    )
-    pid_data = session.observe_file_bytes(pid_file, purpose="precondition")
-    pid = int(pid_data.decode("ascii").strip())
+    pid = _wait_for_pid(session, pid_file, "typescript-language-server")
     session.assert_external_state(
         "typescript-language-server PID is greater than 1", pid > 1, True
     )
@@ -145,7 +152,7 @@ def _typescript_hover_lines(session):
 
 
 def _typescript_hover_visible(session):
-    return any("targetValue" in line for line in _typescript_hover_lines(session))
+    return "const targetValue: 1" in _typescript_hover_lines(session)
 
 
 def _move_to_buffer_position(session, line, column):
@@ -438,13 +445,7 @@ def _supervised_child_pid(session, child_pid_file, wrapper_pid_file):
         ("child", child_pid_file),
         ("wrapper", wrapper_pid_file),
     ):
-        session.wait_for_external_state(
-            f"language server {description} PID file exists",
-            lambda pid_file=pid_file: os.path.exists(pid_file),
-            True,
-        )
-        pid_data = session.observe_file_bytes(pid_file, purpose="precondition")
-        pid = int(pid_data.decode("ascii").strip())
+        pid = _wait_for_pid(session, pid_file, f"language server {description}")
         session.assert_external_state(
             f"language server {description} PID is greater than 1",
             pid > 1,
@@ -880,8 +881,7 @@ def lsp_trust_review(binary):
 
             session.wait_for_untraced_file(marker, b"spawned")
             session.wait_for_text("LSP started.")
-            pid_data = session.observe_file_bytes(pid_file)
-            pid = int(pid_data.decode("ascii").strip())
+            pid = _wait_for_pid(session, pid_file, "nixd", purpose="scenario")
             session.assert_external_state(
                 "nixd PID is greater than 1", pid > 1, True
             )
@@ -946,13 +946,7 @@ def lsp_diagnostics(binary):
             session.wait_ready()
             _start(session)
             session.wait_for_region_text("mode-line", "Diag:")
-            session.wait_for_external_state(
-                "nixd PID file exists", lambda: os.path.exists(pid_file), True
-            )
-            pid_data = session.observe_file_bytes(
-                pid_file, purpose="precondition"
-            )
-            pid = int(pid_data.decode("ascii").strip())
+            pid = _wait_for_pid(session, pid_file, "nixd")
             session.extended_command("lsp-diagnostics")
             session.wait_for_text("LSP diagnostics refreshed.")
             session.wait_for_region_text("body", "Diagnostics for main.nix")
