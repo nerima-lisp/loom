@@ -1,5 +1,38 @@
 (in-package #:loom/test)
 
+(describe "LSP shutdown progress"
+  (it "waits for all created progress before shutdown"
+    (%with-initialized-fake-lsp-session ((transport session))
+      (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
+      (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":\"two\"}}")
+      (let ((original (symbol-function (quote lsp-session-drain)))
+            (drains 0))
+        (with-replaced-function
+            (lsp-session-drain
+             (lambda (current)
+               (incf drains)
+               (expect (loom/feature/lsp::lsp-session-pending-shutdown-id current) :to-be nil)
+               (when (= drains 1)
+                 (%fake-push-incoming transport "{\"jsonrpc\":\"2.0\",\"method\":\"$/progress\",\"params\":{\"token\":1,\"value\":{\"kind\":\"end\"}}}"))
+               (when (= drains 2)
+                 (%fake-push-incoming transport "{\"jsonrpc\":\"2.0\",\"method\":\"$/progress\",\"params\":{\"token\":\"two\",\"value\":{\"kind\":\"end\"}}}"))
+               (funcall original current)))
+          (lsp-session-stop session :timeout 0))
+        (expect drains :to-equal 2)
+        (expect (gethash "method" (%fake-sent-message transport 4)) :to-equal "shutdown"))))
+  (it "sends shutdown after the progress timeout"
+    (%with-initialized-fake-lsp-session ((transport session))
+      (%fake-push-and-drain transport session "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"window/workDoneProgress/create\",\"params\":{\"token\":1}}")
+      (let ((loom/feature/lsp::*lsp-progress-timeout-seconds* 0.02))
+        (lsp-session-stop session :timeout 0))
+      (expect (gethash "method" (%fake-sent-message transport 3)) :to-equal "shutdown")))
+  (it "does not drain when no progress was created"
+    (%with-initialized-fake-lsp-session ((transport session))
+      (with-replaced-function
+          (lsp-session-drain (lambda (current) (declare (ignore current)) (error "unexpected drain")))
+        (lsp-session-stop session :timeout 0))
+      (expect (gethash "method" (%fake-sent-message transport 2)) :to-equal "shutdown"))))
+
 (describe
   "LSP session shutdown"
   (it "does not receive messages after the session is closed"
