@@ -93,10 +93,14 @@ def _warm_up_typescript_server(session, pid):
             "lsp-hover-at-point", after=trace_count
         )
 
+        hover_lines = []
+
         def readiness_completed(_screen):
+            nonlocal hover_lines
             minibuffer = session.region_contents("minibuffer")
+            hover_lines = _typescript_hover_lines(session)
             return (
-                _typescript_hover_visible(session)
+                "const targetValue: 1" in hover_lines
                 or "No LSP session for this buffer" in minibuffer
                 or "LSP error:" in minibuffer
                 or not _process_running(pid)
@@ -107,11 +111,8 @@ def _warm_up_typescript_server(session, pid):
             what="TypeScript hover response or initialization state",
         )
         minibuffer = session.region_contents("minibuffer")
-        if _typescript_hover_visible(session):
-            session.assert_external_state(
-                "TypeScript hover declaration", "const targetValue: 1" in _typescript_hover_lines(session),
-                True, purpose="precondition",
-            )
+        if "const targetValue: 1" in hover_lines:
+            _assert_typescript_hover(session, hover_lines, purpose="precondition")
             _assert_typescript_server_running(
                 session,
                 pid,
@@ -151,8 +152,29 @@ def _typescript_hover_lines(session):
     return []
 
 
-def _typescript_hover_visible(session):
-    return "const targetValue: 1" in _typescript_hover_lines(session)
+def _assert_typescript_hover(session, hover_lines, *, purpose="scenario"):
+    try:
+        session.assert_external_state(
+            "TypeScript hover declaration", "const targetValue: 1" in hover_lines,
+            True, purpose=purpose,
+        )
+    except AssertionError as error:
+        raise AssertionError(
+            f"{error}; hover lines={hover_lines!r}; cursor={session.screen.cursor}\n"
+            f"--- screen ---\n{session.screen.dump()}"
+        ) from error
+
+
+def _wait_for_typescript_hover(session):
+    hover_lines = []
+
+    def hover_visible(_screen):
+        nonlocal hover_lines
+        hover_lines = _typescript_hover_lines(session)
+        return "const targetValue: 1" in hover_lines
+
+    session.wait_until(hover_visible, what="TypeScript hover box")
+    return hover_lines
 
 
 def _move_to_buffer_position(session, line, column):
@@ -1036,11 +1058,8 @@ def lsp_typescript_hover_completion_success(binary):
             session.send(keys.ctrl("n"))
             session.wait_for_region_cursor("body", 0, index=1)
             session.extended_command("lsp-hover-at-point")
-            session.wait_until(lambda _screen: _typescript_hover_visible(session),
-                               what="TypeScript hover box")
-            session.assert_external_state(
-                "TypeScript hover declaration", "const targetValue: 1" in _typescript_hover_lines(session), True
-            )
+            hover_lines = _wait_for_typescript_hover(session)
+            _assert_typescript_hover(session, hover_lines)
             _assert_typescript_server_running(session, pid, "lsp-hover-at-point")
 
             session.send(keys.ctrl("n") + keys.ctrl("e"))
