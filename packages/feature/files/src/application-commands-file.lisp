@@ -58,47 +58,27 @@ different owner is rejected."
     (error "Recent-file recorder is not registered"))
   (funcall (cdr *recent-file-recorder*) path))
 
-(progn
-  (defvar *find-file-candidate-cache* nil)
-
-  (defun %find-file-directory-candidates (directory-text resolved-directory)
-    (let* ((stamp
-             (and *file-metadata-stamp-reader*
-                  (funcall *file-metadata-stamp-reader* resolved-directory)))
-           (cache *find-file-candidate-cache*)
-           (cache-hit-p
-             (and stamp
-                  cache
-                  (string= directory-text (first cache))
-                  (equal stamp (second cache)))))
-      (if cache-hit-p
-          (third cache)
-          (let ((entries nil))
-            (host-kit:call-with-directory-entries
-             (lambda (child-path metadata)
-               (let* ((kind (host-kit:file-metadata-kind metadata))
-                      (name (native-path-basename child-path)))
-                 (when (member kind '(:directory :regular-file))
-                   (push (cons (concatenate 'string
-                                            directory-text
-                                            name
-                                            (if (eq kind :directory) "/" ""))
-                               kind)
-                         entries))))
-             resolved-directory)
-            (setf entries
-                  (mapcar #'car
-                          (sort entries
-                                (lambda (first second)
-                                  (or (and (eq (cdr first) :directory)
-                                           (eq (cdr second) :regular-file))
-                                      (and (eq (cdr first) (cdr second))
-                                           (string< (car first)
-                                                    (car second))))))))
-            (when stamp
-              (setf *find-file-candidate-cache*
-                    (list directory-text stamp entries)))
-            entries)))))
+(defun %find-file-directory-candidates (directory-text resolved-directory)
+  (let ((entries nil))
+    (host-kit:call-with-directory-entries
+     (lambda (child-path metadata)
+       (let* ((kind (host-kit:file-metadata-kind metadata))
+              (name (native-path-basename child-path)))
+         (when (member kind '(:directory :regular-file))
+           (push (cons (concatenate 'string
+                                    directory-text
+                                    name
+                                    (if (eq kind :directory) "/" ""))
+                       kind)
+                 entries))))
+     resolved-directory)
+    (mapcar #'car
+            (sort entries
+                  (lambda (first second)
+                    (or (and (eq (cdr first) :directory)
+                             (eq (cdr second) :regular-file))
+                        (and (eq (cdr first) (cdr second))
+                             (string< (car first) (car second)))))))))
 
 (defun %find-file-candidates (input)
   "Return path candidates from INPUT's existing parent directory."
@@ -110,7 +90,7 @@ different owner is rejected."
          (resolved-directory (probe-file directory)))
     (when (and resolved-directory
                (host-kit:directory-pathname-p resolved-directory))
-      (%find-file-directory-candidates directory-text resolved-directory))))
+      (values (%find-file-directory-candidates directory-text resolved-directory) t))))
 (defun %recent-file-candidates (input)
   "Return recent file paths suitable for minibuffer completion."
   (declare (ignore input))
@@ -192,12 +172,26 @@ prompt to run. Returns the buffer, or NIL when PATH does not exist."
 
 Existing files are loaded from disk. A path that does not yet exist opens as
 an empty buffer associated with that path, so a later save creates the file."
-  (with-prompts
-   (minibuffer (editor-state-minibuffer *editor-state*)
-               :on-cancel
-               (minibuffer-message minibuffer "Quit"))
-   ((input "Find file: " :completion-function #'%find-file-candidates))
-   (find-file-path input)))
+  (let ((cached-directory nil)
+        (cached-candidates nil)
+        (cached-p nil))
+    (with-prompts
+     (minibuffer (editor-state-minibuffer *editor-state*)
+                 :on-cancel
+                 (minibuffer-message minibuffer "Quit"))
+     ((input "Find file: "
+             :completion-function
+             (lambda (input)
+               (let* ((separator (position #\/ input :from-end t))
+                      (directory (subseq input 0 (if separator (1+ separator) 0))))
+                 (if (and cached-p (string= directory cached-directory))
+                     cached-candidates
+                     (multiple-value-bind (candidates directory-exists-p) (%find-file-candidates input)
+                       (setf cached-directory directory
+                             cached-candidates candidates
+                             cached-p directory-exists-p)
+                       candidates))))))
+     (find-file-path input))))
 
 (defun find-file-path (input &key on-display)
   "Show the buffer for the path INPUT names in the selected window, as FIND-FILE
