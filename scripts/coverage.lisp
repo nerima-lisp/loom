@@ -155,6 +155,12 @@
                  name value))
         minimum))))
 
+(defun %write-coverage-summary (summary coverage-dir)
+  (let ((pathname (merge-pathnames #P"coverage-summary.txt" coverage-dir)))
+    (ensure-directories-exist pathname)
+    (with-open-file (stream pathname :direction :output :if-exists :supersede)
+      (write-string summary stream))))
+
 (defun %coverage-source-pathnames (root)
   (mapcar (lambda (directory)
             (merge-pathnames directory root))
@@ -224,14 +230,17 @@
                          (unless (plusp expression-total)
                            (error "Coverage selected no source expressions under ~A."
                                   source-pathnames))
-                         (format t "COVERAGE-EXPRESSIONS ~D/~D (~,2F%)~%"
-                                 expression-covered expression-total
-                                 (* 100.0 (/ expression-covered expression-total)))
-                         (format t "COVERAGE-BRANCHES ~D/~D (~,2F%)~%"
-                                 branch-covered branch-total
-                                 (if (zerop branch-total)
-                                     100.0
-                                     (* 100.0 (/ branch-covered branch-total))))
+                         (let ((summary
+                                 (format nil "COVERAGE-EXPRESSIONS ~D/~D (~,2F%)~%~
+                                              COVERAGE-BRANCHES ~D/~D (~,2F%)~%"
+                                         expression-covered expression-total
+                                         (* 100.0 (/ expression-covered expression-total))
+                                         branch-covered branch-total
+                                         (if (zerop branch-total)
+                                             100.0
+                                             (* 100.0 (/ branch-covered branch-total))))))
+                           (write-string summary)
+                           (%write-coverage-summary summary coverage-dir))
                          (let ((expression-rate
                                  (* 100.0 (/ expression-covered expression-total)))
                                (branch-rate
