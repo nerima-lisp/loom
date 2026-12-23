@@ -80,6 +80,25 @@ root source tree responsible for every feature."
      (:file "src/application/startup")
      (:file "src/application/startup-cli")
     ))
+   (:module "root-presentation-2"
+    :pathname "."
+    :serial t
+    :components
+    (
+     (:file "src/presentation/layout-line-display")
+     (:file "src/presentation/layout-line-image")
+     (:file "src/presentation/layout-buffer-cell")
+     (:file "src/presentation/layout-visual-rows")
+     (:file "src/presentation/layout-completion-popup")
+     (:file "src/presentation/layout-diagnostics")
+     (:file "src/presentation/layout-mode-line")
+     (:file "src/presentation/layout-window-body")
+     (:file "src/presentation/layout-window-links")
+     (:file "src/presentation/layout-window-tree")
+     (:file "src/presentation/frame-hit-test")
+     (:file "src/presentation/frame-cursor")
+     (:file "src/presentation/frame-composition")
+    ))
    (:module "root-entrypoint"
     :pathname "."
     :serial t

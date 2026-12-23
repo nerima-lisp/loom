@@ -8,8 +8,8 @@ The root source tree contains application orchestration, terminal infrastructure
 src/
 ├── application/     startup, input dispatch, and event loop
 ├── infrastructure/  terminal renderer adapter
-├── presentation/    frame and screen layout
-└── main.lisp         executable entry point
+├── presentation/    frame composition, screen layout, cursor, mode line, and hit testing
+└── main.lisp         executable entry point, exit codes, and root frame output
 
 packages/
 ├── core/             shared editor APIs, each in its own ASDF system
