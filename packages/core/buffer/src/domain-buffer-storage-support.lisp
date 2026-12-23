@@ -28,119 +28,104 @@
     (1- low)))
 
 
-(defun %line-index-chunk (buffer line &optional create-p)
-  (let ((node (%buffer-line-index buffer))
-        (chunk (ash line (- +line-index-chunk-bits+))))
-    (loop for depth downfrom (1- +line-index-directory-depth+) to 1
-          for slot = (ldb (byte +line-index-directory-bits+
-                               (* depth +line-index-directory-bits+)) chunk)
-          do (setf node
-                   (or (svref node slot)
-                       (when create-p
-                         (setf (svref node slot)
-                               (make-array 32 :initial-element nil))))))
-    (let ((slot (ldb (byte +line-index-directory-bits+ 0) chunk)))
-      (or (svref node slot)
-          (when create-p
-            (setf (svref node slot)
-                  (make-array (ceiling (* +line-index-chunk-size+
-                                          +line-index-offset-bits+) 64)
-                              :element-type '(unsigned-byte 64)
-                              :initial-element 0)))))))
-
 (defun %line-index-offset (buffer line)
-  (let* ((words (%line-index-chunk buffer line))
-         (bit (* (ldb (byte +line-index-chunk-bits+ 0) line)
-                 +line-index-offset-bits+)))
-    (declare (type (simple-array (unsigned-byte 64) (*)) words)
-             (type fixnum bit))
-    (multiple-value-bind (word shift) (floor bit 64)
-      (let* ((low-width (min +line-index-offset-bits+ (- 64 shift)))
-             (low (ldb (byte low-width shift) (aref words word))))
-        (if (= low-width +line-index-offset-bits+)
-            low
-            (logior low
-                    (ash (ldb (byte (- +line-index-offset-bits+ low-width) 0)
-                              (aref words (1+ word)))
-                         low-width)))))))
+  "Return the text offset where LINE starts.
+Lines before the gap store that offset. Lines after it are right-aligned in
+the vector and store their distance from the end of the text, so an edit at
+the gap leaves every stored value valid."
+  (declare (type fixnum line))
+  (let ((starts (%buffer-line-index buffer)))
+    (if (< line (%buffer-line-index-gap buffer))
+        (aref starts line)
+        (- (%buffer-text-length buffer)
+           (aref starts (+ line (- (length starts)
+                                   (%buffer-line-count buffer))))))))
 
-(defun (setf %line-index-offset) (value buffer line)
-  (let* ((words (%line-index-chunk buffer line))
-         (bit (* (ldb (byte +line-index-chunk-bits+ 0) line)
-                 +line-index-offset-bits+)))
-    (declare (type (simple-array (unsigned-byte 64) (*)) words)
-             (type fixnum bit value))
-    (multiple-value-bind (word shift) (floor bit 64)
-      (let ((low-width (min +line-index-offset-bits+ (- 64 shift))))
-        (setf (aref words word)
-              (dpb value (byte low-width shift) (aref words word)))
-        (unless (= low-width +line-index-offset-bits+)
-          (setf (aref words (1+ word))
-                (dpb (ash value (- low-width))
-                     (byte (- +line-index-offset-bits+ low-width) 0)
-                     (aref words (1+ word)))))))
-    value))
-
-(defun %release-line-index-chunk (buffer chunk)
-  (labels ((release (node depth)
-             (let ((slot (ldb (byte +line-index-directory-bits+
-                                    (* depth +line-index-directory-bits+)) chunk)))
-               (if (zerop depth)
-                   (setf (svref node slot) nil)
-                   (when (release (svref node slot) (1- depth))
-                     (setf (svref node slot) nil))))
-             (notany #'identity node)))
-    (release (%buffer-line-index buffer) (1- +line-index-directory-depth+))))
-
-(defun %resize-line-index (buffer old-count new-count)
-  (let ((old-chunks (ceiling old-count +line-index-chunk-size+))
-        (new-chunks (ceiling new-count +line-index-chunk-size+)))
-    (loop for chunk from old-chunks below new-chunks
-          do (%line-index-chunk buffer (* chunk +line-index-chunk-size+) t))
-    (loop for chunk from new-chunks below old-chunks
-          do (%release-line-index-chunk buffer chunk))))
+(defun %line-index-capacity (line-count)
+  (max +line-index-minimum-capacity+
+       (+ line-count (ceiling line-count 8))))
 
 (defun %initialize-line-index (buffer text)
-  (%line-index-chunk buffer 0 t)
-  (loop with line = 0
-        for character across text
-        for offset from 1
-        when (char= character #\Newline)
-          do (incf line)
-             (%line-index-chunk buffer line t)
-             (setf (%line-index-offset buffer line) offset)
-        finally (setf (%buffer-line-count buffer) (1+ line)
-                      (%buffer-text-length buffer) (length text)))
+  (let* ((line-count (1+ (count #\Newline text)))
+         (starts (make-array (%line-index-capacity line-count)
+                             :element-type 'fixnum :initial-element 0)))
+    (loop with line of-type fixnum = 0
+          for character across text
+          for offset of-type fixnum from 1
+          when (char= character #\Newline)
+            do (incf line)
+               (setf (aref starts line) offset))
+    (setf (%buffer-line-index buffer) starts
+          (%buffer-line-index-gap buffer) line-count
+          (%buffer-line-count buffer) line-count
+          (%buffer-text-length buffer) (length text)))
   buffer)
 
+(defun %move-line-index-gap (buffer line)
+  "Move the gap so that exactly the lines before LINE precede it."
+  (declare (type fixnum line))
+  (let* ((starts (%buffer-line-index buffer))
+         (gap (%buffer-line-index-gap buffer))
+         (shift (- (length starts) (%buffer-line-count buffer)))
+         (text-length (%buffer-text-length buffer)))
+    (declare (type (simple-array fixnum (*)) starts)
+             (type fixnum gap shift text-length))
+    (loop for index of-type fixnum from gap below line
+          do (setf (aref starts index)
+                   (- text-length (aref starts (+ index shift)))))
+    (loop for index of-type fixnum downfrom (1- gap) to line
+          do (setf (aref starts (+ index shift))
+                   (- text-length (aref starts index))))
+    (setf (%buffer-line-index-gap buffer) line)))
+
+(defun %fit-line-index (buffer line-count)
+  "Reallocate the index when LINE-COUNT overflows it or leaves it too sparse.
+Above the minimum capacity, the two thresholds bound the vector to eleven bytes
+per line plus its header, and make the copy cost constant per line added or
+removed."
+  (let* ((old (%buffer-line-index buffer))
+         (old-capacity (length old)))
+    (unless (<= line-count
+                old-capacity
+                (max +line-index-minimum-capacity+
+                     (floor (* 11 line-count) 8)))
+      (let* ((gap (%buffer-line-index-gap buffer))
+             (tail (- (%buffer-line-count buffer) gap))
+             (capacity (%line-index-capacity line-count))
+             (new (make-array capacity
+                              :element-type 'fixnum :initial-element 0)))
+        (replace new old :end2 gap)
+        (replace new old :start1 (- capacity tail)
+                         :start2 (- old-capacity tail))
+        (setf (%buffer-line-index buffer) new)))))
+
 (defun %update-line-index-after-insert (buffer line offset text)
-  (let* ((added (count #\Newline text))
-         (old-count (%buffer-line-count buffer))
-         (new-count (+ old-count added))
-         (length (length text)))
-    (%resize-line-index buffer old-count new-count)
-    (loop for old-line downfrom (1- old-count) above line
-          do (setf (%line-index-offset buffer (+ old-line added))
-                   (+ (%line-index-offset buffer old-line) length)))
-    (loop with new-line = line
+  (let* ((first-new-line (1+ line))
+         (added (count #\Newline text))
+         (new-count (+ (%buffer-line-count buffer) added)))
+    (%move-line-index-gap buffer first-new-line)
+    (%fit-line-index buffer new-count)
+    (loop with starts = (%buffer-line-index buffer)
+          with new-line of-type fixnum = first-new-line
           for character across text
-          for position from (1+ offset)
+          for position of-type fixnum from (1+ offset)
           when (char= character #\Newline)
-            do (incf new-line)
-               (setf (%line-index-offset buffer new-line) position))
-    (setf (%buffer-line-count buffer) new-count)
-    (incf (%buffer-text-length buffer) length)))
+            do (setf (aref starts new-line) position)
+               (incf new-line))
+    (setf (%buffer-line-index-gap buffer) (+ first-new-line added)
+          (%buffer-line-count buffer) new-count)
+    (incf (%buffer-text-length buffer) (length text))))
 
 (defun %update-line-index-after-delete (buffer start-line end-line length)
-  (let* ((removed (- end-line start-line))
-         (old-count (%buffer-line-count buffer))
-         (new-count (- old-count removed)))
-    (loop for old-line from (1+ end-line) below old-count
-          do (setf (%line-index-offset buffer (- old-line removed))
-                   (- (%line-index-offset buffer old-line) length)))
-    (%resize-line-index buffer old-count new-count)
-    (setf (%buffer-line-count buffer) new-count)
-    (decf (%buffer-text-length buffer) length)))
+  (let ((kept (1+ start-line))
+        (new-count (- (%buffer-line-count buffer) (- end-line start-line))))
+    (%move-line-index-gap buffer
+                          (max kept (min (%buffer-line-index-gap buffer)
+                                         (1+ end-line))))
+    (setf (%buffer-line-index-gap buffer) kept
+          (%buffer-line-count buffer) new-count)
+    (decf (%buffer-text-length buffer) length)
+    (%fit-line-index buffer new-count)))
 
 (defun %record-buffer-change (buffer line)
   (incf (%buffer-version buffer))

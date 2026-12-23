@@ -1,13 +1,6 @@
 (in-package #:loom/core/buffer)
 
-;; Packing offsets leaves room for the radix directory within eight bytes per line.
-(defconstant +line-index-chunk-bits+ 10)
-(defconstant +line-index-chunk-size+ (ash 1 +line-index-chunk-bits+))
-(defconstant +line-index-offset-bits+ (integer-length most-positive-fixnum))
-(defconstant +line-index-directory-bits+ 5)
-(defconstant +line-index-directory-depth+
-  (ceiling (- +line-index-offset-bits+ +line-index-chunk-bits+)
-           +line-index-directory-bits+))
+(defconstant +line-index-minimum-capacity+ 16)
 (defconstant +buffer-change-history-size+ 256)
 
 
@@ -35,7 +28,10 @@ mark position and activity, modified-p, read-only state, and undo/redo state."
   (piece-vector #() :type simple-vector)
   (piece-starts (make-array 0 :element-type 'fixnum)
                 :type (simple-array fixnum (*)))
-  (line-index (make-array 32 :initial-element nil) :type simple-vector)
+  (line-index (make-array +line-index-minimum-capacity+
+                          :element-type 'fixnum :initial-element 0)
+              :type (simple-array fixnum (*)))
+  (line-index-gap 1 :type fixnum)
   (line-count 1 :type fixnum)
   (text-length 0 :type fixnum)
   (version 0 :type integer)
