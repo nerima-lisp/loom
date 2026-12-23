@@ -995,8 +995,9 @@
                                #'string< :key #'prin1-to-string))
         (format t "  ~A:~D ~A~%" (second reference) (third reference) (fourth reference)))
       (format t "Limits: package-qualified references and :: locations are scanned lexically, including both reader-conditional branches. Direct FIND-PACKAGE, FIND-SYMBOL, and INTERN calls with literal package designators are resolved only in forms read in the active host branch. Layer checks match list-head tokens to top-level defun/defgeneric/defmethod/defmacro definitions, including definitions under eval-when/progn; macro expansion, local bindings, computed package names, function-designator references such as #'foo, and indirect calls are unresolved.~%")
-      (when (and (eq *boundary-report-vs-fail* :fail) new)
-        (error "Boundary architecture has ~D unallowlisted findings" (length new))))))
+      (when (and (eq *boundary-report-vs-fail* :fail) (or new stale))
+        (error "Boundary architecture has ~D unallowlisted findings and ~D stale allowlist entries"
+               (length new) (length stale))))))
 
 (progn
   (defun boundary-proper-list-length (object)
@@ -1547,6 +1548,26 @@
     (expect (boundary-self-test) :to-equal t))
   (it "reports current package, layer, state, I/O, and D.1 findings"
     (boundary-current-report))
+  (it "rejects stale boundary allowlist entries"
+    (let* ((finding (make-boundary-finding
+                     :category :layer-direction :slice "root"
+                     :file "synthetic/stale.lisp" :line 1 :reference "known call"))
+           (matching (list :layer-direction "synthetic/stale.lisp" "known call"
+                           "fixture reason"))
+           (unmatched (list :layer-direction "synthetic/stale.lisp" "removed call"
+                            "fixture reason")))
+      (flet ((rejected-p (&rest entries)
+               (let ((*boundary-report-vs-fail* :fail)
+                     (*standard-output* (make-broadcast-stream)))
+                 (handler-case
+                     (progn
+                       (boundary-report (list finding) nil nil
+                                        (list (cons "root" entries)))
+                       nil)
+                   (error () t)))))
+        (expect (rejected-p matching) :to-equal nil)
+        (expect (rejected-p matching unmatched) :to-equal t)
+        (expect (rejected-p matching (copy-list matching)) :to-equal t))))
   (it "reads #. forms without evaluating them"
     (expect (boundary-read-forms
              "#.(error \"reader evaluation ran\")"
