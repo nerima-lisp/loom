@@ -607,6 +607,33 @@ class BenchmarkDeadlineTests(unittest.TestCase):
 
 
 class BenchmarkMeasurementTests(unittest.TestCase):
+    def test_insert_benchmark_measures_100_samples_on_400000_line_files(self):
+        fixtures = []
+        samples = []
+
+        def open_session(_binary, paths):
+            with open(paths[0], "rb") as handle:
+                content = handle.read()
+            fixtures.append((content.count(b"\n"), len(content)))
+            typed = []
+            session = MagicMock()
+            session.__enter__.return_value = session
+            session.__exit__.return_value = False
+            session.send.side_effect = typed.append
+            session.screen.text.side_effect = lambda _row: (
+                "y" * typed.count(b"y") + "LOOM_E2E_OPEN_BENCHMARK"
+            )
+            session.process.wait.return_value = (b"", 0)
+            return session
+
+        with patch("loom_e2e.benchmarks.Session", side_effect=open_session):
+            for name, scenario in benchmark_scenarios().items():
+                if name.startswith("large-file-insert-"):
+                    samples.extend(run_scenario(scenario, "unused")["samples"])
+
+        self.assertEqual(set(fixtures), {(400_000, 20_000_000)})
+        self.assertGreaterEqual(len(samples), 100)
+
     def test_each_benchmark_serializes_its_measurement_observation(self):
         expected = {
             "startup": ("startup_to_first_screen_seconds", "seconds"),

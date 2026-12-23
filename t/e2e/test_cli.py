@@ -491,6 +491,27 @@ class CoverageCliTests(unittest.TestCase):
                 self.assertEqual(self._run_gate(scenarios), 1)
                 self.assertIn("end_of_buffer_100000_lines_5mb", self.stderr.getvalue())
 
+    def test_benchmark_gate_fails_when_insert_samples_fall_short_of_100(self):
+        self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
+        for last_trial_samples, exit_code in ((25, 0), (24, 1)):
+            with self.subTest(last_trial_samples=last_trial_samples):
+                scenarios = self._passing_scenarios()
+                del scenarios["large-file-insert"]
+                for trial, count in enumerate(
+                    (25, 25, 25, last_trial_samples), start=1
+                ):
+                    result = {
+                        "insert_top_large_file_p95_milliseconds": 10.0,
+                        "samples": [10.0] * count,
+                    }
+                    scenarios[f"large-file-insert-trial-{trial}"] = (
+                        lambda _binary, result=result: result
+                    )
+                self.assertEqual(self._run_gate(scenarios), exit_code)
+        self.assertIn(
+            "insert_top_large_file_p95_milliseconds: missing", self.stdout.getvalue()
+        )
+
     def test_benchmark_gate_fails_when_the_prompt_wait_cannot_match(self):
         session = MagicMock()
         session.__enter__.return_value = session
