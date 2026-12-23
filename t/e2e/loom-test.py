@@ -296,6 +296,7 @@ def main(argv):
             "end_of_buffer_100000_lines_5mb_seconds": (
                 "end_of_buffer_100000_lines_5mb"
             ),
+            "insert_top_large_file_p95_milliseconds": "insert_top_large_file_p95",
             "d13_20k_line_key_response_milliseconds": (
                 "d13_20k_line_key_response"
             ),

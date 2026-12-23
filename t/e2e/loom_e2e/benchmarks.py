@@ -38,6 +38,7 @@ _INSERT_LINE_COUNT = 400_000
 _INSERT_TRIALS = 4
 _INSERT_TRIAL_SAMPLES = 25
 _INSERT_SAMPLES = _INSERT_TRIALS * _INSERT_TRIAL_SAMPLES
+_INSERT_TARGET_MS = 20.0
 _CL_MULTILINE_SAMPLES = 100
 _CL_MULTILINE_BATCHES = 4
 _CL_MULTILINE_BATCH_SAMPLES = 25
@@ -543,6 +544,12 @@ def build_benchmark_report(measurements):
             statistics.median,
             _EOF_TARGET_SECONDS,
         ),
+        "insert_top_large_file_p95_milliseconds": (
+            "large-file-insert",
+            _INSERT_SAMPLES,
+            _percentile_95,
+            _INSERT_TARGET_MS,
+        ),
     }
     values = {}
     samples = {}
@@ -557,6 +564,7 @@ def build_benchmark_report(measurements):
             "redraw": "input_to_redraw_p95",
             "cl-multiline": "cl_multiline_20k_p95",
             "large-file-eof": "end_of_buffer_100000_lines_5mb",
+            "large-file-insert": "insert_top_large_file_p95",
         }[scenario]
         targets[metric] = target
         result = _aggregate_trials(
@@ -583,11 +591,6 @@ def build_benchmark_report(measurements):
             "cl_multiline_20k_split_p95_milliseconds",
             "cl-multiline-split",
             _CL_MULTILINE_SAMPLES,
-        ),
-        (
-            "insert_top_large_file_p95_milliseconds",
-            "large-file-insert",
-            _INSERT_SAMPLES,
         ),
     ):
         result = _aggregate_trials(
@@ -639,8 +642,7 @@ def build_benchmark_report(measurements):
             "insert_top_interval": (
                 "from typing one character at the start of line 1 to the "
                 "character appearing on screen, in a "
-                f"{_INSERT_LINE_COUNT:,}-line file of {_LINE_BYTES}-byte lines; "
-                "informational only"
+                f"{_INSERT_LINE_COUNT:,}-line file of {_LINE_BYTES}-byte lines"
             ),
             "warmup_runs": 0,
             "redraw_interval": (

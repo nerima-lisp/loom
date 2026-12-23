@@ -944,17 +944,15 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         )
         self.assertFalse(report["within_targets"]["end_of_buffer_100000_lines_5mb"])
         self.assertEqual(
-            report["informational_measurements"][
-                "insert_top_large_file_p95_milliseconds"
-            ],
-            95.0,
+            report["measurements"]["insert_top_large_file_p95_milliseconds"], 95.0
         )
         self.assertEqual(
-            len(report["informational_samples"][
-                "insert_top_large_file_p95_milliseconds"
-            ]),
-            100,
+            len(report["samples"]["insert_top_large_file_p95_milliseconds"]), 100
         )
+        self.assertEqual(
+            report["targets"]["insert_top_large_file_p95_milliseconds"], 20.0
+        )
+        self.assertFalse(report["within_targets"]["insert_top_large_file_p95"])
         self.assertEqual(report["sample_completion"]["open_100000_lines_5mb_seconds"], [True, True, True])
         self.assertTrue(report["within_targets"]["open_100000_lines_5mb"])
         self.assertEqual(
@@ -987,6 +985,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
                 "input_to_redraw_p95_milliseconds",
                 "cl_multiline_20k_p95_milliseconds",
                 "end_of_buffer_100000_lines_5mb_seconds",
+                "insert_top_large_file_p95_milliseconds",
             ],
         )
 
@@ -1022,7 +1021,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         )
         self.assertEqual(
             report["missing_informational_metrics"],
-            ["cl_multiline_20k_split_p95_milliseconds", "insert_top_large_file_p95_milliseconds"],
+            ["cl_multiline_20k_split_p95_milliseconds"],
         )
 
 

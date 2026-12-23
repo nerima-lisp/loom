@@ -418,8 +418,8 @@ class CoverageCliTests(unittest.TestCase):
                 "samples": [10.0],
             },
             "large-file-insert": {
-                "insert_top_large_file_p95_milliseconds": 30.0,
-                "samples": [30.0],
+                "insert_top_large_file_p95_milliseconds": 15.0,
+                "samples": [15.0],
             },
         }
         return {
@@ -444,17 +444,17 @@ class CoverageCliTests(unittest.TestCase):
             self.stdout.getvalue(),
         )
         self.assertIn(
-            "insert_top_large_file_p95_milliseconds: 30.000 "
-            "(informational; no threshold; every sample observed)",
+            "insert_top_large_file_p95_milliseconds: 15.000 "
+            "(target 20; within target)",
             self.stdout.getvalue(),
         )
 
     def test_benchmark_gate_fails_when_any_measurement_is_missing(self):
         self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
-        for scenario, metric in (
-            ("large-file-eof", "end_of_buffer_100000_lines_5mb_seconds"),
+        for scenario, reported in (
+            ("large-file-eof", "end_of_buffer_100000_lines_5mb"),
             ("cl-multiline-split", "cl_multiline_20k_split_p95_milliseconds"),
-            ("large-file-insert", "insert_top_large_file_p95_milliseconds"),
+            ("large-file-insert", "insert_top_large_file_p95"),
         ):
             with self.subTest(scenario=scenario):
                 self.stderr.seek(0)
@@ -463,11 +463,24 @@ class CoverageCliTests(unittest.TestCase):
                 del scenarios[scenario]
                 self.assertEqual(self._run_gate(scenarios), 1)
                 self.assertIn("FAIL PTY performance gate", self.stderr.getvalue())
-                self.assertIn(
-                    "end_of_buffer_100000_lines_5mb"
-                    if scenario == "large-file-eof" else metric,
-                    self.stderr.getvalue(),
-                )
+                self.assertIn(reported, self.stderr.getvalue())
+
+    def test_benchmark_gate_fails_when_insert_at_top_misses_target(self):
+        self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
+        scenarios = self._passing_scenarios()
+        scenarios["large-file-insert"] = lambda _binary: {
+            "insert_top_large_file_p95_milliseconds": 20.5,
+            "samples": [20.5],
+        }
+        self.assertEqual(self._run_gate(scenarios), 1)
+        self.assertIn(
+            "insert_top_large_file_p95_milliseconds: 20.500 "
+            "(target 20; over target)",
+            self.stdout.getvalue(),
+        )
+        self.assertIn(
+            "missed targets: insert_top_large_file_p95\n", self.stderr.getvalue()
+        )
 
     def test_benchmark_gate_fails_when_end_of_buffer_misses_target_or_marker(self):
         self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
