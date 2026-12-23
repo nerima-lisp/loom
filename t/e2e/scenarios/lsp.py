@@ -12,32 +12,18 @@ import tempfile
 
 from loom_e2e import keys
 from loom_e2e.deadline import scenario_preparation
+from loom_e2e.nixd import write_nixd_launcher
 from loom_e2e.registry import scenario
 from loom_e2e.session import Session
 
 from .scenario_helpers import assert_exit_zero, write_buffer
-
-def _nixd_command():
-    command = shutil.which("nixd")
-    if command:
-        return command
-    store_path = subprocess.check_output(
-        ["nix", "eval", "--raw", "nixpkgs#nixd"], text=True
-    ).strip()
-    executable = os.path.join(store_path, "bin", "nixd")
-    if not os.path.isfile(executable) or not os.access(executable, os.X_OK):
-        raise RuntimeError(
-            "nixd package output does not contain an executable bin/nixd"
-        )
-    return executable
-
 
 def _fixture(contents=b"# no definition here\nlet\n  value = 1;\nin\n  value\n"):
     directory = tempfile.TemporaryDirectory(prefix="loom-e2e-lsp-")
     with open(os.path.join(directory.name, "flake.nix"), "wb") as handle:
         handle.write(b"{}\n")
     with open(os.path.join(directory.name, ".loom-lsp"), "w", encoding="utf-8") as handle:
-        handle.write("exec " + _nixd_command() + "\n")
+        handle.write("exec " + shlex.quote(write_nixd_launcher(directory.name)) + "\n")
     path = write_buffer(directory.name, "main.nix", contents)
     return directory, path
 
@@ -288,9 +274,15 @@ def _process_running(pid):
     return True
 
 
+def _nixd_argv(directory):
+    return [write_nixd_launcher(directory)]
+
+
 def _supervised_server_fixture(server_argv, filename, contents, prefix):
     directory = tempfile.TemporaryDirectory(prefix=f"loom-e2e-{prefix}-")
     directory_path = os.path.realpath(directory.name)
+    if callable(server_argv):
+        server_argv = server_argv(directory_path)
     child_pid_file = os.path.join(directory_path, "lsp-server-child.pid")
     wrapper_pid_file = os.path.join(directory_path, "lsp-server-wrapper.pid")
     exit_status_file = os.path.join(directory_path, "lsp-server-exit-status")
@@ -773,7 +765,7 @@ def lsp_trust_review(binary):
         tail_fragments = ("REVIEW_END_", "UNIQUE")
         tail = "".join(tail_fragments)
         tail_forms = (tail, "\n".join(tail_fragments))
-        nixd_command = _nixd_command()
+        nixd_command = write_nixd_launcher(directory)
         server = os.path.join(directory, "lsp-server")
         command = (
             "exec " + shlex.quote(server) + " " + "review-content " * 120 + tail
@@ -957,7 +949,7 @@ def lsp_diagnostics(binary):
     script = (
         "#!/bin/sh\n"
         "printf '%s\\n' \"$$\" > " + shlex.quote(pid_file) + "\n"
-        "exec " + shlex.quote(_nixd_command()) + "\n"
+        "exec " + shlex.quote(write_nixd_launcher(directory_path)) + "\n"
     )
     write_buffer(directory_path, "lsp-server", script.encode("utf-8"))
     os.chmod(server, 0o755)
@@ -1257,7 +1249,7 @@ def lsp_completion_success(binary):
         directory, path, child_pid_file, wrapper_pid_file, exit_status_file,
         protocol_log, _stderr_file,
     ) = _supervised_server_fixture(
-        [_nixd_command()], "main.nix", source + "\n", "nixd-lsp",
+        _nixd_argv, "main.nix", source + "\n", "nixd-lsp",
     )
     try:
         with Session(binary, [path]) as session:
@@ -1467,7 +1459,7 @@ def _run_nixd_failure(binary, signal_number, expected_status, label):
         protocol_log,
         stderr_file,
     ) = _supervised_server_fixture(
-        [_nixd_command()], "main.nix", valid_nix, "nixd-" + label
+        _nixd_argv, "main.nix", valid_nix, "nixd-" + label
     )
     expected_error = f"server exited with status {expected_status}"
     try:

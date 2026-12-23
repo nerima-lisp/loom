@@ -2,24 +2,13 @@
 
 import os
 import shlex
-import shutil
-import subprocess
 import tempfile
 
+from loom_e2e.nixd import write_nixd_launcher
 from loom_e2e.registry import scenario
 from loom_e2e.session import Session
 from loom_e2e.terminal_output import links, settle
 from loom_e2e.terminal_replies import TerminalReplies
-
-
-def _nixd_command():
-    command = shutil.which("nixd")
-    if command:
-        return command
-    store_path = subprocess.check_output(
-        ["nix", "eval", "--raw", "nixpkgs#nixd"], text=True
-    ).strip()
-    return os.path.join(store_path, "bin", "nixd")
 
 
 @scenario("v05_sync_diagnostics", commands=["lsp-diagnostics"])
@@ -29,7 +18,7 @@ def diagnostics(binary):
         with open(os.path.join(root, "flake.nix"), "wb") as handle:
             handle.write(b"{}\n")
         with open(os.path.join(root, ".loom-lsp"), "w", encoding="utf-8") as handle:
-            handle.write("exec " + shlex.quote(_nixd_command()) + "\n")
+            handle.write("exec " + shlex.quote(write_nixd_launcher(root)) + "\n")
         path = os.path.join(root, "my main.nix")
         with open(path, "wb") as handle:
             handle.write(b"let\n  value = ;\nin\n  value\n")
