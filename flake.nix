@@ -504,6 +504,22 @@
               ];
             }
           );
+          # Coverage runs in the Nix sandbox and needs the skip signal.
+          coverageReport =
+            (ctx.cl.mkCoverageReport {
+              drv = ctx.package;
+              entryPointText = coverage-entry-point-text;
+              timeoutSeconds = coverage-timeout-seconds;
+            }).overrideAttrs
+              (previous: {
+                LOOM_SANDBOXED_CHECK = "1";
+                LOOM_COVERAGE_MIN_EXPRESSIONS = "92.0";
+                LOOM_COVERAGE_MIN_BRANCHES = "72.0";
+                LOOM_COVERAGE_DIR = "loom-coverage/";
+                postInstall = (previous.postInstall or "") + ''
+                  cp loom-coverage/coverage-summary.txt "$out/"
+                '';
+              });
         in
         {
           packages.test = ctx.generated.checks.default.overrideAttrs (previous: {
@@ -553,25 +569,8 @@
               );
             };
 
-          # Coverage runs in the Nix sandbox and needs the skip signal.
-          packages.coverage =
-            (ctx.cl.mkCoverageReport {
-              drv = ctx.package;
-              entryPointText = coverage-entry-point-text;
-              timeoutSeconds = coverage-timeout-seconds;
-            }).overrideAttrs
-              (previous: {
-                LOOM_SANDBOXED_CHECK = "1";
-              });
-          checks.coverage =
-            (ctx.cl.mkCoverageReport {
-              drv = ctx.package;
-              entryPointText = coverage-entry-point-text;
-              timeoutSeconds = coverage-timeout-seconds;
-            }).overrideAttrs
-              (previous: {
-                LOOM_SANDBOXED_CHECK = "1";
-              });
+          packages.coverage = coverageReport;
+          checks.coverage = coverageReport;
 
           checks.paredit-lint = paredit-cli.lib.${ctx.system}.mkLintCheck {
             inherit (ctx) src;
