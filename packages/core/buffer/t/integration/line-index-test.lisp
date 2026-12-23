@@ -3,6 +3,12 @@
 (defun %line-index-bytes (buffer)
   (sb-ext:primitive-object-size (loom/core/buffer::%buffer-line-index buffer)))
 
+(defun %split-model-lines (text)
+  (loop for start = 0 then (1+ newline)
+        for newline = (position #\Newline text :start start)
+        collect (subseq text start newline)
+        while newline))
+
 (defun %mean-cpu-milliseconds (count operation)
   (sb-ext:gc)
   (let ((start (get-internal-run-time)))
@@ -11,6 +17,42 @@
     (/ (* 1000.0 (- (get-internal-run-time) start))
        internal-time-units-per-second
        count)))
+
+(defun %make-two-character-line-buffer (line-count)
+  (let ((text (make-string (1- (* 2 line-count)) :initial-element #\x)))
+    (loop for index from 1 below (length text) by 2
+          do (setf (char text index) #\Newline))
+    (make-buffer :initial-content text)))
+
+(defun %line-index-operation-means (line-count)
+  "Return an alist of mean CPU milliseconds per edit at the start of a buffer."
+  (let ((buffer (%make-two-character-line-buffer line-count)))
+    (flet ((mean (operation)
+             (%mean-cpu-milliseconds 200
+                                     (lambda (index)
+                                       (declare (ignore index))
+                                       (funcall operation))))
+           (edit (operation)
+             (buffer-record-undo-boundary buffer)
+             (funcall operation)))
+      (buffer-set-point buffer 0 0)
+      (edit (lambda () (buffer-insert-string buffer "a")))
+      (loop for (label operation)
+              in (list
+                  (list "insert"
+                        (lambda ()
+                          (edit (lambda () (buffer-insert-string buffer "a")))))
+                  (list "newline"
+                        (lambda ()
+                          (edit (lambda ()
+                                  (buffer-insert-string
+                                   buffer (string #\Newline))))))
+                  (list "delete"
+                        (lambda ()
+                          (edit (lambda () (buffer-delete-char buffer)))))
+                  (list "undo" (lambda () (buffer-undo buffer :continue-p t)))
+                  (list "redo" (lambda () (buffer-redo buffer))))
+            collect (cons label (mean operation))))))
 
 (describe "line index against a text-only model"
   (labels ((round-trip-failure (buffer text)
@@ -22,16 +64,25 @@
                                        (= column (buffer-position-column position))
                                        (= offset (buffer-position-offset
                                                   buffer line column)))
-                            (return offset)))))))
+                            (return offset))))))
+           (overlong-column-accepted-line (buffer text)
+             (loop for line from 0
+                   for content in (%split-model-lines text)
+                   when (handler-case
+                            (buffer-position-offset
+                             buffer line (1+ (length content)))
+                          (error () nil))
+                     return line)))
     (cl-weave:it-property
         "keeps line count, line starts, and positions equal to a recount"
         ((seed (cl-weave:gen-integer :min 1 :max 2147483647)))
-      (let* ((text (format nil "ab~%~%cd~%"))
+      (let* ((text (format nil "aあb~%~%c~Cd~%" (code-char #x2028)))
              (buffer (make-buffer :initial-content text))
              (insertions (list "a"
                                (string #\Newline)
                                (format nil "x~%y")
                                (format nil "~%~%")
+                               (format nil "あ~%~Cい" (code-char #x2028))
                                (make-string 24 :initial-element #\Newline)))
              (state seed)
              (undo nil)
@@ -85,17 +136,15 @@
             (expect (buffer-line-count buffer) :to-equal (%model-line-count text))
             (expect (%indexed-line-starts buffer)
                     :to-equal (%model-line-starts text))
-            (expect (round-trip-failure buffer text) :to-equal nil))))
+            (expect (round-trip-failure buffer text) :to-equal nil)
+            (expect (overlong-column-accepted-line buffer text)
+                    :to-equal nil))))
       t)))
 
 (describe "line index cost and size"
   (it "keeps line-index updates local in a 400000-line buffer"
     (let* ((line-count 400000)
-           (text (make-string (1- (* 2 line-count)) :initial-element #\x))
-           (buffer nil))
-      (loop for index from 1 below (length text) by 2
-            do (setf (char text index) #\Newline))
-      (setf buffer (make-buffer :initial-content text))
+           (buffer (%make-two-character-line-buffer line-count)))
       (labels ((expect-mean (label limit count operation)
                  (let ((mean (%mean-cpu-milliseconds count operation)))
                    (format t "~&LINE-INDEX-COST ~A mean-ms=~,4F limit-ms=~D~%"
@@ -165,4 +214,11 @@
         (buffer-undo buffer)
         (buffer-delete-region buffer 0 0 200000 0)
         (expect-size)
-        (expect-recount)))))
+        (expect-recount))))
+  (it "keeps line-index update cost independent of the line count"
+    (loop for (label . small) in (%line-index-operation-means 4000)
+          for (nil . large) in (%line-index-operation-means 400000)
+          for limit = (* 10 (max small 0.001))
+          do (format t "~&LINE-INDEX-SCALING ~A small-ms=~,4F large-ms=~,4F limit-ms=~,4F~%"
+                     label small large limit)
+             (expect (<= large limit) :to-be-truthy))))
