@@ -620,6 +620,9 @@ class BenchmarkMeasurementTests(unittest.TestCase):
             "cl-multiline-split": (
                 "cl_multiline_20k_split_p95_milliseconds", "milliseconds",
             ),
+            "large-file-insert": (
+                "insert_top_large_file_p95_milliseconds", "milliseconds",
+            ),
         }
         for scenario_name, scenario in benchmark_scenarios().items():
             with self.subTest(scenario=scenario_name):
@@ -630,9 +633,16 @@ class BenchmarkMeasurementTests(unittest.TestCase):
                 session.first_screen_at = 10.25
                 foreground = "default"
 
+                inserted = 0
+                session.screen.text.side_effect = lambda _row: (
+                    "y" * inserted + "LOOM_E2E_OPEN_BENCHMARK"
+                )
+
                 def edit_syntax(data):
-                    nonlocal foreground
-                    if data == b'"':
+                    nonlocal foreground, inserted
+                    if data == b"y":
+                        inserted += 1
+                    elif data == b'"':
                         foreground = "50fa7b" if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit") else "5fff87"
                     elif data == keys.ctrl("?"):
                         foreground = "default"
@@ -870,6 +880,10 @@ class BenchmarkMeasurementTests(unittest.TestCase):
                 "cl_multiline_20k_p95_milliseconds": values[-1],
                 "samples": values,
             }
+            measurements[f"large-file-insert-trial-{batch + 1}"] = {
+                "insert_top_large_file_p95_milliseconds": values[-1],
+                "samples": values,
+            }
             measurements[f"cl-multiline-split-trial-{batch + 1}"] = {
                 "cl_multiline_20k_split_p95_milliseconds": values[-1] * 2,
                 "samples": [value * 2 for value in values],
@@ -902,6 +916,18 @@ class BenchmarkMeasurementTests(unittest.TestCase):
             report["targets"]["end_of_buffer_100000_lines_5mb_seconds"], 0.05
         )
         self.assertFalse(report["within_targets"]["end_of_buffer_100000_lines_5mb"])
+        self.assertEqual(
+            report["informational_measurements"][
+                "insert_top_large_file_p95_milliseconds"
+            ],
+            95.0,
+        )
+        self.assertEqual(
+            len(report["informational_samples"][
+                "insert_top_large_file_p95_milliseconds"
+            ]),
+            100,
+        )
         self.assertEqual(report["sample_completion"]["open_100000_lines_5mb_seconds"], [True, True, True])
         self.assertTrue(report["within_targets"]["open_100000_lines_5mb"])
         self.assertEqual(
@@ -969,7 +995,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         )
         self.assertEqual(
             report["missing_informational_metrics"],
-            ["cl_multiline_20k_split_p95_milliseconds"],
+            ["cl_multiline_20k_split_p95_milliseconds", "insert_top_large_file_p95_milliseconds"],
         )
 
 

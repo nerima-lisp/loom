@@ -34,13 +34,17 @@ _FILE_OPEN_TARGET_SECONDS = 1.0
 _REDRAW_TARGET_MILLISECONDS = 50.0
 _D13_KEY_RESPONSE_TARGET_MS = 50.0
 _EOF_TARGET_SECONDS = 0.05
+_INSERT_LINE_COUNT = 400_000
+_INSERT_TRIALS = 4
+_INSERT_TRIAL_SAMPLES = 25
+_INSERT_SAMPLES = _INSERT_TRIALS * _INSERT_TRIAL_SAMPLES
 _CL_MULTILINE_SAMPLES = 100
 _CL_MULTILINE_BATCHES = 4
 _CL_MULTILINE_BATCH_SAMPLES = 25
 _CL_MULTILINE_TARGET_MS = 50.0
 
 
-def _large_file(path):
+def _large_file(path, line_count=_LINE_COUNT):
     line = _OPEN_MARKER + b"x" * (_LINE_BYTES - len(_OPEN_MARKER) - 1) + b"\n"
     last_line = (
         _OPEN_LAST_LINE_MARKER
@@ -48,10 +52,10 @@ def _large_file(path):
         + b"\n"
     )
     with open(path, "wb") as handle:
-        for _line in range(_LINE_COUNT - 1):
+        for _line in range(line_count - 1):
             handle.write(line)
         handle.write(last_line)
-    return _LINE_COUNT, _LINE_COUNT * len(line)
+    return line_count, line_count * len(line)
 
 
 def _redraw_samples(session, sample_count=_REDRAW_SAMPLES):
@@ -277,6 +281,58 @@ def _measure_large_file_eof(binary):
     }
 
 
+def _measure_large_file_insert(binary):
+    _require_active_deadline()
+    budget = current_deadline()
+    with tempfile.TemporaryDirectory(prefix="loom-e2e-benchmark-") as directory:
+        path = os.path.join(directory, "large.txt")
+        line_count, byte_count = _large_file(path, _INSERT_LINE_COUNT)
+        with Session(binary, [path]) as session:
+            marker = _OPEN_MARKER.decode("ascii")
+            session.wait_for_text(marker, timeout=budget.execution_remaining())
+            session.observe_external_state(
+                "benchmark input size",
+                os.path.getsize(path),
+                expected=byte_count,
+            )
+            row = session.layout.body_row(0)
+            samples = []
+            for sample in range(_INSERT_TRIAL_SAMPLES):
+                expected = "y" * (sample + 1) + marker
+                started = time.monotonic()
+                session.send(b"y")
+                while expected not in session.screen.text(row):
+                    if budget.execution_remaining() <= 0:
+                        raise TimeoutError("insertion did not reach the screen")
+                    session.pump(poll_timeout=0.001)
+                samples.append((time.monotonic() - started) * 1000.0)
+            measurement = _percentile_95(samples)
+            _record_measurement(
+                "insert_top_large_file_p95_milliseconds",
+                measurement,
+                "milliseconds",
+                samples,
+            )
+            session.send(keys.ctrl("x") + keys.ctrl("c"))
+            session.wait_for_region_text(
+                "minibuffer",
+                "Save large.txt? [s]ave [d]iscard [c]ancel ",
+                timeout=budget.execution_remaining(),
+            )
+            session.type("d")
+            _output, exit_code = session.process.wait(
+                timeout=budget.execution_remaining()
+            )
+            session.observe_exit_code(exit_code, expected=0)
+            if exit_code != 0:
+                raise AssertionError(f"insert benchmark exited with {exit_code}")
+    return {
+        "insert_top_large_file_p95_milliseconds": measurement,
+        "samples": samples,
+        "input": {"lines": line_count, "bytes": byte_count},
+    }
+
+
 def _measure_cl_multiline(binary, split=False):
     _require_active_deadline()
     budget = current_deadline()
@@ -371,6 +427,8 @@ def benchmark_scenarios(registered=None):
         scenarios[f"large-file-open-trial-{trial}"] = _measure_large_file_open
     for trial in range(1, _FILE_OPEN_TRIALS + 1):
         scenarios[f"large-file-eof-trial-{trial}"] = _measure_large_file_eof
+    for trial in range(1, _INSERT_TRIALS + 1):
+        scenarios[f"large-file-insert-trial-{trial}"] = _measure_large_file_insert
     for trial in range(1, _CL_MULTILINE_BATCHES + 1):
         scenarios[f"cl-multiline-trial-{trial}"] = _measure_cl_multiline
         scenarios[f"cl-multiline-split-trial-{trial}"] = partial(
@@ -412,6 +470,7 @@ def _aggregate_trials(
         "redraw": _REDRAW_BATCHES,
         "large-file-open": _FILE_OPEN_TRIALS,
         "large-file-eof": _FILE_OPEN_TRIALS,
+        "large-file-insert": _INSERT_TRIALS,
         "cl-multiline": _CL_MULTILINE_BATCHES,
         "cl-multiline-split": _CL_MULTILINE_BATCHES,
     }[scenario]
@@ -519,16 +578,26 @@ def build_benchmark_report(measurements):
     informational_measurements = {}
     informational_samples = {}
     missing_informational_metrics = []
-    split_metric = "cl_multiline_20k_split_p95_milliseconds"
-    split_result = _aggregate_trials(
-        measurements, "cl-multiline-split", split_metric,
-        _CL_MULTILINE_SAMPLES, _percentile_95,
-    )
-    if isinstance(split_result, dict):
-        informational_measurements[split_metric] = split_result[split_metric]
-        informational_samples[split_metric] = split_result["samples"]
-    else:
-        missing_informational_metrics.append(split_metric)
+    for metric, scenario, sample_count in (
+        (
+            "cl_multiline_20k_split_p95_milliseconds",
+            "cl-multiline-split",
+            _CL_MULTILINE_SAMPLES,
+        ),
+        (
+            "insert_top_large_file_p95_milliseconds",
+            "large-file-insert",
+            _INSERT_SAMPLES,
+        ),
+    ):
+        result = _aggregate_trials(
+            measurements, scenario, metric, sample_count, _percentile_95
+        )
+        if isinstance(result, dict):
+            informational_measurements[metric] = result[metric]
+            informational_samples[metric] = result["samples"]
+        else:
+            missing_informational_metrics.append(metric)
     report = {
         "measurements": values,
         "samples": samples,
@@ -562,6 +631,16 @@ def build_benchmark_report(measurements):
             "cl_multiline_split": (
                 "two side-by-side views of the same buffer; maximizes visible "
                 "rows under the shared-point viewport behavior; informational only"
+            ),
+            "insert_top_samples": _INSERT_SAMPLES,
+            "insert_top_batches": _INSERT_TRIALS,
+            "insert_top_batch_samples": _INSERT_TRIAL_SAMPLES,
+            "insert_top_aggregation": "nearest-rank p95",
+            "insert_top_interval": (
+                "from typing one character at the start of line 1 to the "
+                "character appearing on screen, in a "
+                f"{_INSERT_LINE_COUNT:,}-line file of {_LINE_BYTES}-byte lines; "
+                "informational only"
             ),
             "warmup_runs": 0,
             "redraw_interval": (
