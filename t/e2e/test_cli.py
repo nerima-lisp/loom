@@ -5,9 +5,11 @@ import os
 import json
 import tempfile
 import unittest
-from unittest.mock import ANY, call, patch
+from unittest.mock import ANY, MagicMock, call, patch
 
 from loom_e2e import commands, registry
+from loom_e2e.benchmarks import benchmark_scenarios
+from loom_e2e.deadline import run_scenario
 
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -399,29 +401,119 @@ class CoverageCliTests(unittest.TestCase):
         self.assertIn("open_100000_lines_5mb", self.stderr.getvalue())
         self.assertIn("input_to_redraw_p95", self.stderr.getvalue())
 
-    def test_benchmark_gate_passes_when_targets_are_met(self):
-        scenarios = {
-            "startup": lambda _binary: {
-                "startup_to_first_screen_seconds": 0.2,
-            },
-            "redraw": lambda _binary: {
-                "input_to_redraw_p95_milliseconds": 10.0,
-            },
-            "cl-multiline": lambda _binary: {
-                "cl_multiline_20k_p95_milliseconds": 10.0,
-            },
-            "large-file-open": lambda _binary: {
+    def _passing_scenarios(self):
+        results = {
+            "startup": {"startup_to_first_screen_seconds": 0.2},
+            "redraw": {"input_to_redraw_p95_milliseconds": 10.0},
+            "cl-multiline": {"cl_multiline_20k_p95_milliseconds": 10.0},
+            "large-file-open": {
                 "open_100000_lines_5mb_seconds": 0.8,
                 "input": {"lines": 100_000, "bytes": 5_000_000},
             },
+            "large-file-eof": {
+                "end_of_buffer_100000_lines_5mb_seconds": 0.02,
+            },
+            "cl-multiline-split": {
+                "cl_multiline_20k_split_p95_milliseconds": 10.0,
+                "samples": [10.0],
+            },
         }
-        self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
+        return {
+            name: lambda _binary, result=result: result
+            for name, result in results.items()
+        }
+
+    def _run_gate(self, scenarios):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(cli, "benchmark_scenarios", return_value=scenarios):
-                self.assertEqual(cli.main([
+                return cli.main([
                     "--benchmark-gate", "--artifacts-dir", directory,
-                ]), 0)
+                ])
+
+    def test_benchmark_gate_passes_when_targets_are_met(self):
+        self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
+        self.assertEqual(self._run_gate(self._passing_scenarios()), 0)
         self.assertNotIn("FAIL PTY performance gate", self.stderr.getvalue())
+        self.assertIn(
+            "end_of_buffer_100000_lines_5mb_seconds: 0.020 "
+            "(target 0.05; within target)",
+            self.stdout.getvalue(),
+        )
+
+    def test_benchmark_gate_fails_when_any_measurement_is_missing(self):
+        self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
+        for scenario, metric in (
+            ("large-file-eof", "end_of_buffer_100000_lines_5mb_seconds"),
+            ("cl-multiline-split", "cl_multiline_20k_split_p95_milliseconds"),
+        ):
+            with self.subTest(scenario=scenario):
+                self.stderr.seek(0)
+                self.stderr.truncate()
+                scenarios = self._passing_scenarios()
+                del scenarios[scenario]
+                self.assertEqual(self._run_gate(scenarios), 1)
+                self.assertIn("FAIL PTY performance gate", self.stderr.getvalue())
+                self.assertIn(
+                    "end_of_buffer_100000_lines_5mb"
+                    if scenario == "large-file-eof" else metric,
+                    self.stderr.getvalue(),
+                )
+
+    def test_benchmark_gate_fails_when_end_of_buffer_misses_target_or_marker(self):
+        self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
+        for name, values in (
+            ("over target", ((0.06, True), (0.06, True), (0.06, True))),
+            ("last line unseen", ((0.01, True), (0.01, False), (0.01, True))),
+        ):
+            with self.subTest(name):
+                scenarios = self._passing_scenarios()
+                del scenarios["large-file-eof"]
+                for trial, (value, observed) in enumerate(values, start=1):
+                    result = {
+                        "end_of_buffer_100000_lines_5mb_seconds": value,
+                        "samples": [value],
+                        "last_line_observed": observed,
+                        "input": {"lines": 100_000, "bytes": 5_000_000},
+                    }
+                    scenarios[f"large-file-eof-trial-{trial}"] = (
+                        lambda _binary, result=result: result
+                    )
+                self.assertEqual(self._run_gate(scenarios), 1)
+                self.assertIn("end_of_buffer_100000_lines_5mb", self.stderr.getvalue())
+
+    def test_benchmark_gate_fails_when_the_prompt_wait_cannot_match(self):
+        session = MagicMock()
+        session.__enter__.return_value = session
+        session.__exit__.return_value = False
+        never = TimeoutError("prompt never appears")
+
+        def wait_for_region_text(_region, text, **_kwargs):
+            if text == "M-x ":
+                raise never
+
+        session.wait_for_region_text.side_effect = wait_for_region_text
+        session.wait_for_palette_prompt.side_effect = never
+        self.run.side_effect = lambda function, binary, **kwargs: run_scenario(
+            function, binary, **kwargs
+        )
+        scenarios = self._passing_scenarios()
+        del scenarios["large-file-eof"]
+        for name, function in benchmark_scenarios().items():
+            if name.startswith("large-file-eof-"):
+                scenarios[name] = function
+        with patch("loom_e2e.benchmarks.Session", return_value=session):
+            with patch(
+                "loom_e2e.benchmarks._large_file",
+                return_value=(100_000, 5_000_000),
+            ):
+                with patch(
+                    "loom_e2e.benchmarks.os.path.getsize", return_value=5_000_000
+                ):
+                    self.assertEqual(self._run_gate(scenarios), 1)
+        self.assertIn(
+            "end_of_buffer_100000_lines_5mb_seconds: missing (target 0.05)",
+            self.stdout.getvalue(),
+        )
 
     def test_benchmark_mode_reports_split_syntax_metric_as_informational(self):
         scenarios = {
@@ -482,7 +574,7 @@ class CoverageCliTests(unittest.TestCase):
         def eof_trial(value, last_line_observed):
             return lambda _binary: {
                 "end_of_buffer_100000_lines_5mb_seconds": value,
-                "eof_samples": [value],
+                "samples": [value],
                 "last_line_observed": last_line_observed,
                 "input": {"lines": 100_000, "bytes": 5_000_000},
             }
@@ -512,9 +604,9 @@ class CoverageCliTests(unittest.TestCase):
             self.stdout.getvalue(),
         )
         self.assertIn(
-            "end_of_buffer_100000_lines_5mb_seconds: 4.900 "
-            "(informational; no threshold; last line not observed before the "
-            "execution deadline)",
+            "end_of_buffer_100000_lines_5mb_seconds: 4.900 (target 0.05; "
+            "over target; last line not observed by execution deadline; "
+            "samples=[4.7, 5.0, 4.9])",
             self.stdout.getvalue(),
         )
 

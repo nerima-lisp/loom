@@ -293,6 +293,9 @@ def main(argv):
             "open_100000_lines_5mb_seconds": "open_100000_lines_5mb",
             "input_to_redraw_p95_milliseconds": "input_to_redraw_p95",
             "cl_multiline_20k_p95_milliseconds": "cl_multiline_20k_p95",
+            "end_of_buffer_100000_lines_5mb_seconds": (
+                "end_of_buffer_100000_lines_5mb"
+            ),
             "d13_20k_line_key_response_milliseconds": (
                 "d13_20k_line_key_response"
             ),
@@ -310,11 +313,14 @@ def main(argv):
                     for sample, reached in zip(samples, completed)
                     if not reached
                 ]
-                status = (
-                    "over target; first row not observed by execution deadline"
-                    if any(sample > target for sample in missed_samples)
-                    else "first row not observed by execution deadline"
+                unseen = (
+                    "last line"
+                    if metric == "end_of_buffer_100000_lines_5mb_seconds"
+                    else "first row"
                 )
+                status = f"{unseen} not observed by execution deadline"
+                if any(sample > target for sample in missed_samples):
+                    status = f"over target; {status}"
                 sample_text = "; samples=" + repr(samples)
             else:
                 status = (
@@ -328,17 +334,9 @@ def main(argv):
                 f"{sample_text})"
             )
         for metric, value in report["informational_measurements"].items():
-            # Only end-of-buffer trials record per-sample completion; the split
-            # syntax benchmark keeps a sample only after observing its cells.
-            completed = report["informational_completion"].get(metric)
-            if completed is None:
-                status = "every sample observed"
-            elif all(completed):
-                status = "last line observed"
-            else:
-                status = "last line not observed before the execution deadline"
             print(
-                f"{metric}: {value:.3f} (informational; no threshold; {status})"
+                f"{metric}: {value:.3f} "
+                "(informational; no threshold; every sample observed)"
             )
         for metric in report["missing_informational_metrics"]:
             print(f"{metric}: missing (informational; no complete sample set)")
@@ -352,10 +350,18 @@ def main(argv):
             for metric, within_target in report["within_targets"].items()
             if not within_target
         ]
-        if args.benchmark_gate and (failed_targets or benchmark_errors):
+        missing_informational = report["missing_informational_metrics"]
+        if args.benchmark_gate and (
+            failed_targets or missing_informational or benchmark_errors
+        ):
             details = []
             if failed_targets:
                 details.append("missed targets: " + ", ".join(failed_targets))
+            if missing_informational:
+                details.append(
+                    "missing informational metrics: "
+                    + ", ".join(missing_informational)
+                )
             if benchmark_errors:
                 details.append("failed scenarios: " + ", ".join(benchmark_errors))
             print("FAIL PTY performance gate: " + "; ".join(details), file=sys.stderr)

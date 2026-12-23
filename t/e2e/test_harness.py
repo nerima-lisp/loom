@@ -786,7 +786,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         self.assertAlmostEqual(open_result["open_100000_lines_5mb_seconds"], 0.8)
         self.assertAlmostEqual(eof_result["end_of_buffer_100000_lines_5mb_seconds"], 1.7)
         self.assertAlmostEqual(open_result["samples"][0], 0.8)
-        self.assertAlmostEqual(eof_result["eof_samples"][0], 1.7)
+        self.assertAlmostEqual(eof_result["samples"][0], 1.7)
         self.assertEqual(
             [item["metric"] for item in artifacts[0].observations],
             ["open_100000_lines_5mb_seconds"],
@@ -799,12 +799,16 @@ class BenchmarkMeasurementTests(unittest.TestCase):
             open_session.wait_for_region_text.call_args.kwargs["timeout"],
             5.0,
         )
-        eof_setup_timeouts = [
-            call.kwargs["timeout"]
-            for call in eof_session.wait_for_region_text.call_args_list
-        ]
-        self.assertAlmostEqual(eof_setup_timeouts[0], 5.0)
-        self.assertAlmostEqual(eof_setup_timeouts[1], 4.2)
+        self.assertAlmostEqual(
+            eof_session.wait_for_region_text.call_args.kwargs["timeout"], 5.0
+        )
+        self.assertEqual(
+            [item.args[0] for item in eof_session.wait_for_palette_prompt.call_args_list],
+            ["M-x ", "M-x end-of-buffer"],
+        )
+        self.assertAlmostEqual(
+            eof_session.wait_for_palette_prompt.call_args.kwargs["timeout"], 4.2
+        )
         open_session.send.assert_called_once_with(keys.ctrl("x") + keys.ctrl("f"))
         open_session.type.assert_called_once()
         open_session.quit.assert_called_once_with()
@@ -851,7 +855,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         ):
             measurements[f"large-file-eof-trial-{trial}"] = {
                 "end_of_buffer_100000_lines_5mb_seconds": value,
-                "eof_samples": [value],
+                "samples": [value],
                 "last_line_observed": observed,
                 "input": {"lines": 100_000, "bytes": 5_000_000},
             }
@@ -884,23 +888,20 @@ class BenchmarkMeasurementTests(unittest.TestCase):
             [0.8, 1.2, 0.9],
         )
         self.assertEqual(
-            report["informational_measurements"][
-                "end_of_buffer_100000_lines_5mb_seconds"
-            ],
-            0.3,
+            report["measurements"]["end_of_buffer_100000_lines_5mb_seconds"], 0.3
         )
         self.assertEqual(
-            report["informational_samples"][
-                "end_of_buffer_100000_lines_5mb_seconds"
-            ],
+            report["samples"]["end_of_buffer_100000_lines_5mb_seconds"],
             [0.2, 3.0, 0.3],
         )
         self.assertEqual(
-            report["informational_completion"][
-                "end_of_buffer_100000_lines_5mb_seconds"
-            ],
+            report["sample_completion"]["end_of_buffer_100000_lines_5mb_seconds"],
             [True, False, True],
         )
+        self.assertEqual(
+            report["targets"]["end_of_buffer_100000_lines_5mb_seconds"], 0.05
+        )
+        self.assertFalse(report["within_targets"]["end_of_buffer_100000_lines_5mb"])
         self.assertEqual(report["sample_completion"]["open_100000_lines_5mb_seconds"], [True, True, True])
         self.assertTrue(report["within_targets"]["open_100000_lines_5mb"])
         self.assertEqual(
@@ -932,6 +933,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
                 "open_100000_lines_5mb_seconds",
                 "input_to_redraw_p95_milliseconds",
                 "cl_multiline_20k_p95_milliseconds",
+                "end_of_buffer_100000_lines_5mb_seconds",
             ],
         )
 
@@ -967,7 +969,7 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         )
         self.assertEqual(
             report["missing_informational_metrics"],
-            ["end_of_buffer_100000_lines_5mb_seconds", "cl_multiline_20k_split_p95_milliseconds"],
+            ["cl_multiline_20k_split_p95_milliseconds"],
         )
 
 

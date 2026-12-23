@@ -33,6 +33,7 @@ _STARTUP_TARGET_SECONDS = 0.3
 _FILE_OPEN_TARGET_SECONDS = 1.0
 _REDRAW_TARGET_MILLISECONDS = 50.0
 _D13_KEY_RESPONSE_TARGET_MS = 50.0
+_EOF_TARGET_SECONDS = 0.05
 _CL_MULTILINE_SAMPLES = 100
 _CL_MULTILINE_BATCHES = 4
 _CL_MULTILINE_BATCH_SAMPLES = 25
@@ -243,38 +244,34 @@ def _measure_large_file_eof(binary):
                 expected=_LINE_COUNT,
             )
             if first_row_observed:
-                try:
-                    session.send(keys.meta("x"))
-                    session.wait_for_region_text(
-                        "minibuffer", "M-x ",
-                        timeout=budget.execution_remaining(),
-                    )
-                    session.type("end-of-buffer")
-                    eof_started = time.monotonic()
-                    session.key("RET")
-                    eof_elapsed, eof_reached = _wait_for_benchmark_text(
-                        session,
-                        _OPEN_LAST_LINE_MARKER.decode("ascii"),
-                        budget,
-                        eof_started,
-                    )
-                except ScenarioCleanupDeadlineExceeded:
-                    raise
-                except TimeoutError:
-                    _mark_execution_deadline_if_expired(budget)
-                if eof_elapsed is not None:
-                    _record_measurement(
-                        "end_of_buffer_100000_lines_5mb_seconds",
-                        eof_elapsed,
-                        "seconds",
-                        [eof_elapsed],
-                        last_line_observed=eof_reached,
-                    )
+                session.send(keys.meta("x"))
+                session.wait_for_palette_prompt(
+                    "M-x ", timeout=budget.execution_remaining()
+                )
+                session.type("end-of-buffer")
+                session.wait_for_palette_prompt(
+                    "M-x end-of-buffer", timeout=budget.execution_remaining()
+                )
+                eof_started = time.monotonic()
+                session.key("RET")
+                eof_elapsed, eof_reached = _wait_for_benchmark_text(
+                    session,
+                    _OPEN_LAST_LINE_MARKER.decode("ascii"),
+                    budget,
+                    eof_started,
+                )
+                _record_measurement(
+                    "end_of_buffer_100000_lines_5mb_seconds",
+                    eof_elapsed,
+                    "seconds",
+                    [eof_elapsed],
+                    last_line_observed=eof_reached,
+                )
             if first_row_observed and eof_reached:
                 session.quit()
     return {
         "end_of_buffer_100000_lines_5mb_seconds": eof_elapsed,
-        "eof_samples": [eof_elapsed] if eof_elapsed is not None else [],
+        "samples": [eof_elapsed] if eof_elapsed is not None else [],
         "last_line_observed": eof_reached,
         "input": {"lines": line_count, "bytes": byte_count},
     }
@@ -405,11 +402,9 @@ def _aggregate_trials(
     metric,
     sample_count,
     aggregate,
-    sample_field="samples",
-    allow_direct=True,
 ):
     direct = measurements.get(scenario)
-    if allow_direct and isinstance(direct, dict):
+    if isinstance(direct, dict):
         return direct
 
     trial_count = {
@@ -429,7 +424,7 @@ def _aggregate_trials(
 
     samples = []
     for trial in trials:
-        trial_samples = trial.get(sample_field)
+        trial_samples = trial.get("samples")
         if not isinstance(trial_samples, list):
             return None
         samples.extend(trial_samples)
@@ -483,6 +478,12 @@ def build_benchmark_report(measurements):
             _percentile_95,
             _CL_MULTILINE_TARGET_MS,
         ),
+        "end_of_buffer_100000_lines_5mb_seconds": (
+            "large-file-eof",
+            _FILE_OPEN_TRIALS,
+            statistics.median,
+            _EOF_TARGET_SECONDS,
+        ),
     }
     values = {}
     samples = {}
@@ -496,6 +497,7 @@ def build_benchmark_report(measurements):
             "large-file-open": "open_100000_lines_5mb",
             "redraw": "input_to_redraw_p95",
             "cl-multiline": "cl_multiline_20k_p95",
+            "large-file-eof": "end_of_buffer_100000_lines_5mb",
         }[scenario]
         targets[metric] = target
         result = _aggregate_trials(
@@ -514,26 +516,9 @@ def build_benchmark_report(measurements):
         if isinstance(result.get("completed_samples"), list):
             sample_completion[metric] = result["completed_samples"]
 
-    eof_metric = "end_of_buffer_100000_lines_5mb_seconds"
-    eof_result = _aggregate_trials(
-        measurements,
-        "large-file-eof",
-        eof_metric,
-        _FILE_OPEN_TRIALS,
-        statistics.median,
-        sample_field="eof_samples",
-        allow_direct=False,
-    )
     informational_measurements = {}
     informational_samples = {}
-    informational_completion = {}
     missing_informational_metrics = []
-    if isinstance(eof_result, dict):
-        informational_measurements[eof_metric] = eof_result[eof_metric]
-        informational_samples[eof_metric] = eof_result["samples"]
-        informational_completion[eof_metric] = eof_result["completed_samples"]
-    else:
-        missing_informational_metrics.append(eof_metric)
     split_metric = "cl_multiline_20k_split_p95_milliseconds"
     split_result = _aggregate_trials(
         measurements, "cl-multiline-split", split_metric,
@@ -550,7 +535,6 @@ def build_benchmark_report(measurements):
         "sample_completion": sample_completion,
         "informational_measurements": informational_measurements,
         "informational_samples": informational_samples,
-        "informational_completion": informational_completion,
         "targets": targets,
         "within_targets": within_targets,
         "missing_metrics": missing_metrics,
@@ -595,8 +579,8 @@ def build_benchmark_report(measurements):
                 "from the measured interval"
             ),
             "end_of_buffer_interval": (
-                "from RET invoking end-of-buffer to rendering the unique "
-                "last-line marker; informational only, with no target"
+                "from RET invoking end-of-buffer in the palette to rendering "
+                "the unique last-line marker"
             ),
             "end_of_buffer_deadline": (
                 "uses the remaining existing 5-second execution budget after "
