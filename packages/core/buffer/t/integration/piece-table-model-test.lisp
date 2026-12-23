@@ -24,6 +24,16 @@
 (defun %model-line-count (text)
   (1+ (count #\Newline text)))
 
+(defun %model-line-starts (text)
+  (cons 0 (loop for character across text
+                for offset from 1
+                when (char= character #\Newline)
+                  collect offset)))
+
+(defun %indexed-line-starts (buffer)
+  (loop for line below (buffer-line-count buffer)
+        collect (loom/core/buffer::%line-index-offset buffer line)))
+
 (defun %model-apply-insertion (buffer reference state insertions)
   (let ((size (length reference)))
     (multiple-value-bind (offset state)
@@ -362,7 +372,7 @@
         (expect (changed-since buffer (1- (version buffer))) :to-equal 2)))))
 
 (describe "C1 buffer asynchronous interruption"
-  (labels ((interrupt-at (buffer name occurrence operation)
+  (labels ((interrupt-at (buffer name occurrence operation &key before-p)
              (let* ((original (symbol-function name))
                     (target sb-thread:*current-thread*)
                     (tag (list :c1-interrupt))
@@ -383,10 +393,13 @@
                       (progn
                         (setf (symbol-function name)
                               (lambda (&rest arguments)
-                                (multiple-value-prog1 (apply original arguments)
-                                  (when (and (eq (first arguments) buffer)
-                                             (= (incf calls) occurrence))
-                                    (request-interrupt)))))
+                                (let ((selected (and (eq (first arguments) buffer)
+                                                     (= (incf calls) occurrence))))
+                                  (when (and selected before-p)
+                                    (request-interrupt))
+                                  (multiple-value-prog1 (apply original arguments)
+                                    (when (and selected (not before-p))
+                                      (request-interrupt))))))
                         (setf sender
                               (sb-thread:make-thread
                                (lambda ()
@@ -458,7 +471,46 @@
                     :to-equal (if (eq kind :undo) before after))
             (if (eq kind :undo) (buffer-redo buffer) (buffer-undo buffer))
             (expect (buffer-text buffer)
-                    :to-equal (if (eq kind :undo) after before))))))))
+                    :to-equal (if (eq kind :undo) after before))))))
+    (it "commits the line index with the text when an interrupt is pending"
+      (let* ((before (format nil "a~%b~%c~%d~%"))
+             (inserted (format nil "x~%y"))
+             (with-insertion (format nil "a~%x~%yb~%c~%d~%"))
+             (with-deletion (format nil "a~%~%d~%")))
+        (dolist (spec `((:insert
+                         loom/core/buffer::%update-line-index-after-insert
+                         ,with-insertion)
+                        (:delete
+                         loom/core/buffer::%update-line-index-after-delete
+                         ,with-deletion)
+                        (:undo
+                         loom/core/buffer::%update-line-index-after-delete
+                         ,before)
+                        (:redo
+                         loom/core/buffer::%update-line-index-after-insert
+                         ,with-insertion)))
+          (destructuring-bind (kind name after) spec
+            (let ((buffer (make-buffer :initial-content before)))
+              (buffer-set-point buffer 1 0)
+              (when (member kind '(:undo :redo))
+                (buffer-insert-string buffer inserted)
+                (when (eq kind :redo) (buffer-undo buffer)))
+              (interrupt-at buffer name 1
+                            (lambda ()
+                              (ecase kind
+                                (:insert (buffer-insert-string buffer inserted))
+                                (:delete (buffer-delete-region buffer 1 0 2 1))
+                                (:undo (buffer-undo buffer))
+                                (:redo (buffer-redo buffer))))
+                            :before-p t)
+              (expect (buffer-text buffer) :to-equal after)
+              (expect (%indexed-line-starts buffer)
+                      :to-equal (%model-line-starts after))
+              (if (eq kind :undo) (buffer-redo buffer) (buffer-undo buffer))
+              (let ((restored (if (eq kind :undo) with-insertion before)))
+                (expect (buffer-text buffer) :to-equal restored)
+                (expect (%indexed-line-starts buffer)
+                        :to-equal (%model-line-starts restored))))))))))
 
 (describe "C1 buffer interruption at generated scheduling points"
   (it "keeps complete long-suffix edits and their point across asynchronous escape"
