@@ -10,8 +10,8 @@ def problem(log):
     matches = [match for line in log.splitlines() if (match := SUMMARY.match(line))]
     if not matches:
         return "no test summary in the log"
-    passed, skipped, _, failed, errored = map(int, matches[-1].groups())
-    if passed == 0 or skipped or failed or errored:
+    passed, skipped, todo, failed, errored = map(int, matches[-1].groups())
+    if passed == 0 or skipped or todo or failed or errored:
         return f"unacceptable test summary: {matches[-1].group(0)}"
     return None
 

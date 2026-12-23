@@ -230,23 +230,22 @@
                          (unless (plusp expression-total)
                            (error "Coverage selected no source expressions under ~A."
                                   source-pathnames))
+                         (unless (plusp branch-total)
+                           (error "Coverage selected no source branches under ~A."
+                                  source-pathnames))
                          (let ((summary
                                  (format nil "COVERAGE-EXPRESSIONS ~D/~D (~,2F%)~%~
                                               COVERAGE-BRANCHES ~D/~D (~,2F%)~%"
                                          expression-covered expression-total
                                          (* 100.0 (/ expression-covered expression-total))
                                          branch-covered branch-total
-                                         (if (zerop branch-total)
-                                             100.0
-                                             (* 100.0 (/ branch-covered branch-total))))))
+                                         (* 100.0 (/ branch-covered branch-total)))))
                            (write-string summary)
                            (%write-coverage-summary summary coverage-dir))
                          (let ((expression-rate
                                  (* 100.0 (/ expression-covered expression-total)))
                                (branch-rate
-                                 (if (zerop branch-total)
-                                     100.0
-                                     (* 100.0 (/ branch-covered branch-total)))))
+                                 (* 100.0 (/ branch-covered branch-total))))
                            (when (and expression-minimum
                                       (< expression-rate expression-minimum))
                              (error "Expression coverage ~,2F%% is below minimum ~,2F%%."
