@@ -417,6 +417,10 @@ class CoverageCliTests(unittest.TestCase):
                 "cl_multiline_20k_split_p95_milliseconds": 10.0,
                 "samples": [10.0],
             },
+            "large-file-insert": {
+                "insert_top_large_file_p95_milliseconds": 30.0,
+                "samples": [30.0],
+            },
         }
         return {
             name: lambda _binary, result=result: result
@@ -439,12 +443,18 @@ class CoverageCliTests(unittest.TestCase):
             "(target 0.05; within target)",
             self.stdout.getvalue(),
         )
+        self.assertIn(
+            "insert_top_large_file_p95_milliseconds: 30.000 "
+            "(informational; no threshold; every sample observed)",
+            self.stdout.getvalue(),
+        )
 
     def test_benchmark_gate_fails_when_any_measurement_is_missing(self):
         self.run.side_effect = lambda function, binary, **_kwargs: function(binary)
         for scenario, metric in (
             ("large-file-eof", "end_of_buffer_100000_lines_5mb_seconds"),
             ("cl-multiline-split", "cl_multiline_20k_split_p95_milliseconds"),
+            ("large-file-insert", "insert_top_large_file_p95_milliseconds"),
         ):
             with self.subTest(scenario=scenario):
                 self.stderr.seek(0)
