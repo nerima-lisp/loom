@@ -246,6 +246,7 @@
               patches = [
                 ./patches/cl-tty-kit-wide-character-rendering.patch
                 ./patches/cl-tty-kit-control-h-key.patch
+                ./patches/cl-tty-kit-pty-read-final-output.patch
               ];
             };
             dependencies = [

@@ -616,7 +616,8 @@
                                when (funcall predicate)
                                  return t
                                when (not (cl-tty-kit:pty-alive-p pty))
-                                 return nil
+                                 do (loop while (read-available))
+                                    (return (and (funcall predicate) t))
                                when (> (get-internal-real-time) deadline)
                                  return nil
                                do (sleep 0.05)))

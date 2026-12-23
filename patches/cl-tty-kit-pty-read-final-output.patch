@@ -1,0 +1,63 @@
+--- a/src/pty.lisp
++++ b/src/pty.lisp
+@@ -99,16 +99,23 @@
+       pty)))
+ 
+ (defun pty-read (pty &optional (limit 4096))
+-  "Read up to LIMIT characters from PTY, returning a string when data is available or NIL."
++  "Read up to LIMIT characters from PTY, returning a string when data is available or NIL.
++A stream error after at least one character ends the read and returns those
++characters; a stream error before any character signals PTY-OPERATION-FAILED."
+   (%with-pty-operation (:read pty)
+     (%validate-pty-read-limit limit)
+-    (let ((stream (%pty-stream-or-error pty)))
+-      (let ((output (with-output-to-string (out)
+-                      (loop repeat limit
+-                            for ch = (read-char-no-hang stream nil nil)
+-                            while ch do (write-char ch out)))))
+-        (unless (string-empty-p output)
+-          output)))))
++    (let* ((stream (%pty-stream-or-error pty))
++           (failure nil)
++           (output (with-output-to-string (out)
++                     (handler-case
++                         (loop repeat limit
++                               for ch = (read-char-no-hang stream nil nil)
++                               while ch do (write-char ch out))
++                       (stream-error (condition)
++                         (setf failure condition))))))
++      (cond ((not (string-empty-p output)) output)
++            (failure (error failure))
++            (t nil)))))
+ 
+ #+sbcl
+ (defun pty-resize (pty columns rows)
+--- a/t/pty-test.lisp
++++ b/t/pty-test.lisp
+@@ -216,6 +216,26 @@
+     (let* ((closed-input (make-string-input-stream "abc"))
+            (read-pty (cl-tty-kit::%make-pty :process nil :stream closed-input)))
+       (close closed-input)
++      (expect-pty-operation-failed (:read read-pty "PTY operation READ failed")
++        (pty-read read-pty)))))
++
++#+sbcl
++(defclass failing-input-stream (sb-gray:fundamental-character-input-stream)
++  ((characters :initarg :characters :accessor failing-input-stream-characters)))
++
++#+sbcl
++(defmethod sb-gray:stream-read-char-no-hang ((stream failing-input-stream))
++  (or (pop (failing-input-stream-characters stream))
++      (error 'stream-error :stream stream)))
++
++#+sbcl
++(describe "PTY-READ from a stream that fails after its final output"
++  (it "returns the characters read before the failure and signals it on the next read"
++    (let ((read-pty (cl-tty-kit::%make-pty
++                     :process nil
++                     :stream (make-instance 'failing-input-stream
++                                            :characters (list #\a #\b #\c)))))
++      (expect (pty-read read-pty) :to-equal "abc")
+       (expect-pty-operation-failed (:read read-pty "PTY operation READ failed")
+         (pty-read read-pty)))))
+ 
