@@ -571,8 +571,11 @@
                                           (multiple-value-prog1
                                               (apply original arguments)
                                             ;; Keep the inherited mask while establishing actual enqueue.
-                                            (loop until (sb-ext:compare-and-swap
-                                                         (car enqueue-ack) t t)
+                                            ;; A coarse clock must tick past ENQUEUED first.
+                                            (loop until (and (sb-ext:compare-and-swap
+                                                              (car enqueue-ack) t t)
+                                                             (> (get-internal-real-time)
+                                                                enqueued))
                                                   when (>= (get-internal-real-time)
                                                            (+ helper-start
                                                               (* 2 internal-time-units-per-second)))
