@@ -64,25 +64,51 @@ jobs:
           timeout --signal=TERM --kill-after=15s 1800s \
             nix flake check --print-build-logs 2>&1 | tee "$RUNNER_TEMP/loom-flake-check.log"
 
+      # A cached flake check prints no build log, so read the counts from the output.
       - name: Publish coverage baseline
-        if: ${{ always() }}
         run: |
           set -euo pipefail
-          summary_lines="$(grep -E 'COVERAGE-(EXPRESSIONS|BRANCHES) ' "$RUNNER_TEMP/loom-flake-check.log" || true)"
-          if [[ -n "$summary_lines" ]]; then
-            {
-              echo '### Coverage baseline'
-              echo
-              echo '```text'
-              printf '%s\n' "$summary_lines"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo 'Coverage baseline was not emitted by the flake check.' >> "$GITHUB_STEP_SUMMARY"
-          fi
+          report="$(nix build .#checks.x86_64-linux.coverage --no-link --print-out-paths)"
+          summary="$report/coverage-summary.txt"
+          grep '^COVERAGE-EXPRESSIONS ' "$summary"
+          grep '^COVERAGE-BRANCHES ' "$summary"
+          {
+            echo '### Coverage baseline'
+            echo
+            echo '```text'
+            cat "$summary"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check diff hygiene
         run: git diff --check
+  unsandboxed-test:
+    name: Tests outside the Nix sandbox
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.e2e_scenario == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+          persist-credentials: false
+
+      - name: Test summary check validation
+        run: python3 -B t/ci/test-check-test-summary.py -v
+
+      - uses: ./.github/actions/nix-setup
+        with:
+          cachix-cache: ${{ vars.CACHIX_CACHE || 'takeokunn-loom' }}
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - name: Run the test suite
+        run: |
+          set -o pipefail
+          nix develop -c loom-test 2>&1 | tee "$RUNNER_TEMP/loom-test.log"
+
+      - name: Reject skipped tests
+        run: python3 -B scripts/check-test-summary.py "$RUNNER_TEMP/loom-test.log"
+
   e2e:
     name: PTY E2E
     runs-on: ubuntu-latest
