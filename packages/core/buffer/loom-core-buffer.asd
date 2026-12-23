@@ -45,4 +45,5 @@
      (:module "integration"
       :serial t
       :components
-      ((:file "piece-table-model-test")))))))
+      ((:file "piece-table-model-test")
+       (:file "line-index-test")))))))
