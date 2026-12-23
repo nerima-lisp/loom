@@ -31,6 +31,47 @@ This repository uses jj workspaces for parallel work. Use =jj status= and =jj di
 
 Use =jj new= to start a local change and =jj describe= or =jj commit= to record it. Use Git only for read-only inspection; make local history and branch changes through jj. Do not move or remove another session's workspace. Push with =jj git push= only after the change owner approves the remote update; use =gh= for GitHub operations.
 
+* Test strategy
+Run the commands from the repository root.
+
+| Tier                      | What it proves                                                                                                                      | Command                                    | What makes it fail                                                                                                                                                                                                                        |
+|---------------------------+-------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Property and unit tests   | One package's functions and state changes are correct. Property tests check an invariant over generated inputs.                     | =nix develop -c loom-test=                 | An expectation fails, an example exceeds 40 seconds, or a generated input breaks the invariant.                                                                                                                                           |
+| Integration tests         | Packages work together across commands, layout, input routing, files, and startup.                                                  | =nix develop -c loom-test=                 | Same as above.                                                                                                                                                                                                                            |
+| Tests outside the sandbox | The few terminal and child-process tests that skip in the Nix sandbox pass on a normal host, along with the rest of the Lisp suite. | =nix run .#test=                           | A test fails. In CI, =scripts/check-test-summary.py= also rejects a log with a skipped test, no passing test, or no summary.                                                                                                              |
+| PTY E2E                   | The built binary turns real key input into the expected screen, files, and exit code.                                               | =nix run .#e2e -- --require-path-coverage= | A scenario fails or exceeds its deadline, a registered command has no scenario, a required command path is missing or fails its checks, or the harness's own tests fail.                                                                  |
+| Performance gate          | The built binary meets the latency targets listed below.                                                                            | =nix run .#e2e -- --benchmark-gate=        | A target is missed, a benchmark scenario fails, a metric has no complete sample set, or the harness's own tests fail.                                                                                                                     |
+| Coverage                  | The Lisp suite still executes most of =src/= and =packages/=. It does not prove that results are correct.                           | =nix build .#coverage=                     | A test fails, expression coverage is below 92.0%, or branch coverage is below 72.0%.                                                                                                                                                      |
+| Boundary checks           | Source follows the slice and layer rules in the [[file:../reference/architecture.org][architecture reference]].                                                             | =nix develop -c loom-test=                 | =t/unit/boundary-architecture-test.lisp= finds a violation that no =boundary-allowlist.lisp= lists, an allowlist entry that no longer matches one, a cycle between ASDF systems, or a source layer missing from =*boundary-package-map*=. |
+
+=loom-test= always runs the property, unit, integration, and boundary tiers together; it has no option to select one. =nix flake check= runs the same tiers and the coverage floors inside the sandbox. =nix develop -c loom-coverage= writes a report without enforcing the floors unless the variables in [[*Coverage][Coverage]] are set.
+
+** Performance targets
+The gate compares these metrics with their targets. The targets are defined in =t/e2e/loom_e2e/benchmarks.py=.
+
+| Metric                                   | Measured operation                                                                            | Statistic          | Target |
+|------------------------------------------+-----------------------------------------------------------------------------------------------+--------------------+--------|
+| =startup_to_first_screen_seconds=        | Start the editor and draw the first screen                                                    | Median of 3 runs   | 0.3 s  |
+| =open_100000_lines_5mb_seconds=          | Open a 100,000-line, 5 MB file                                                                | Median of 3 runs   | 1.0 s  |
+| =end_of_buffer_100000_lines_5mb_seconds= | Move to the end of that file                                                                  | Median of 3 runs   | 0.05 s |
+| =input_to_redraw_p95_milliseconds=       | Move the cursor in a 64-character buffer                                                      | p95 of 100 samples | 50 ms  |
+| =d13_20k_line_key_response_milliseconds= | Move the cursor in a 20,000-line buffer                                                       | 1 sample           | 50 ms  |
+| =cl_multiline_20k_p95_milliseconds=      | Insert or delete a quote on line 1 of a 20,000-line Common Lisp buffer and recolor the screen | p95 of 100 samples | 50 ms  |
+| =insert_top_large_file_p95_milliseconds= | Type a character at the start of a 400,000-line, 20 MB file                                   | p95 of 100 samples | 20 ms  |
+
+=cl_multiline_20k_split_p95_milliseconds= repeats the Common Lisp measurement with two windows. It has no target, but the gate fails when its samples are incomplete.
+
+** Choosing a tier for a change
+Use the first tier that can observe the failure you want to prevent, and add a higher tier only for what the lower one cannot see. A bug fix starts with a test that fails before the fix.
+
+- For a calculation or state change inside one package, add a unit test under the owning slice's =t/unit/=. If the rule must hold for many inputs, such as undo restoring the original text, add a property test.
+- For behavior that depends on several packages, add an integration test under =t/integration/=.
+- For code that starts a real process or needs a terminal, add an integration test. Skip it with =%sandboxed-check-p= only if it cannot run in the Nix sandbox; many process tests can, and a skipped test does not count toward coverage. Do not skip for any other reason, because CI rejects skipped tests outside the sandbox.
+- For a new or changed command, key binding, prompt, or restart behavior, add a PTY scenario. Command paths also need a row in the owning slice's =t/paths.sexp=; see [[file:../notes/command-path-scenarios.org][command-path scenarios]].
+- For work on the typing or drawing path whose cost can grow with buffer size, add a Lisp test that bounds the cost, and a benchmark if the user can notice the delay. For example, =keeps line-index updates local in a 400000-line buffer= bounds the line index alone, while =insert_top_large_file_p95_milliseconds= measures the whole path to the screen.
+- For a new package or slice, add its row to =*boundary-package-map*= in the boundary test and create the slice's =t/boundary-allowlist.lisp= with an empty group. The same test asserts the number of =command-specs-*.lisp= files, so update that count when you add one. Fix a new violation instead of adding it to an allowlist, and delete the allowlist entry when you remove an old violation.
+- Do not add a test only to raise coverage. Use the report to find behavior that no test exercises, then choose a tier with the rules above.
+
 * Verification
 Run the focused commands directly when iterating:
 
@@ -56,7 +97,7 @@ nix run .#e2e -- --list            # scenario names
 nix run .#e2e -- --only project    # scenarios whose name contains "project"
 #+end_src
 
-The CI workflow runs =nix flake check= and the PTY app as separate jobs. The PTY job builds =.#default= before running =nix run .#e2e= on =ubuntu-latest=, where a real pseudo-terminal is available outside the Nix build sandbox.
+The CI workflow runs =nix flake check=, the Lisp suite outside the sandbox, and the PTY app as separate jobs. The PTY job builds =.#default= before running =nix run .#e2e= on =ubuntu-latest=, where a real pseudo-terminal is available outside the Nix build sandbox.
 
 The app builds =packages.default= and passes its =bin/loom= as =LOOM_BINARY=. To drive a different binary, run the entry point directly inside the development shell, which carries Python with =pyte=:
 
