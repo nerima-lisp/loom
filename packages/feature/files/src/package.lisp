@@ -61,6 +61,7 @@
            #:register-recent-file-recorder
            #:*loom-filesystem*
            #:*loom-real-filesystem*
+           #:*screen-overwritten-function*
            #:%native-path-operation-p
            #:%native-path-exists-p
            #:%native-namestring

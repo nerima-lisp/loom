@@ -221,3 +221,68 @@
                (loom/feature/files::%file-format-newline-sequence format)))
           (expect (length sequence) :to-equal count)
           (expect (array-total-size sequence) :to-equal count))))))
+
+(describe "saved file formats"
+  (it "matches a fresh decode of the written octets"
+    (flet ((octets (list)
+             (coerce list '(simple-array (unsigned-byte 8) (*))))
+           (summary (format)
+             (list (loom/feature/files::%file-format-encoding format)
+                   (loom/feature/files::%file-format-newline format)
+                   (and (loom/feature/files::%file-format-mixed-newlines-p format) t)
+                   (coerce (loom/feature/files::%file-format-newline-sequence format)
+                           'list)
+                   (and (loom/feature/files::%file-format-bom-p format) t)
+                   (loom/feature/files::%file-format-original-text format))))
+      (let ((cr (string #\Return))
+            (lf (string #\Linefeed)))
+        (dolist (source (list #() #(97) #(97 10) #(97 13 10 98 13 10)
+                              #(97 13 10 98 10) #(97 10 98 13 10)
+                              #(97 13 98 13) #(239 187 191 97 10)
+                              #(239 187 191 233 13 10) #(233 10)
+                              #(#xe6 #x97 #xa5 10)))
+          (multiple-value-bind (text format)
+              (loom/feature/files::%decode-file-octets (octets source))
+            (dolist (edited
+                     (list text "" "plain"
+                           (concatenate 'string text "x" lf "y")
+                           (concatenate 'string text "x" cr lf "y")
+                           (concatenate 'string text cr cr lf)
+                           (concatenate 'string text (string (code-char #xc3))
+                                        (string (code-char #xa9)))
+                           (concatenate 'string (string (code-char #xef))
+                                        (string (code-char #xbb))
+                                        (string (code-char #xbf)) text)))
+              (let ((written
+                      (loom/feature/files::%encode-file-text edited format)))
+                (expect
+                 (summary (loom/feature/files::%saved-file-format
+                           written edited format))
+                 :to-equal
+                 (summary
+                  (nth-value 1 (loom/feature/files::%decode-file-octets
+                                written))))))))))))
+
+(describe "chunked file comparison"
+  (it "finds a changed, missing, or extra octet around a chunk boundary"
+    (host-kit:with-temporary-directory (directory)
+      (let* ((path (merge-pathnames "chunks.bin" directory))
+             (size 131073)
+             (octets (make-array size :element-type '(unsigned-byte 8)
+                                      :initial-element 97)))
+        (flet ((matches-p (contents)
+                 (with-open-file (stream path :direction :output
+                                              :element-type '(unsigned-byte 8)
+                                              :if-exists :supersede)
+                   (write-sequence contents stream))
+                 (loom/feature/files::%native-file-matches-octets-p path octets)))
+          (expect (matches-p octets) :to-be-truthy)
+          (dolist (index (list 0 65535 65536 65537 131071 131072))
+            (let ((changed (copy-seq octets)))
+              (setf (aref changed index) 98)
+              (expect (matches-p changed) :to-be-falsy)))
+          (dolist (length (list 0 65536 131072))
+            (expect (matches-p (subseq octets 0 length)) :to-be-falsy))
+          (expect (matches-p (concatenate '(vector (unsigned-byte 8))
+                                          octets #(97)))
+                  :to-be-falsy))))))

@@ -46,6 +46,31 @@
                output)
           (close stream)))))
 
+  (defun %native-file-matches-octets-p (path octets)
+    "Return true when PATH holds exactly OCTETS, reading it in small chunks."
+    (declare (type (simple-array (unsigned-byte 8) (*)) octets))
+    (%with-native-file-descriptor (fd path sb-posix:o-rdonly)
+      (let ((stream (sb-sys:make-fd-stream
+                     fd
+                     :input t
+                     :element-type '(unsigned-byte 8)))
+            (chunk (make-array 65536 :element-type '(unsigned-byte 8))))
+        (setf fd nil)
+        (unwind-protect
+             (loop with offset of-type fixnum = 0
+                   for count of-type fixnum = (read-sequence chunk stream)
+                   until (zerop count)
+                   do (let ((end (+ offset count)))
+                        (when (or (> end (length octets))
+                                  (loop for index of-type fixnum from offset below end
+                                        for chunk-index of-type fixnum from 0
+                                          thereis (/= (aref octets index)
+                                                      (aref chunk chunk-index))))
+                          (return nil))
+                        (setf offset end))
+                   finally (return (= offset (length octets))))
+          (close stream)))))
+
   (defun %native-read-file (path)
     (nth-value 0 (%decode-file-octets (%native-read-file-octets path)))))
 

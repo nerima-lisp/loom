@@ -79,6 +79,10 @@
           (loom/feature/user-init:load-user-init))
         *startup-renderer-invalidate-function*
         (lambda (state)
-          (loom-renderer-invalidate (editor-state-renderer state))))
+          (loom-renderer-invalidate (editor-state-renderer state)))
+        loom/feature/files:*screen-overwritten-function*
+        (lambda ()
+          (when *editor-state*
+            (funcall *startup-renderer-invalidate-function* *editor-state*))))
   (loom/core/editor-session:register-hit-test-provider
    :core/presentation 0 (function %presentation-hit-test-provider)))

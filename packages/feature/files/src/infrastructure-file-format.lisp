@@ -125,12 +125,13 @@
                 (and (plusp crlf-count) (plusp lf-count))
                 (make-array (length newline-sequence) :initial-contents newline-sequence))))
     )
+  (defun %file-octets-bom-p (octets)
+    (and (>= (length octets) 3)
+         (= (aref octets 0) #xef)
+         (= (aref octets 1) #xbb)
+         (= (aref octets 2) #xbf)))
   (defun %decode-file-octets (octets)
-    (let* ((bom-p
-            (and (>= (length octets) 3)
-                 (= (aref octets 0) #xef)
-                 (= (aref octets 1) #xbb)
-                 (= (aref octets 2) #xbf)))
+    (let* ((bom-p (%file-octets-bom-p octets))
            (start (if bom-p 3 0)))
       (multiple-value-bind (text encoding)
           (handler-case (values (%decode-utf-8-octets octets start) :utf-8)
@@ -144,8 +145,7 @@
                                      :mixed-newlines-p mixed-newlines-p
                                      :newline-sequence newline-sequence
                                      :bom-p bom-p
-                                     :original-text
-                                     (copy-seq normalized-text)))))))
+                                     :original-text normalized-text))))))
   (defun %file-format-indicator (format)
     (format nil
             "~A ~A~A"
@@ -160,7 +160,27 @@
             (if (%file-format-bom-p format)
                 " BOM"
                 "")))
+  (defun %expand-lf-to-crlf (text)
+    (let* ((text (coerce text '(simple-array character (*))))
+           (expanded (make-string (+ (length text) (count #\Linefeed text))))
+           (index 0))
+      (declare (type (simple-array character (*)) text expanded)
+               (type fixnum index))
+      (loop for character across text
+            do (when (char= character #\Linefeed)
+                 (setf (schar expanded index) #\Return)
+                 (incf index))
+               (setf (schar expanded index) character)
+               (incf index))
+      expanded))
   (defun %expand-file-newlines (text newline newline-sequence original-text)
+    "Return TEXT with the line endings to write. The result may be TEXT itself."
+    (cond
+      ((find (if (eq newline :crlf) :lf :crlf) newline-sequence)
+       (%expand-mixed-newlines text newline newline-sequence original-text))
+      ((eq newline :crlf) (%expand-lf-to-crlf text))
+      (t text)))
+  (defun %expand-mixed-newlines (text newline newline-sequence original-text)
     (let* ((original-text (or original-text ""))
            (original-lines (make-array 0 :adjustable t :fill-pointer 0))
            (new-lines (make-array 0 :adjustable t :fill-pointer 0))
@@ -337,51 +357,59 @@
                          (write-char #\Linefeed output)
                          (incf newline-index))
                        (write-char character output)))))))
-  (defun %append-utf-8-codepoint (octets code)
-    (cond
-      ((<= code #x7f) (vector-push-extend code octets))
-      ((<= code #x7ff)
-        (vector-push-extend (+ #xc0 (ash code -6)) octets)
-        (vector-push-extend (+ #x80 (logand code #x3f)) octets))
-      ((<= #xd800 code #xdfff)
-       (error "Surrogate code point U+~X cannot be encoded as UTF-8" code))
-      ((<= code #xffff)
-        (vector-push-extend (+ #xe0 (ash code -12)) octets)
-        (vector-push-extend (+ #x80 (logand (ash code -6) #x3f)) octets)
-        (vector-push-extend (+ #x80 (logand code #x3f)) octets))
-      ((<= code #x10ffff)
-        (vector-push-extend (+ #xf0 (ash code -18)) octets)
-        (vector-push-extend (+ #x80 (logand (ash code -12) #x3f)) octets)
-        (vector-push-extend (+ #x80 (logand (ash code -6) #x3f)) octets)
-        (vector-push-extend (+ #x80 (logand code #x3f)) octets))
-      (t (error "Code point U+~X cannot be encoded as UTF-8" code))))
+  (defun %utf-8-octet-count (text)
+    (declare (type (simple-array character (*)) text))
+    (loop with total of-type fixnum = 0
+          for character across text
+          for code = (char-code character)
+          do (incf total
+                   (cond
+                     ((<= code #x7f) 1)
+                     ((<= code #x7ff) 2)
+                     ((<= #xd800 code #xdfff)
+                      (error "Surrogate code point U+~X cannot be encoded as UTF-8"
+                             code))
+                     ((<= code #xffff) 3)
+                     (t 4)))
+          finally (return total)))
   (defun %encode-utf-8-string (text)
-    (let ((octets
-           (make-array 0
-                       :element-type
-                       '(unsigned-byte 8)
-                       :adjustable
-                       t
-                       :fill-pointer
-                       0)))
-      (loop for character across text
-            do (%append-utf-8-codepoint octets (char-code character)))
+    (let* ((text (coerce text '(simple-array character (*))))
+           (octets (make-array (%utf-8-octet-count text)
+                               :element-type '(unsigned-byte 8)))
+           (index 0))
+      (declare (type (simple-array character (*)) text)
+               (type fixnum index))
+      (flet ((put (octet)
+               (setf (aref octets index) octet)
+               (incf index))
+             (continuation (code shift)
+               (logior #x80 (logand (ash code shift) #x3f))))
+        (declare (inline put continuation))
+        (loop for character across text
+              for code of-type (unsigned-byte 21) = (char-code character)
+              do (cond
+                   ((<= code #x7f) (put code))
+                   ((<= code #x7ff)
+                    (put (logior #xc0 (ash code -6)))
+                    (put (continuation code 0)))
+                   ((<= code #xffff)
+                    (put (logior #xe0 (ash code -12)))
+                    (put (continuation code -6))
+                    (put (continuation code 0)))
+                   (t
+                    (put (logior #xf0 (ash code -18)))
+                    (put (continuation code -12))
+                    (put (continuation code -6))
+                    (put (continuation code 0))))))
       octets))
   (defun %encode-latin-1-string (text)
-    (let ((octets
-           (make-array 0
-                       :element-type
-                       '(unsigned-byte 8)
-                       :adjustable
-                       t
-                       :fill-pointer
-                       0)))
+    (let ((octets (make-array (length text) :element-type '(unsigned-byte 8))))
       (loop for character across text
+            for index from 0
             for code = (char-code character)
             do (unless (<= code #xff)
-                 (error "Character U+~X cannot be encoded as Latin-1" code)) (vector-push-extend
-                                                                              code
-                                                                              octets))
+                 (error "Character U+~X cannot be encoded as Latin-1" code))
+               (setf (aref octets index) code))
       octets))
   (defun %encode-file-text (text format)
     (let* ((physical-text
@@ -392,14 +420,73 @@
            (body
             (ecase (%file-format-encoding format)
               (:utf-8 (%encode-utf-8-string physical-text))
-              (:latin-1 (%encode-latin-1-string physical-text))))
-           (bom-length (if (%file-format-bom-p format) 3 0))
-           (octets
-            (make-array (+ bom-length (length body))
-                        :element-type (quote (unsigned-byte 8)))))
-      (when (%file-format-bom-p format)
-        (setf (aref octets 0) #xef
-              (aref octets 1) #xbb
-              (aref octets 2) #xbf))
-      (replace octets body :start1 bom-length)
-      octets)))
+              (:latin-1 (%encode-latin-1-string physical-text)))))
+      (if (%file-format-bom-p format)
+          (concatenate '(simple-array (unsigned-byte 8) (*))
+                       '(#xef #xbb #xbf)
+                       body)
+          body)))
+  (defun %scan-newline-styles (octets)
+    "Return the newline style, mixed flag, and sequence a decode of OCTETS finds."
+    (declare (type (simple-array (unsigned-byte 8) (*)) octets))
+    (let ((sequence (make-array (count 10 octets)))
+          (line 0)
+          (crlf-count 0))
+      (declare (type fixnum line crlf-count))
+      (loop for index of-type fixnum from 0 below (length octets)
+            when (= (aref octets index) 10)
+              do (let ((crlf-p (and (plusp index)
+                                    (= (aref octets (1- index)) 13))))
+                   (when crlf-p
+                     (incf crlf-count))
+                   (setf (svref sequence line) (if crlf-p :crlf :lf))
+                   (incf line)))
+      (let ((lf-count (- line crlf-count)))
+        (values (cond
+                  ((> crlf-count lf-count) :crlf)
+                  ((> lf-count crlf-count) :lf)
+                  ((plusp line) (svref sequence 0))
+                  (t :lf))
+                (and (plusp crlf-count) (plusp lf-count))
+                sequence))))
+  (defun %valid-utf-8-octets-p (octets start)
+    (handler-case
+        (loop with index = start
+              while (< index (length octets))
+              do (incf index (nth-value 1 (%decode-utf-8-character octets index)))
+              finally (return t))
+      (%invalid-file-utf-8 () nil)))
+  (defun %crlf-in-text-p (text)
+    (let ((text (coerce text '(simple-array character (*)))))
+      (loop for previous = nil then character
+            for character across text
+              thereis (and (eql previous #\Return)
+                           (char= character #\Linefeed)))))
+  (defun %saved-text-encoding (octets start encoding)
+    "Return the encoding a decode of OCTETS would choose when it restores the
+text that ENCODING wrote, or NIL when it would read different characters."
+    (cond
+      ((eq encoding :utf-8) :utf-8)
+      ((not (find-if (lambda (octet) (> octet #x7f)) octets :start start)) :utf-8)
+      ((%valid-utf-8-octets-p octets start) nil)
+      (t encoding)))
+  (defun %saved-file-format (octets text written)
+    "Return the format a decode of OCTETS would report.
+OCTETS encode TEXT in the format WRITTEN. Decode them only when they would not
+read back as TEXT."
+    (let* ((bom-p (%file-octets-bom-p octets))
+           (encoding
+             (and (eq (and bom-p t) (and (%file-format-bom-p written) t))
+                  (not (%crlf-in-text-p text))
+                  (%saved-text-encoding octets (if bom-p 3 0)
+                                        (%file-format-encoding written)))))
+      (if encoding
+          (multiple-value-bind (newline mixed-newlines-p newline-sequence)
+              (%scan-newline-styles octets)
+            (%make-file-format :encoding encoding
+                               :newline newline
+                               :mixed-newlines-p mixed-newlines-p
+                               :newline-sequence newline-sequence
+                               :bom-p bom-p
+                               :original-text text))
+          (nth-value 1 (%decode-file-octets octets))))))

@@ -221,3 +221,36 @@
             (buffer-save buffer)
             (expect (%read-test-file-octets path)
                     :to-equalp #(99 97 102 #xe6 #x97 #xa5 10))))))))
+
+(describe "memory exhaustion before a save writes"
+  (it "reports an error, keeps the edits, and leaves the file alone"
+    (host-kit:with-temporary-directory (directory)
+      (let ((path (merge-pathnames "note.txt" directory))
+            (original (symbol-function 'loom/feature/files::%backup-existing-file))
+            (repaints 0))
+        (host-kit:write-file-string "old" path)
+        (%with-minibuffer-state (minibuffer "")
+          (let ((buffer (loom/feature/files:visit-file path))
+                (loom/feature/files:*screen-overwritten-function*
+                  (lambda () (incf repaints)))
+                (loom/feature/files::*loom-backup-directory*
+                  (merge-pathnames "backups/" directory)))
+            (buffer-insert-string buffer "new ")
+            (unwind-protect
+                 (progn
+                   (setf (symbol-function 'loom/feature/files::%backup-existing-file)
+                         (lambda (path)
+                           (declare (ignore path))
+                           (error 'storage-condition)))
+                   (expect (handler-case (progn (buffer-save buffer) "saved")
+                             (error (condition) (princ-to-string condition)))
+                           :to-contain "Not enough memory to save"))
+              (setf (symbol-function 'loom/feature/files::%backup-existing-file)
+                    original))
+            (expect repaints :to-equal 1)
+            (expect (buffer-text buffer) :to-equal "new old")
+            (expect (loom/core/buffer:buffer-modified-p buffer) :to-be-truthy)
+            (expect (host-kit:read-file-string path) :to-equal "old")
+            (buffer-save buffer)
+            (expect (loom:minibuffer-message-string minibuffer) :to-contain "Wrote")
+            (expect (host-kit:read-file-string path) :to-equal "new old")))))))

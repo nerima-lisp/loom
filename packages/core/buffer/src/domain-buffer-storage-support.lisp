@@ -139,13 +139,13 @@ removed."
     (:original (%buffer-original buffer))
     (:add (%buffer-add-buffer buffer))))
 
-(defun %piece-text (buffer piece)
-  (let ((source (%piece-source-text buffer piece)))
-    (subseq source
-            (%piece-start piece)
-            (+ (%piece-start piece) (%piece-length piece)))))
-
 (defun %pieces-text (buffer)
-  (with-output-to-string (stream)
-    (dolist (piece (%buffer-pieces buffer))
-      (write-string (%piece-text buffer piece) stream))))
+  (let ((text (make-string (reduce #'+ (%buffer-pieces buffer)
+                                   :key #'%piece-length)))
+        (offset 0))
+    (dolist (piece (%buffer-pieces buffer) text)
+      (replace text (%piece-source-text buffer piece)
+               :start1 offset
+               :start2 (%piece-start piece)
+               :end2 (+ (%piece-start piece) (%piece-length piece)))
+      (incf offset (%piece-length piece)))))

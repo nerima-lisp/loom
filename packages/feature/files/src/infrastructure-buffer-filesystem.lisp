@@ -166,6 +166,7 @@ The copy keeps PATH's permission bits and never replaces an existing backup."
           unless (%native-path-exists-p backup-path)
             do (return (host-kit:copy-file source backup-path :if-exists :error)))))
 (progn
+  ;; Snapshots, formats, and buffers share these vectors; never modify them.
   (defstruct (%file-snapshot
                (:constructor %make-file-snapshot (&key raw-octets text format)))
     raw-octets
@@ -185,13 +186,6 @@ The copy keeps PATH's permission bits and never replaces an existing backup."
     (if (%native-path-operation-p path)
         (%native-path-exists-p path)
         (cl-boundary-kit:filesystem-path-exists-p *loom-filesystem* path)))
-  (defun %copy-file-snapshot (snapshot)
-    (when snapshot
-      (%make-file-snapshot
-       :raw-octets (and (%file-snapshot-raw-octets snapshot)
-                        (copy-seq (%file-snapshot-raw-octets snapshot)))
-       :text (copy-seq (%file-snapshot-text snapshot))
-       :format (%file-snapshot-format snapshot))))
   (defun %read-file-snapshot (path)
     (when (%file-path-exists-p path)
       (if (%native-file-octet-io-p)
@@ -235,8 +229,7 @@ The string contains newline style and encoding, plus BOM when present. New file 
                                      :bom-p nil))))
         (%file-format-indicator file-format)))))
   (defun %remember-file-snapshot (buffer snapshot)
-    (setf (gethash buffer *file-buffer-snapshots*)
-          (%copy-file-snapshot snapshot))
+    (setf (gethash buffer *file-buffer-snapshots*) snapshot)
     buffer)
   (defun %forget-file-buffer-snapshot (session buffer reason)
     (declare (ignore session reason))
@@ -246,7 +239,24 @@ The string contains newline style and encoding, plus BOM when present. New file 
   (register-session-hook :buffer-close
                          :feature/files
                          #'%forget-file-buffer-snapshot)
+  (defun %file-matches-snapshot-p (path snapshot)
+    "Return true when PATH is known to hold SNAPSHOT's octets, without decoding it."
+    (let ((octets (and snapshot (%file-snapshot-raw-octets snapshot))))
+      (and octets
+           (%native-file-octet-io-p)
+           (%file-path-exists-p path)
+           (%native-file-matches-octets-p path octets))))
   (defun %assert-file-save-current (buffer path)
+    (multiple-value-bind (baseline baseline-known-p)
+        (%file-buffer-snapshot buffer)
+      (unless (and baseline-known-p
+                   (or (%file-matches-snapshot-p path baseline)
+                       (and *confirmed-file-overwrite*
+                            (eq buffer (car *confirmed-file-overwrite*))
+                            (%file-matches-snapshot-p
+                             path (cdr *confirmed-file-overwrite*)))))
+        (%assert-decoded-file-save-current buffer path))))
+  (defun %assert-decoded-file-save-current (buffer path)
   (multiple-value-bind (baseline baseline-known-p)
       (%file-buffer-snapshot buffer)
     (let ((current (%read-file-snapshot path)))
@@ -279,20 +289,46 @@ The string contains newline style and encoding, plus BOM when present. New file 
                     :path path
                     :snapshot current))))
         current))))
-  (defun %buffer-output-octets (buffer baseline)
-  (let* ((text (buffer-text buffer))
-         (format (and baseline (%file-snapshot-format baseline))))
+  (defun %snapshot-to-save (text baseline)
+    "Return the snapshot of a file after TEXT is saved over BASELINE."
     (if (and baseline
              (%file-snapshot-raw-octets baseline)
              (string= text (%file-snapshot-text baseline)))
-        (copy-seq (%file-snapshot-raw-octets baseline))
-        (%encode-file-text
-         text
-         (or format
-             (%make-file-format :encoding :utf-8
-                                :newline :lf
-                                :mixed-newlines-p nil
-                                :bom-p nil))))))
+        baseline
+        (let* ((format
+                 (or (and baseline (%file-snapshot-format baseline))
+                     (%make-file-format :encoding :utf-8
+                                        :newline :lf
+                                        :mixed-newlines-p nil
+                                        :bom-p nil)))
+               (octets (%encode-file-text text format)))
+          (%make-file-snapshot
+           :raw-octets octets
+           :text text
+           :format (%saved-file-format octets text format)))))
+  (defvar *screen-overwritten-function* (constantly nil)
+    "Function called with no arguments after SBCL may have written to the terminal.")
+  (defun %call-with-save-memory (path function)
+    "Call FUNCTION, turning memory exhaustion into an ordinary error about PATH.
+FUNCTION must not run hooks or write PATH: unwinding either could lose edits."
+    (handler-case (funcall function)
+      (storage-condition ()
+        (funcall *screen-overwritten-function*)
+        (error "Not enough memory to save ~A; it was not written"
+               (native-path-namestring path)))))
+  (defun %prepare-file-save (buffer path)
+    "Check PATH, back it up, and return the snapshot that saving BUFFER writes."
+    (%assert-file-save-current buffer path)
+    (let* ((text (buffer-text buffer))
+           (snapshot
+             (if (%native-file-octet-io-p)
+                 (%snapshot-to-save text (%file-buffer-snapshot buffer))
+                 (%make-file-snapshot :text text))))
+      (when (and (eq *loom-filesystem* *loom-real-filesystem*)
+                 (%file-path-exists-p path))
+        (%backup-existing-file path))
+      (%assert-file-save-current buffer path)
+      snapshot))
   (defmethod buffer-save (buffer)
     (let ((path (buffer-path buffer)))
       (unless path
@@ -300,38 +336,18 @@ The string contains newline style and encoding, plus BOM when present. New file 
                (buffer-name buffer)))
       (when (buffer-read-only-p buffer)
         (error 'buffer-read-only-error :buffer buffer))
-      (%assert-file-save-current buffer path)
+      (%call-with-save-memory
+       path (lambda () (%assert-file-save-current buffer path)))
       (run-session-hooks :before-save *editor-session* buffer)
-      (%assert-file-save-current buffer path)
-      (let* ((baseline (%file-buffer-snapshot buffer))
-             (native-p (%native-file-octet-io-p))
-             (text (buffer-text buffer))
-             (octets (and native-p (%buffer-output-octets buffer baseline)))
-             (new-snapshot
-               (when native-p
-                 (multiple-value-bind (decoded-text format)
-                     (%decode-file-octets octets)
-                   (declare (ignore decoded-text))
-                   (%make-file-snapshot
-                    :raw-octets (copy-seq octets)
-                    :text (copy-seq text)
-                    :format format))))
-             (real-existing-p
-               (and (eq *loom-filesystem* *loom-real-filesystem*)
-                    (%file-path-exists-p path))))
-        (when real-existing-p
-          (%backup-existing-file path))
-        (%assert-file-save-current buffer path)
-        (if native-p
-            (%native-write-file-octets path octets)
+      (let ((snapshot
+              (%call-with-save-memory
+               path (lambda () (%prepare-file-save buffer path)))))
+        (if (%native-file-octet-io-p)
+            (%native-write-file-octets path (%file-snapshot-raw-octets snapshot))
             (cl-boundary-kit:filesystem-store-file *loom-filesystem*
                                                    path
-                                                   text))
-        (%remember-file-snapshot
-         buffer
-         (if native-p
-             new-snapshot
-             (%make-file-snapshot :text (copy-seq text))))
+                                                   (%file-snapshot-text snapshot)))
+        (%remember-file-snapshot buffer snapshot)
         (buffer-mark-saved buffer)
         (run-session-hooks :after-save *editor-session* buffer)
         (let ((minibuffer
