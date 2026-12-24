@@ -74,17 +74,19 @@
       (write-byte (char-code #\!) stream))
     (sb-posix:utime path modified modified)))
 
-(defun %run-large-file-save-child (scenario directory first-text second-text size-limit)
+(defun %run-large-file-save-child (scenario directory second-text size-limit)
   (flet ((path (name)
            (namestring (merge-pathnames name directory))))
     (let* ((*loom-backup-directory* (merge-pathnames "backups/" directory))
            (*editor-session*
-             (loom/core/editor-session:make-editor-session '(:feature/buffers)))
+             (loom/core/editor-session:make-editor-session
+              '(:core/window-tree :feature/buffers)
+              :initial-slices '((:core/window-tree))))
            (path (path "big.txt"))
            (buffer (buffer-load path)))
       (register-buffer *editor-session* buffer)
       (format t "~&heap=~D~%" (sb-ext:dynamic-space-size))
-      (%child-insert buffer 0 first-text)
+      (%child-insert buffer 0 (host-kit:read-file-string (path "first-edit.txt")))
       (ecase scenario
         (:save-twice
          (%child-report "first" buffer)

@@ -63,6 +63,8 @@
 (defun %run-large-save-child (directory scenario first-text
                               &key (second-text "") (size-limit 0))
   "Run SCENARIO in an SBCL whose heap does not depend on this image or loom."
+  ;; Linux limits one process argument to 128 KiB, so the text goes in a file.
+  (host-kit:write-file-string first-text (merge-pathnames "first-edit.txt" directory))
   (let* ((started (get-internal-real-time))
          (result
            (host-kit:run-program
@@ -77,9 +79,9 @@
                   "--eval" "(asdf:load-system \"loom-feature-files\")"
                   "--load" (namestring *large-save-child-path*)
                   "--eval"
-                  (format nil "(loom/feature/files::%run-large-file-save-child ~S ~S ~S ~S ~D)"
+                  (format nil "(loom/feature/files::%run-large-file-save-child ~S ~S ~S ~D)"
                           scenario (namestring directory)
-                          first-text second-text size-limit))
+                          second-text size-limit))
             :timeout *large-save-timeout-seconds*))
          (exit-code (host-kit:process-result-exit-code result)))
     (format t "~&LARGE-SAVE-COST ~A octets=~D seconds=~,2F limit-seconds=~D~%"
