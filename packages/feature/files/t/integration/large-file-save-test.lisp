@@ -254,3 +254,48 @@
             (buffer-save buffer)
             (expect (loom:minibuffer-message-string minibuffer) :to-contain "Wrote")
             (expect (host-kit:read-file-string path) :to-equal "new old")))))))
+
+(describe "external changes during a save"
+  (it "refuses the save when a before-save hook changes the file"
+    (host-kit:with-temporary-directory (directory)
+      (let ((path (merge-pathnames "note.txt" directory))
+            (loom/core/editor-session::*session-hooks* (make-hash-table :test #'eq))
+            (loom/feature/files::*loom-backup-directory*
+              (merge-pathnames "backups/" directory)))
+        (host-kit:write-file-string "old" path)
+        (%with-minibuffer-state (minibuffer "")
+          (declare (ignore minibuffer))
+          (let ((buffer (loom/feature/files:visit-file path)))
+            (buffer-insert-string buffer "new ")
+            (loom/core/editor-session:register-session-hook
+             :before-save :feature/files
+             (lambda (session saved-buffer)
+               (declare (ignore session saved-buffer))
+               (%write-test-file-octets path #(98 108 100))))
+            (signals loom/feature/files::%file-changed-on-disk (buffer-save buffer))
+            (expect (loom/core/buffer:buffer-modified-p buffer) :to-be-truthy)
+            (expect (host-kit:read-file-string path) :to-equal "bld"))))))
+
+  (it "refuses the save when the file changes after its backup"
+    (host-kit:with-temporary-directory (directory)
+      (let ((path (merge-pathnames "note.txt" directory))
+            (original (symbol-function 'loom/feature/files::%backup-existing-file))
+            (loom/feature/files::*loom-backup-directory*
+              (merge-pathnames "backups/" directory)))
+        (host-kit:write-file-string "old" path)
+        (%with-minibuffer-state (minibuffer "")
+          (declare (ignore minibuffer))
+          (let ((buffer (loom/feature/files:visit-file path)))
+            (buffer-insert-string buffer "new ")
+            (unwind-protect
+                 (progn
+                   (setf (symbol-function 'loom/feature/files::%backup-existing-file)
+                         (lambda (path)
+                           (prog1 (funcall original path)
+                             (%write-test-file-octets path #(98 108 100)))))
+                   (signals loom/feature/files::%file-changed-on-disk
+                            (buffer-save buffer)))
+              (setf (symbol-function 'loom/feature/files::%backup-existing-file)
+                    original))
+            (expect (loom/core/buffer:buffer-modified-p buffer) :to-be-truthy)
+            (expect (host-kit:read-file-string path) :to-equal "bld")))))))
