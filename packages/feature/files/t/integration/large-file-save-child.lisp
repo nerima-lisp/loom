@@ -44,6 +44,7 @@
 
 (defun %child-overwrite (session buffer)
   "Save BUFFER over an external change by answering o at the prompt."
+  (register-recent-file-recorder :loom (lambda (path) (declare (ignore path))))
   (let* ((minibuffer (loom/core/minibuffer:make-minibuffer))
          (*editor-state*
            (loom/core/editor-session:make-editor-state
