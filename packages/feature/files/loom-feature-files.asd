@@ -44,4 +44,5 @@
      (:module "integration"
       :serial t
       :components
-      ((:file "commands-editing-save-file-test")))))))
+      ((:file "commands-editing-save-file-test")
+       (:file "large-file-save-test")))))))
