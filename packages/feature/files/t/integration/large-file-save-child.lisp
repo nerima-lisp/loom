@@ -80,8 +80,11 @@
     (let* ((*loom-backup-directory* (merge-pathnames "backups/" directory))
            (*editor-session*
              (loom/core/editor-session:make-editor-session
-              '(:core/window-tree :feature/buffers)
-              :initial-slices '((:core/window-tree))))
+              '(:core/window-tree :feature/workspace :feature/keyboard-macro
+                :feature/buffers)
+              :initial-slices '((:core/window-tree)
+                                (:feature/workspace)
+                                (:feature/keyboard-macro))))
            (path (path "big.txt"))
            (buffer (buffer-load path)))
       (register-buffer *editor-session* buffer)
