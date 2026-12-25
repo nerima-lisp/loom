@@ -54,7 +54,7 @@ loom ~/project
 When you open a file that has newer unsaved work from auto-save or from a loom process that was terminated, loom reports it in the minibuffer. Run =M-x recover-file= and press =r= to restore that text into the buffer, =d= to see the difference, or =i= to ignore it; restoring does not save the file. Run =M-x list-recoverable-files= to list the recovery files written when loom was terminated; auto-save sidecars are not listed. Press =RET= on a line to open its file.
 
 * Known limitations
-loom can save files of up to about 20 MB. Saving a larger file can terminate loom and lose unsaved edits. The limit can be lower for a file that mixes LF and CRLF line endings. Use another editor for files above the limit.
+loom can save files of up to about 20 MB. Saving a larger file can fail: loom may report that it does not have enough memory and leave the file unwritten, and it can also terminate and lose unsaved edits. The limit can be lower for a file that mixes LF and CRLF line endings. Use another editor for files above the limit.
 
 * Language modes and sessions
 Opening a file selects a major mode from its path when a matching mode is registered. Run =M-x set-major-mode= to choose a mode for the selected buffer.
